@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ArrowLeft, CircleCheck, HandCoins, Printer } from 'lucide-vue-next';
+import AsyncState from '../../shared/ui/AsyncState.vue';
+import Btn from '../../shared/ui/Btn.vue';
+import Money from '../../shared/ui/Money.vue';
+const QrCode = defineAsyncComponent(() => import('../../shared/ui/QrCode.vue')); // QR lib loads only when a QR is shown
+import { api } from '../../shared/api/client.ts';
+import { errorMessage, useAction } from '../../shared/api/action.ts';
+import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
+import type { Bill, PayMethod } from '../../shared/api/types.ts';
+import { askApproval } from '../../shared/lib/approval.ts';
+import { printBill } from '../../shared/print/print.ts';
+import { toast } from '../../shared/lib/toast.ts';
+import { t, type Key } from '../../shared/i18n/index.ts';
+import { formatMoney, parseRupees, roleAtLeast } from '@pos/shared';
+import { role } from '../../shared/lib/session.ts';
+
+const props = defineProps<{ id: string }>();
+const router = useRouter();
+// Polling at 3s doubles as the UPI "did they pay yet?" check until the gateway webhook pushes instead.
+const bill = useOutletQuery<Bill>(() => `/orders/${props.id}/bill`, { live: 3000 });
+const method = ref<PayMethod>('cash');
+const entered = ref('');          // rupees typed by the cashier (cash received, or the part being paid by this method)
+const qr = ref<{ paymentId: string; upiIntent: string } | null>(null);
+const lastChange = ref(0);
+
+// Captains can bill but not collect: show the balance, hide controls that could only fail.
+const canCollect = computed(() => !!role() && roleAtLeast(role()!, 'cashier'));
+const balance = computed(() => bill.data.value?.balancePaise ?? 0);
+const received = computed(() => (entered.value ? parseRupees(entered.value) ?? 0 : balance.value));
+const applied = computed(() => Math.min(received.value, balance.value));
+const change = computed(() => (method.value === 'cash' ? Math.max(0, received.value - balance.value) : 0));
+const chips = computed(() => [...new Set([balance.value, ...[100, 500, 2000].map((s) => Math.ceil(balance.value / (s * 100)) * s * 100)])].filter((v) => v >= balance.value).slice(0, 4));
+const refresh = () => [outletKey('orders'), outletKey('tables')];
+
+const record = useAction((i: { amount: number; tendered?: number }, key) =>
+  api('POST', outletPath(`/orders/${props.id}/payments`), { key, body: { method: method.value, amountPaise: i.amount, ...(i.tendered ? { tenderedPaise: i.tendered } : {}) } }),
+  { invalidate: refresh, onSuccess: () => { lastChange.value = change.value; entered.value = ''; } });
+
+const showQr = useAction((_: void, key) => api<{ paymentId: string; upiIntent: string }>('POST', outletPath(`/orders/${props.id}/payments/upi-qr`), { body: { amountPaise: applied.value }, key }),
+  { onSuccess: (r) => { qr.value = r; }, invalidate: refresh });
+
+const markPaid = useAction((i: { paymentId: string; approval?: Awaited<ReturnType<typeof askApproval>> }, key) =>
+  api('POST', outletPath(`/orders/${props.id}/payments/${i.paymentId}/mark-paid`), { key, body: { reason: 'Customer showed payment confirmation', approval: i.approval } }),
+  { invalidate: refresh, onSuccess: () => { qr.value = null; } });
+async function confirmByHand() {
+  const approval = await askApproval(); if (approval === null || !qr.value) return;
+  markPaid.mutate({ paymentId: qr.value.paymentId, approval });
+}
+// Printing counts on the server: the first print is the original, later ones are watermarked duplicates and audited.
+const printing = ref(false);
+async function printIt(b: Bill) {
+  if (!b.invoice) return;
+  printing.value = true;
+  try { await printBill(b.invoice.id, b.order.table?.name); } catch (e) { toast(errorMessage(e), 'error'); } finally { printing.value = false; }
+}
+const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], ['card', 'pay.card'], ['other', 'pay.other']];
+</script>
+
+<template>
+  <main class="mx-auto min-h-dvh max-w-md space-y-4 px-4 pb-8 pt-3">
+    <Btn variant="ghost" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" />{{ t('common.back') }}</Btn>
+    <AsyncState :q="bill">
+      <template #default="{ data }">
+        <section v-if="data.order.status === 'settled' || data.order.status === 'cancelled'" class="card pop space-y-4 p-6 text-center">
+          <CircleCheck class="mx-auto size-16 text-ok" aria-hidden="true" />
+          <h1 class="text-2xl font-bold">{{ t('pay.settled') }}</h1>
+          <p class="num text-ink-2">{{ data.invoice?.number }} · <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
+          <p v-if="lastChange" class="rounded-ctl bg-accent-soft p-4 text-accent-strong">{{ t('pay.change') }}<br><span class="text-4xl font-bold"><Money :paise="lastChange" /></span></p>
+          <Btn lg class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</Btn>
+          <Btn variant="primary" lg class="w-full" @click="router.replace('/floor')">{{ t('pay.next') }}</Btn>
+        </section>
+
+        <template v-else>
+          <section class="card p-4 text-center">
+            <p class="num text-ink-2">{{ data.invoice?.number }}</p>
+            <p class="text-ink-2">{{ t('bill.balance') }}</p>
+            <p class="text-5xl font-bold"><Money :paise="balance" /></p>
+            <p v-if="data.paidPaise" class="num mt-1 text-ok">{{ t('bill.paid') }} <Money :paise="data.paidPaise" /> / <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
+          </section>
+
+          <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</Btn>
+          <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
+          <div v-if="canCollect" class="grid grid-cols-4 gap-2" role="tablist">
+            <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="method = m; qr = null; entered = ''">{{ t(k) }}</Btn>
+          </div>
+
+          <section v-if="canCollect && method === 'upi' && qr" class="card space-y-3 p-4 text-center">
+            <QrCode :value="qr.upiIntent" :label="t('pay.scan')" />
+            <p class="font-semibold">{{ t('pay.scan') }} · <Money :paise="applied" /></p>
+            <p class="text-ink-2" role="status">{{ t('pay.waiting') }}</p>
+            <Btn variant="ghost" :loading="markPaid.isPending.value" @click="confirmByHand">{{ t('approve.title') }}</Btn>
+          </section>
+
+          <section v-else-if="canCollect" class="card space-y-3 p-4">
+            <label class="label" for="amt">{{ method === 'cash' ? t('pay.received') : t('pay.amount') }} (₹)</label>
+            <input id="amt" v-model="entered" class="field num text-2xl" inputmode="decimal" :placeholder="String(balance / 100)" />
+            <div v-if="method === 'cash'" class="flex flex-wrap gap-2">
+              <Btn v-for="c in chips" :key="c" @click="entered = String(c / 100)">{{ c === balance ? t('pay.exact') : formatMoney(c) }}</Btn>
+            </div>
+            <p v-if="change" class="rounded-ctl bg-accent-soft p-3 text-center text-accent-strong">{{ t('pay.change') }}: <span class="text-2xl font-bold"><Money :paise="change" /></span></p>
+            <Btn v-if="method === 'upi'" variant="primary" lg class="w-full" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
+            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value" :disabled="!applied" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
+          </section>
+        </template>
+      </template>
+    </AsyncState>
+  </main>
+</template>

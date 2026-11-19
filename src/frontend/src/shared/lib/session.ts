@@ -1,0 +1,36 @@
+import { reactive } from 'vue';
+import type { Me, Role } from '../api/types.ts';
+
+/** Per-device settings survive logout so a shared tablet remembers the outlet; credentials do not. */
+const read = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T; } catch { return d; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+export const device = reactive({
+  tenantSlug: read('pos.tenantSlug', ''), staffCode: read('pos.staffCode', ''), outletId: read('pos.outletId', ''),
+});
+export function saveDevice() { write('pos.tenantSlug', device.tenantSlug); write('pos.staffCode', device.staffCode); write('pos.outletId', device.outletId); }
+
+export const session = reactive({
+  accessToken: read<string | null>('pos.at', null),
+  refreshToken: read<string | null>('pos.rt', null),
+  me: read<Me | null>('pos.me', null),
+});
+
+export const role = (): Role | null => session.me?.role ?? null;
+export const isAuthed = () => !!session.refreshToken && !!session.me;
+export const outletId = () => device.outletId || session.me?.outlets[0]?.id || '';
+
+export function setTokens(t: { accessToken: string; refreshToken: string }) {
+  session.accessToken = t.accessToken; session.refreshToken = t.refreshToken;
+  write('pos.at', t.accessToken); write('pos.rt', t.refreshToken);
+}
+export function setMe(me: Me) {
+  session.me = me; write('pos.me', me);
+  if (me.tenantSlug) device.tenantSlug = me.tenantSlug; // any login teaches the device its outlet code
+  if (!me.outlets.some((o) => o.id === device.outletId)) device.outletId = me.outlets[0]?.id ?? '';
+  saveDevice();
+}
+export function clearSession() {
+  session.accessToken = session.refreshToken = null; session.me = null;
+  for (const k of ['pos.at', 'pos.rt', 'pos.me']) localStorage.removeItem(k);
+}

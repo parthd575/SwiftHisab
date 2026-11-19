@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#A16207" />
+  <link rel="icon" href="/icon.svg" />
+  <title>SwiftKOT</title>
+  <script>
+    // Apply theme, accent and text size before first paint (no flash in dim cafes).
+    try {
+      var g = function (k) { return localStorage.getItem(k); }, el = document.documentElement;
+      var m = g('pos.themeMode') || g('pos.theme') || 'system';
+      el.dataset.theme = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      el.dataset.accent = g('pos.accent') || 'turmeric';
+      el.style.fontSize = { sm: '15px', md: '16px', lg: '18px' }[g('pos.textSize')] || '16px';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

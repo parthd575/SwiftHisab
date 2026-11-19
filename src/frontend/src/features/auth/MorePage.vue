@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router';
+import { ChevronRight, LogOut, Settings, UtensilsCrossed, Users } from 'lucide-vue-next';
+import { roleAtLeast } from '@pos/shared';
+import Btn from '../../shared/ui/Btn.vue';
+import { lang, setLang, t, type Lang } from '../../shared/i18n/index.ts';
+import { role, session } from '../../shared/lib/session.ts';
+import { useTheme } from '../../shared/lib/prefs.ts';
+import { logout } from './api.ts';
+
+const router = useRouter();
+const MANAGE = [{ to: '/manage/menu', label: 'mg.menu', icon: UtensilsCrossed, manager: true }, { to: '/manage/staff', label: 'mg.staff', icon: Users, manager: true }, { to: '/settings', label: 'set.title', icon: Settings, manager: false }] as const;
+const visible = () => MANAGE.filter((m) => !m.manager || (role() && roleAtLeast(role()!, 'manager')));
+const { dark, toggle: toggleTheme } = useTheme();
+const LANGS: [Lang, string][] = [['en', 'English'], ['gu', 'ગુજરાતી'], ['hi', 'हिन्दी']];
+async function signOut() { await logout(); router.replace('/login'); }
+</script>
+
+<template>
+  <main class="page space-y-4">
+    <section class="card p-4">
+      <p class="font-semibold">{{ session.me?.name }}</p>
+      <p class="text-ink-2">{{ session.me?.role }} · {{ session.me?.outlets[0]?.name }}</p>
+    </section>
+    <section class="card divide-y divide-line">
+      <p class="label !mb-0 p-4 pb-2">{{ t('mg.manage') }}</p>
+      <RouterLink v-for="m in visible()" :key="m.to" :to="m.to" class="flex min-h-14 items-center gap-3 px-4">
+        <component :is="m.icon" class="size-6 text-accent" aria-hidden="true" /><span class="flex-1 font-medium">{{ t(m.label) }}</span><ChevronRight class="size-5 text-ink-2" aria-hidden="true" />
+      </RouterLink>
+    </section>
+    <section class="card space-y-3 p-4">
+      <p class="label">{{ t('more.language') }}</p>
+      <div class="flex gap-2"><Btn v-for="[c, l] in LANGS" :key="c" :variant="lang === c ? 'primary' : 'secondary'" class="flex-1" @click="setLang(c)">{{ l }}</Btn></div>
+      <Btn class="w-full" @click="toggleTheme">{{ t('more.theme') }}: {{ dark ? 'On' : 'Off' }}</Btn>
+    </section>
+    <Btn variant="secondary" class="w-full" @click="signOut"><LogOut class="size-5" aria-hidden="true" />{{ t('more.signout') }}</Btn>
+  </main>
+</template>

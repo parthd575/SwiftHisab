@@ -1,0 +1,95 @@
+import { computed } from 'vue';
+import { useQueryClient, type QueryClient } from '@tanstack/vue-query';
+import { computeInvoice, mergeSettings, orderLines, uuidv7 } from '@pos/shared';
+import { printKots } from '../../shared/print/print.ts';
+import { api } from '../../shared/api/client.ts';
+import { useAction } from '../../shared/api/action.ts';
+import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
+import type { Invoice, Kot, MenuItem, Modifier, Order, OrderItem, Outlet } from '../../shared/api/types.ts';
+import { t } from '../../shared/i18n/index.ts';
+import { serial } from '../../shared/lib/serial.ts';
+import { toast } from '../../shared/lib/toast.ts';
+import type { ApprovalCreds } from '../../shared/lib/approval.ts';
+
+export const orderKey = (id: string) => outletKey('orders', `/orders/${id}`);
+
+export interface AddInput { id: string; item: MenuItem; modifiers: Modifier[]; qty: number; note?: string }
+interface LinePayload { id: string; menuItemId: string; qty: number; modifierIds: string[]; note?: string | null }
+
+/** Everything a screen needs to read and change one order. Writes are optimistic, serialised and idempotent. */
+export function useOrder(id: () => string) {
+  const qc = useQueryClient();
+  const order = useOutletQuery<Order>(() => `/orders/${id()}`, { live: 6000 });
+  const outlet = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
+  const base = () => outletPath(`/orders/${id()}`);
+  const settings = computed(() => mergeSettings(outlet.data.value?.settings));
+
+  /** Instant totals from the same tax engine the server uses. Service charge is opt-in, so it is excluded here. */
+  const totals = computed(() => order.data.value && outlet.data.value
+    ? computeInvoice({ lines: orderLines(order.data.value.items), pricesIncludeTax: outlet.data.value.pricesIncludeTax, taxMode: outlet.data.value.taxMode, roundOff: outlet.data.value.roundOff })
+    : null);
+
+  const edit = (c: QueryClient, fn: (o: Order) => Order) => {
+    const prev = c.getQueryData<Order>(orderKey(id()));
+    if (prev) c.setQueryData(orderKey(id()), fn(prev));
+    return () => c.setQueryData(orderKey(id()), prev);
+  };
+  const mapItem = (itemId: string, fn: (i: OrderItem) => OrderItem) => (o: Order): Order => ({ ...o, items: o.items.map((i) => (i.id === itemId ? fn(i) : i)) });
+  const refresh = () => [orderKey(id()), outletKey('tables')];
+
+  const post = (line: LinePayload, key: string) => serial(id(), () => api('POST', `${base()}/items`, { body: { items: [line] }, key }));
+
+  const add = useAction((i: AddInput, key) => post({ id: i.id, menuItemId: i.item.id, qty: i.qty, modifierIds: i.modifiers.map((m) => m.id), note: i.note }, key), {
+    optimistic: (c, i) => edit(c, (o) => ({ ...o, items: [...o.items, {
+      id: i.id, orderId: o.id, menuItemId: i.item.id, name: i.item.name, qty: i.qty, unitPricePaise: i.item.basePricePaise,
+      modifiers: i.modifiers.map((m) => ({ id: m.id, groupId: m.groupId, group: '', kind: '', name: m.name, priceDeltaPaise: m.priceDeltaPaise })),
+      modifierTotalPaise: i.modifiers.reduce((a, m) => a + m.priceDeltaPaise, 0), gstRateBps: i.item.gstRateBps, hsnSac: i.item.hsnSac,
+      vegType: i.item.vegType, course: 1, status: 'pending' as const, kotId: null, note: i.note ?? null, stationId: i.item.stationId,
+    }] })),
+    invalidate: refresh,
+  });
+
+  const setQty = useAction((i: { line: OrderItem; qty: number }, key) =>
+    serial(id(), () => api('PATCH', `${base()}/items/${i.line.id}`, { body: { qty: i.qty }, key })), {
+    optimistic: (c, i) => edit(c, mapItem(i.line.id, (l) => ({ ...l, qty: i.qty }))),
+    invalidate: refresh,
+  });
+
+  const undoRemove = useAction((line: OrderItem, key) => post({ id: uuidv7(), menuItemId: line.menuItemId, qty: line.qty, modifierIds: line.modifiers.map((m) => m.id), note: line.note }, key), { invalidate: refresh });
+
+  /** Removing an unsent line is free (no kitchen impact) and undoable; no confirmation dialog needed. */
+  const remove = useAction((line: OrderItem, key) =>
+    serial(id(), () => api('POST', `${base()}/items/${line.id}/void`, { body: { reason: 'Removed before sending' }, key })), {
+    optimistic: (c, line) => edit(c, mapItem(line.id, (l) => ({ ...l, status: 'voided' as const }))),
+    onSuccess: (_o, line) => toast(t('order.removed', { name: line.name }), 'ok', { label: t('common.undo'), run: () => undoRemove.mutate(line) }),
+    invalidate: refresh,
+  });
+
+  const fireNow = (key?: string) => serial(id(), () => api<{ kots: Kot[] }>('POST', `${base()}/kots`, { body: {}, key }));
+  const fire = useAction((_: void, key) => fireNow(key), {
+    onSuccess: (r) => {
+      toast(t('order.sentToast', { n: r.kots.map((k) => k.kotNumber).join(', ') }));
+      if (settings.value.print.autoPrintKot) printKots(r.kots, order.data.value?.table?.name).catch(() => undefined);
+    },
+    invalidate: () => [...refresh(), outletKey('kots')],
+  });
+
+  /** Voiding something the kitchen already has: reason + manager approval, audited server-side. */
+  const voidSent = useAction((i: { line: OrderItem; reason: string; approval?: ApprovalCreds }, key) =>
+    serial(id(), () => api('POST', `${base()}/items/${i.line.id}/void`, { body: { reason: i.reason, approval: i.approval }, key })),
+    { invalidate: () => [...refresh(), outletKey('kots')] });
+
+  const cancel = useAction((i: { reason: string; approval?: ApprovalCreds }, key) => api('POST', `${base()}/cancel`, { body: i, key }),
+    { invalidate: refresh });
+
+  /** Billing sends anything still unsent first, so the kitchen never misses an item that was billed. */
+  const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
+    if (i.hasUnsent) await fireNow();
+    return api<Invoice>('POST', `${base()}/invoice`, { key, body: {
+      waiveServiceCharge: !i.serviceCharge, approval: i.approval,
+      ...(i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
+    } });
+  }, { invalidate: () => [...refresh(), outletKey('kots')] });
+
+  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, bill };
+}

@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---- Semantic tokens: the only place raw colour values live (see design-system/pos/MASTER.md) ---- */
+:root {
+  color-scheme: light;
+  --canvas: #F7F4EE; --surface: #FFFFFF; --sunk: #EFEAE1; --line: #DDD5C8;
+  --ink: #1E1A15; --ink-2: #5B5348;
+  --accent: #A16207; --accent-ink: #FFFFFF; --accent-soft: #FBEFD5; --accent-strong: #854D0E;
+  --ok: #15803D; --ok-soft: #DCF3E3; --info: #1D4ED8; --info-soft: #E1E9FB;
+  --teal: #0F766E; --teal-soft: #D7F0EC; --danger: #B91C1C; --danger-soft: #FBE3E1;
+  --panel: #1E1A15; --on-panel: #F3EEE6; --accent-on-panel: #E3A82B; /* the login brand panel is dark in both themes */
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; /* chart series, validated on #fff */
+  --shadow: 0 1px 2px rgb(30 26 21 / .05), 0 4px 16px -8px rgb(30 26 21 / .10);
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --canvas: #16130F; --surface: #201C17; --sunk: #100E0B; --line: #3A332A;
+  --ink: #F3EEE6; --ink-2: #B5AA9A;
+  --accent: #E3A82B; --accent-ink: #1E1A15; --accent-soft: #3A2C0F; --accent-strong: #F0C463;
+  --ok: #4ADE80; --ok-soft: #12301D; --info: #7BA2FF; --info-soft: #17264A;
+  --teal: #2DD4BF; --teal-soft: #0F2F2B; --danger: #F87171; --danger-soft: #3B1717;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; /* chart series, validated on #201c17 */
+  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 8px 24px -12px rgb(0 0 0 / .6);
+}
+
+
+/* ---- Accent colour themes (contrast-checked: text >= 4.5:1, UI >= 3:1, both modes). Default is turmeric, defined above. ---- */
+[data-accent=indigo] { --accent: #4F46E5; --accent-ink: #FFFFFF; --accent-soft: #E8E7FB; --accent-strong: #3730A3; }
+[data-theme=dark][data-accent=indigo] { --accent: #8B8CF8; --accent-ink: #14132B; --accent-soft: #23224A; --accent-strong: #C7C8FD; }
+[data-accent=emerald] { --accent: #047857; --accent-ink: #FFFFFF; --accent-soft: #D5F1E5; --accent-strong: #065F46; }
+[data-theme=dark][data-accent=emerald] { --accent: #34D399; --accent-ink: #052E22; --accent-soft: #0F3327; --accent-strong: #6EE7B7; }
+[data-accent=rose] { --accent: #BE123C; --accent-ink: #FFFFFF; --accent-soft: #FCE4EA; --accent-strong: #9F1239; }
+[data-theme=dark][data-accent=rose] { --accent: #FB7185; --accent-ink: #3B0A14; --accent-soft: #4A1522; --accent-strong: #FDA4AF; }
+[data-accent=slate] { --accent: #334155; --accent-ink: #FFFFFF; --accent-soft: #E2E8F0; --accent-strong: #1E293B; }
+[data-theme=dark][data-accent=slate] { --accent: #94A3B8; --accent-ink: #0F172A; --accent-soft: #2A3342; --accent-strong: #CBD5E1; }
+
+@theme inline {
+  --color-canvas: var(--canvas); --color-surface: var(--surface); --color-sunk: var(--sunk); --color-line: var(--line);
+  --color-ink: var(--ink); --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft); --color-accent-strong: var(--accent-strong);
+  --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-info: var(--info); --color-info-soft: var(--info-soft);
+  --color-teal: var(--teal); --color-teal-soft: var(--teal-soft); --color-danger: var(--danger); --color-danger-soft: var(--danger-soft);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
+  --radius-card: 14px; --radius-ctl: 12px;
+}
+
+@layer base {
+  html { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100dvh; line-height: 1.5; overscroll-behavior: none; }
+  button, [role=button], a { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+}
+
+/* ---- Component classes: defined once, consumed by the primitives in shared/ui ---- */
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-4 font-semibold select-none transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-lg { @apply min-h-14 text-lg px-6; }
+  .btn-primary { @apply bg-accent text-accent-ink hover:brightness-110; }
+  .btn-secondary { @apply bg-surface text-ink border border-line hover:bg-sunk; }
+  .btn-ghost { @apply text-ink-2 hover:bg-sunk; }
+  .btn-danger { @apply bg-danger text-white hover:brightness-110; }
+  .card { @apply min-w-0 rounded-card border border-line bg-surface; box-shadow: var(--shadow); }
+  .card-hover { @apply transition hover:-translate-y-px hover:border-accent/50; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium; }
+  .field { @apply min-h-12 w-full rounded-ctl border border-line bg-surface px-3 text-base placeholder:text-ink-2 focus:border-accent; }
+  .label { @apply mb-1 block text-sm font-medium text-ink-2; }
+  .page { @apply mx-auto w-full max-w-[90rem] px-4 pb-24 pt-4 lg:px-8 lg:pb-10 lg:pt-6; }
+  .kpi { @apply text-3xl font-bold tracking-tight; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-ink-2; }
+  .pop { animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+  .shake { animation: shake .25s linear; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+}
+
+/* ---- Printing: only the print root is visible on paper; everything else is hidden. Page size is set per job (58/80mm). ---- */
+.print-root { display: none; }
+@media print {
+  #app > *:not(.print-root) { display: none !important; }
+  .print-root { display: block !important; }
+  html, body { background: #fff !important; }
+  .slip { break-after: page; }
+  .slip:last-child { break-after: auto; }
+}
+.slip { color: #000; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.35; padding: 2mm 0; }
+.slip img.logo { filter: grayscale(1) contrast(1.6); }
