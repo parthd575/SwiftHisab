@@ -1,0 +1,17 @@
+# dependencies & build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# secrets and local config: only the *.example templates are committed
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# logs, OS and editor noise
+*.log
+.DS_Store
+.vscode/
+.idea/

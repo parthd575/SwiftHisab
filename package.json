@@ -1,0 +1,28 @@
+{
+  "name": "swiftkot",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "src/backend",
+    "src/shared",
+    "src/frontend"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "npm run migrate -w @pos/backend",
+    "dev": "npm run dev -w @pos/backend",
+    "test": "npm test -w @pos/backend",
+    "typecheck": "npm run typecheck -w @pos/backend && npm run typecheck -w @pos/frontend",
+    "dev:web": "npm run dev -w @pos/frontend",
+    "build:web": "npm run build -w @pos/frontend",
+    "db:migrate:test": "npm run migrate:test -w @pos/backend",
+    "seed": "npm run seed -w @pos/backend",
+    "seed:history": "npm run seed:history -w @pos/backend",
+    "test:web": "npm test -w @pos/frontend",
+    "test:all": "npm test && npm run test:web"
+  },
+  "description": "SwiftKOT: restaurant and cafe point-of-sale for India (GST-ready billing, kitchen tickets, reports)."
+}

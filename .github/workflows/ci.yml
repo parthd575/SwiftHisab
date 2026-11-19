@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pos
+          POSTGRES_PASSWORD: pos_dev_password
+          POSTGRES_DB: pos
+        ports: ["5433:5432"]          # same port the example env files expect
+        options: >-
+          --health-cmd "pg_isready -U pos -d pos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Create env files from the committed examples
+        run: |
+          cp src/backend/.env.example src/backend/.env
+          cp src/backend/.env.test.example src/backend/.env.test
+      - run: npm run typecheck
+      - name: Migrate test database
+        run: npm run db:migrate:test
+      - name: Backend integration tests (real Postgres)
+        run: npm test
+      - name: Frontend unit tests
+        run: npm run test:web
+      - name: Production build
+        run: npm run build:web
