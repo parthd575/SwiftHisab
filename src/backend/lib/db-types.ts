@@ -1,0 +1,132 @@
+import type { ColumnType, Generated } from 'kysely';
+
+/** jsonb: read as parsed value, write as JSON string. */
+export type Json = ColumnType<any, string, string>;
+/** jsonb column with a database default (optional on insert). */
+export type JsonOpt = ColumnType<any, string | undefined, string>;
+/** nullable jsonb column. */
+export type JsonNull = ColumnType<any, string | null | undefined, string | null>;
+type G<T> = Generated<T>;
+
+export interface TenantsTable { id: string; slug: string; name: string; createdAt: G<Date> }
+
+export interface OutletsTable {
+  id: string; tenantId: string; name: string; address: string | null; stateCode: G<string>;
+  gstin: string | null; fssaiNumber: string | null; taxMode: G<'regular' | 'composition'>;
+  pricesIncludeTax: G<boolean>; serviceChargeEnabled: G<boolean>; serviceChargeBps: G<number>;
+  invoicePrefix: G<string>; upiVpa: string | null; timezone: G<string>; createdAt: G<Date>;
+  phone: string | null; logo: string | null; defaultGstBps: G<number>; roundOff: G<boolean>; settings: JsonOpt;
+}
+
+export interface UsersTable {
+  id: string; tenantId: string; name: string; email: string | null; passwordHash: string | null;
+  staffCode: string | null; pinHash: string | null; role: 'owner' | 'manager' | 'cashier' | 'captain';
+  active: G<boolean>; failedAttempts: G<number>; lockedUntil: Date | null; createdAt: G<Date>;
+}
+
+export interface UserOutletsTable { tenantId: string; userId: string; outletId: string }
+
+export interface RefreshTokensTable {
+  id: string; tenantId: string; userId: string; tokenHash: string; expiresAt: Date;
+  revokedAt: Date | null; createdAt: G<Date>;
+}
+
+export interface FloorsTable { id: string; tenantId: string; outletId: string; name: string; sort: G<number> }
+export interface StationsTable { id: string; tenantId: string; outletId: string; name: string }
+
+export interface DiningTablesTable {
+  id: string; tenantId: string; outletId: string; floorId: string; name: string; seats: G<number>;
+  status: G<'vacant' | 'occupied' | 'bill_printed' | 'cleaning'>; statusChangedAt: G<Date>;
+}
+
+export interface CategoriesTable {
+  id: string; tenantId: string; outletId: string; name: string; names: JsonOpt; sort: G<number>;
+  archivedAt: Date | null;
+}
+
+export interface ModifierGroupsTable {
+  id: string; tenantId: string; outletId: string; name: string; kind: G<'dietary' | 'addon' | 'variant'>;
+  minSelect: G<number>; maxSelect: G<number>; archivedAt: Date | null;
+}
+
+export interface ModifiersTable {
+  id: string; tenantId: string; groupId: string; name: string; names: JsonOpt;
+  priceDeltaPaise: G<number>; sort: G<number>;
+}
+
+export interface MenuItemsTable {
+  id: string; tenantId: string; outletId: string; categoryId: string | null; stationId: string | null;
+  name: string; names: JsonOpt; description: string | null; basePricePaise: number; gstRateBps: G<number>;
+  hsnSac: G<string>; vegType: G<'veg' | 'non_veg' | 'egg' | 'jain'>; isAvailable: G<boolean>;
+  sort: G<number>; archivedAt: Date | null; createdAt: G<Date>;
+}
+
+export interface ItemModifierGroupsTable { tenantId: string; itemId: string; groupId: string }
+
+export interface OrdersTable {
+  id: string; tenantId: string; outletId: string; tableId: string | null;
+  channel: G<'dine_in' | 'takeaway' | 'zomato' | 'swiggy'>;
+  status: G<'open' | 'billed' | 'settled' | 'cancelled'>; captainId: string | null; pax: number | null;
+  note: string | null; externalRef: string | null; openedAt: G<Date>; closedAt: Date | null;
+}
+
+export interface KotsTable {
+  id: string; tenantId: string; outletId: string; orderId: string; stationId: string | null;
+  kotNumber: number; status: G<'pending' | 'preparing' | 'ready' | 'served' | 'cancelled'>;
+  createdBy: string | null; createdAt: G<Date>; updatedAt: G<Date>;
+}
+
+export interface OrderItemsTable {
+  id: string; tenantId: string; outletId: string; orderId: string; menuItemId: string; name: string;
+  qty: number; unitPricePaise: number; modifiers: JsonOpt; modifierTotalPaise: G<number>;
+  gstRateBps: number; hsnSac: string; stationId: string | null; vegType: string; course: G<number>;
+  status: G<'pending' | 'fired' | 'voided'>; kotId: string | null; note: string | null;
+  voidReason: string | null; voidedBy: string | null; createdBy: string | null; createdAt: G<Date>;
+}
+
+export interface CountersTable { tenantId: string; outletId: string; key: string; n: G<number> }
+
+export interface InvoicesTable {
+  id: string; tenantId: string; outletId: string; orderId: string;
+  documentType: 'tax_invoice' | 'bill_of_supply' | 'credit_note'; series: string; fy: string; seq: number;
+  number: string; originalInvoiceId: string | null; pricesIncludeTax: boolean; grossPaise: number;
+  discountPaise: G<number>; serviceChargePaise: G<number>; taxablePaise: number; cgstPaise: G<number>;
+  sgstPaise: G<number>; roundOffPaise: G<number>; totalPaise: number; customer: JsonOpt; seller: Json;
+  lines: Json; taxBreakup: Json; reason: string | null; issuedBy: string | null; issuedAt: G<Date>;
+}
+
+export interface PaymentsTable {
+  id: string; tenantId: string; outletId: string; orderId: string; invoiceId: string | null;
+  kind: G<'payment' | 'refund'>; method: 'cash' | 'upi' | 'card' | 'other'; amountPaise: number;
+  tenderedPaise: number | null; status: G<'pending' | 'captured' | 'failed'>; provider: string | null;
+  providerRef: string | null; payload: JsonNull; createdBy: string | null; createdAt: G<Date>;
+  capturedAt: Date | null;
+}
+
+export interface OrderEventsTable {
+  id: string; tenantId: string; outletId: string; orderId: string; type: string; payload: JsonOpt;
+  actorId: string | null; deviceId: string | null; createdAt: G<Date>;
+}
+
+export interface AuditHeadsTable { tenantId: string; lastSeq: G<number>; lastHash: G<string> }
+
+export interface AuditLogTable {
+  id: G<string>; tenantId: string; seq: number; outletId: string | null; actorId: string | null;
+  approverId: string | null; action: string; entityType: string | null; entityId: string | null;
+  data: JsonOpt; prevHash: string; hash: string; createdAt: Date;
+}
+
+export interface IdempotencyKeysTable {
+  tenantId: string; key: string; fingerprint: string; statusCode: number | null; response: JsonNull;
+  createdAt: G<Date>;
+}
+
+export interface DB {
+  tenants: TenantsTable; outlets: OutletsTable; users: UsersTable; userOutlets: UserOutletsTable;
+  refreshTokens: RefreshTokensTable; floors: FloorsTable; stations: StationsTable;
+  diningTables: DiningTablesTable; categories: CategoriesTable; modifierGroups: ModifierGroupsTable;
+  modifiers: ModifiersTable; menuItems: MenuItemsTable; itemModifierGroups: ItemModifierGroupsTable;
+  orders: OrdersTable; kots: KotsTable; orderItems: OrderItemsTable; counters: CountersTable;
+  invoices: InvoicesTable; payments: PaymentsTable; orderEvents: OrderEventsTable;
+  auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
+}

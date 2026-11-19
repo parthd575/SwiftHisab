@@ -1,0 +1,19 @@
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing required env var ${name}`);
+  return v;
+}
+
+export const config = {
+  env: process.env.NODE_ENV ?? 'development',
+  port: Number(process.env.PORT ?? 3000),
+  host: process.env.HOST ?? '0.0.0.0',
+  logLevel: process.env.LOG_LEVEL ?? 'info',
+  databaseUrl: required('DATABASE_URL'),
+  jwtSecret: required('JWT_SECRET'),
+  webhookSecret: required('PAYMENT_WEBHOOK_SECRET'),
+  corsOrigin: process.env.CORS_ORIGIN?.split(',') ?? [],
+  authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX ?? 20),
+  accessTokenTtl: '15m',
+  refreshTokenTtlDays: 30,
+} as const;
