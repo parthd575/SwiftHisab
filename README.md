@@ -1,0 +1,287 @@
+<div align="center">
+
+# SwiftKOT
+
+**Fast billing, kitchen tickets and trustworthy reports for cafes and restaurants in India.**
+
+GST-correct invoices · Jain-safe kitchen tickets · an owner dashboard you can actually trust · works on a phone, tablet or desktop
+
+[![CI](https://github.com/parthd575/SwiftKOT/actions/workflows/ci.yml/badge.svg)](https://github.com/parthd575/SwiftKOT/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-24-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+
+<img src="docs/screenshots/dashboard-light.png" alt="SwiftKOT owner dashboard" width="900">
+
+</div>
+
+---
+
+## Contents
+
+[Overview](#overview) · [Highlights](#highlights) · [Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Configuration](#configuration) · [Scripts](#scripts) · [Testing](#testing) · [API](#api) · [Security and compliance](#security-and-compliance) · [Printing](#printing) · [Roadmap](#roadmap) · [Contributing](#contributing)
+
+## Overview
+
+SwiftKOT is a point-of-sale for independent cafes and dine-in restaurants, built around how Indian outlets actually run: counter service in the afternoon and captain-led table service in the evening, strict dietary tags (Jain, Swaminarayan, no onion/garlic) on every kitchen ticket, GST-compliant billing, UPI payments, and owners who are rarely in the outlet and need to trust the numbers they see.
+
+It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with PostgreSQL 17. There is nothing to install on staff devices and no dedicated hardware to buy.
+
+> **Status:** active development. The core order-to-cash flow, kitchen display, reporting, dashboard and settings are working and tested. See the [roadmap](#roadmap) for what is not built yet (notably offline queueing and live push sync).
+
+## Highlights
+
+- **Leakage Guard.** Voiding an item the kitchen already has, giving a discount, cancelling an order or issuing a credit note requires a manager's staff code and PIN. Every one is written to an append-only, hash-chained audit log, and the owner can verify the chain has not been tampered with.
+- **GST done properly.** CGST/SGST on every bill, gap-free per-outlet invoice numbers within GST Rule 46 limits (16 characters, resets each financial year), credit notes instead of deletions, composition-scheme and tax-inclusive pricing, and a GSTR-1 export.
+- **Built for the kitchen.** Per-station tickets, hold-and-fire by course, a kitchen display with age-based urgency, and dietary modifiers rendered so they cannot be missed.
+- **An owner dashboard that earns trust.** Net sales with previous-period comparison, hourly demand, top items, payment and channel mix, live floor status, and a "needs your attention" list of voids, discounts and reprints.
+- **Fast and light.** About 74 KB gzipped for the initial load, every route lazy-loaded, system fonts, and no chart library (charts are hand-built SVG).
+- **Made for India.** English, Gujarati and Hindi UI, rupee formatting with lakh grouping, UPI payment QR, FSSAI number on bills, and a service charge that is opt-in per bill (off by default).
+
+## Screenshots
+
+| Floor map | Order on a phone |
+| :---: | :---: |
+| <img src="docs/screenshots/floor.png" alt="Live floor map" width="520"> | <img src="docs/screenshots/order-phone.png" alt="Order screen on a phone" width="240"> |
+
+| Dashboard (dark) | Settings: printing with live preview |
+| :---: | :---: |
+| <img src="docs/screenshots/dashboard-dark.png" alt="Dashboard in dark mode" width="520"> | <img src="docs/screenshots/settings-printing.png" alt="Print settings with receipt preview" width="520"> |
+
+## Features
+
+**Front of house**
+- Live floor map with table status, elapsed timers and running totals; configurable floors and tables
+- Captain ordering on a phone; counter/takeaway mode on the same screen
+- Item modifiers with required choices, add-ons and sizes; an order-level "Jain table" switch
+- Split, merge and shift tables; undo for removed items; instant optimistic updates with retry-safe writes
+
+**Kitchen**
+- One ticket per station, hold-and-fire by course, kitchen display board (New / Preparing / Ready), alert sound, wake-lock
+- Configurable urgency thresholds; print a ticket from the board
+
+**Billing and payments**
+- Tax invoices and bills of supply, discounts, optional service charge, round-off on or off
+- Split payments across cash, card, UPI and other; UPI intent QR with a signed, idempotent gateway webhook
+- Credit notes with automatic refund records; first print is the original, later prints are watermarked duplicates and audited
+
+**Management**
+- Menu editor (items, categories, choice groups, per-language names, 86 toggle)
+- Staff and roles (owner, manager, cashier, captain) with PIN login and lockout
+- **Settings hub:** business profile and **logo upload**, **GST** (scheme, default rate, inclusive pricing, round-off, bulk "apply rate to items"), **printing** (58/80 mm, header/footer, field toggles, copies, auto-print, live preview), **appearance** (light/dark/system, five accent colour themes, text size, language), and kitchen/table preferences
+
+**Insights**
+- Dashboard with trend, hourly, top-item, payment and channel charts, each with a table view for accessibility
+- Daily close (cash expected, variance, exceptions) and a GSTR-1 export (JSON or CSV)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph PWA["Vue 3 PWA"]
+    C["Captain (phone)"]
+    K["Counter (tablet / desktop)"]
+    D["Kitchen display"]
+    O["Owner dashboard"]
+  end
+  PWA -->|"REST /v1 · JWT · Idempotency-Key"| API["Fastify API<br/>modular monolith"]
+  API -->|"SET LOCAL app.tenant_id"| PG[("PostgreSQL 17<br/>row-level security")]
+  PSP["Payment gateway"] -->|"HMAC-signed webhook"| API
+```
+
+**Design decisions that matter**
+
+| Decision | Why |
+| --- | --- |
+| **Multi-tenancy by row-level security.** Every table carries `tenant_id` and has `FORCE ROW LEVEL SECURITY`; each request runs in a transaction with the tenant set via `SET LOCAL`. The API connects as a non-superuser role. | Tenant isolation is enforced by the database, so a missing `WHERE` clause in application code cannot leak data. |
+| **Integer paise, price snapshots.** Money is never a float. Price, tax rate and HSN/SAC are copied onto each order line at order time. | Reports and invoices stay correct after menu changes. |
+| **Gap-free invoice numbers from a locked counter row**, not a Postgres sequence. | Sequences leave gaps on rollback; GST requires consecutive numbers. A failed bill does not consume a number. |
+| **Append-only financial records.** Invoices, order events and the audit log have `UPDATE`/`DELETE` revoked and blocked by triggers; cancellation is a linked credit note. | A bill can be corrected, never silently altered. |
+| **Idempotent writes.** Client-generated UUIDv7 ids plus an `Idempotency-Key` header; writes for one order are serialised on the client. | Flaky Wi-Fi and double taps cannot double-apply an action. |
+| **One tax engine, shared.** The same `computeInvoice` runs in the API and in the browser. | The total shown on screen is the total that is printed. |
+| **Modular monolith.** Strict module boundaries (`auth`, `outlets`, `catalog`, `orders`, `billing`, `reports`). | Simple to run and deploy now, easy to split later. |
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Runtime | Node.js 24 with native TypeScript type stripping (no build step in development) |
+| API | Fastify 5, TypeBox (validation and OpenAPI), Kysely (typed SQL), `pg`, pino |
+| Database | PostgreSQL 17, plain SQL migrations |
+| Frontend | Vue 3 (`<script setup>`), Vite, Tailwind CSS v4, TanStack Query, vue-router, `vite-plugin-pwa`, lucide icons |
+| Shared | Money, GST, invoice numbering, UUIDv7 and settings model, used by both sides |
+| Testing | `node:test` against a real PostgreSQL (API), Vitest (frontend) |
+| Tooling | npm workspaces, GitHub Actions, Docker Compose for local Postgres |
+
+## Project structure
+
+```text
+.
+├── src/
+│   ├── backend/            Fastify API
+│   │   ├── modules/        auth · outlets · catalog · orders · billing · reports
+│   │   ├── plugins/        authentication, idempotency
+│   │   ├── lib/            db (tenant-scoped transactions), audit chain, approval, errors
+│   │   ├── scripts/        migrate · seed · seed-history
+│   │   └── test/           integration tests
+│   ├── frontend/           Vue 3 PWA
+│   │   └── src/
+│   │       ├── app/        shell, router, navigation
+│   │       ├── shared/     ui · charts · print · api · lib · i18n · styles
+│   │       └── features/   auth · floor · order · billing · kds · owner · manage · settings
+│   ├── shared/             money, GST, numbering, settings (used by API and UI)
+│   └── db/migrations/      SQL migrations
+├── docs/                   market blueprint, PRD, interview guide, screenshots
+├── design-system/          design tokens and rules
+├── .github/workflows/      CI
+└── docker-compose.yml      local PostgreSQL 17
+```
+
+## Getting started
+
+**Prerequisites:** Node.js 24 (an `.nvmrc` is provided), npm, and Docker (for PostgreSQL).
+
+```bash
+# 1. Install
+nvm use
+npm install
+
+# 2. Start PostgreSQL (port 5433) and configure the API
+npm run db:up
+cp src/backend/.env.example src/backend/.env      # then set JWT_SECRET to a long random value
+
+# 3. Create the schema
+npm run db:migrate
+
+# 4. Run the API (http://localhost:3000) and the web app (http://localhost:5173)
+npm run dev          # terminal 1
+npm run dev:web      # terminal 2
+
+# 5. Load demo data (the API must be running)
+npm run seed
+npm run seed:history # optional: ~45 days of sales so the dashboard has something to show
+```
+
+Open <http://localhost:5173> and sign in with the seeded demo accounts:
+
+| Role | Sign in with |
+| --- | --- |
+| Owner | email `demo@pos.local`, password `demo-password-1` |
+| Manager | outlet code `demo`, staff code `M1`, PIN `2222` |
+| Cashier | outlet code `demo`, staff code `K1`, PIN `3333` |
+| Captain | outlet code `demo`, staff code `C1`, PIN `1111` |
+
+> These credentials exist only in the development seed. Never run the seed scripts against production data (`seed:history` writes directly to the database).
+
+API documentation (OpenAPI 3) is served at <http://localhost:3000/docs/openapi.json>.
+
+## Configuration
+
+Copy `src/backend/.env.example` to `src/backend/.env`.
+
+| Variable | Description | Default (example file) |
+| --- | --- | --- |
+| `DATABASE_URL` | Runtime connection, as the non-superuser `pos_app` role | `postgres://pos_app:…@localhost:5433/pos` |
+| `MIGRATION_DATABASE_URL` | Owner connection used only by `scripts/migrate.ts` | `postgres://pos:…@localhost:5433/pos` |
+| `APP_DB_PASSWORD` | Password the migrator sets for `pos_app` | dev value |
+| `JWT_SECRET` | Signs access tokens (use 32+ random characters) | placeholder |
+| `PAYMENT_WEBHOOK_SECRET` | HMAC secret for payment webhooks | dev value |
+| `CORS_ORIGIN` | Comma-separated allowed origins | `http://localhost:5173` |
+| `PORT` / `HOST` | Listen address | `3000` / `0.0.0.0` |
+| `LOG_LEVEL` | pino level (`silent` to disable) | `info` |
+| `AUTH_RATE_LIMIT_MAX` | Login/refresh attempts per minute per client | `20` |
+
+The frontend proxies `/v1` to the API in development. For a separate API origin set `VITE_API_URL` at build time.
+
+In production, use real secrets, a managed PostgreSQL, TLS, and a migration role that is not shared with the runtime role.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:up` | Start PostgreSQL 17 in Docker |
+| `npm run db:migrate` / `db:migrate:test` | Apply SQL migrations (dev / test database) |
+| `npm run dev` / `dev:web` | Run the API (watch mode) / the web app |
+| `npm run seed` / `seed:history` | Demo outlet, menu and staff / backfilled sales history |
+| `npm run typecheck` | Type-check the API and the web app |
+| `npm test` / `test:web` / `test:all` | API integration tests / frontend unit tests / both |
+| `npm run build:web` | Type-check and produce the production PWA in `src/frontend/dist` |
+
+## Testing
+
+The API test suite runs against a **real PostgreSQL**, so row-level security, append-only guards and invoice numbering are exercised for real rather than mocked.
+
+```bash
+cp src/backend/.env.test.example src/backend/.env.test
+npm run db:migrate:test        # creates and migrates the pos_test database
+npm run test:all
+```
+
+What is covered: tenant isolation, role and approval rules, order and KOT flows, GST maths (including a randomised property test that totals always reconcile), gap-free numbering under concurrent billing, credit notes and refunds, payment webhook signing and idempotency, audit-chain tamper detection, reports and settings validation. CI runs the same steps on every push and pull request.
+
+## API
+
+REST under `/v1`, documented as OpenAPI. Conventions:
+
+- **Auth:** short-lived JWT access tokens (15 min) and rotating refresh tokens; staff sign in with outlet code, staff code and PIN, owners with email and password.
+- **Errors:** RFC 9457 `application/problem+json` with a stable `code` the UI maps to plain language.
+- **Retries:** send an `Idempotency-Key` header on writes; replays return the stored response.
+- **Ids:** UUIDv7, generated client-side so offline creation can never collide.
+
+| Area | Endpoints (examples) |
+| --- | --- |
+| Auth | `POST /auth/register` · `/auth/login` · `/auth/pin-login` · `/auth/refresh` · `GET /me` |
+| Setup | outlets, floors, tables, stations, users |
+| Catalog | categories, items, modifier groups, `GET /outlets/:id/menu`, `POST /items/bulk-gst` |
+| Orders | open, add items, fire KOTs, void, cancel, shift / merge / split, KDS feed |
+| Billing | invoice, payments, UPI QR, credit note, print/reprint, payment webhook |
+| Reports | daily close, GSTR-1, dashboard overview, audit log and `GET /audit/verify` |
+
+## Security and compliance
+
+| Area | Approach |
+| --- | --- |
+| Authentication | scrypt-hashed passwords and PINs, account lockout, rate limiting, refresh-token rotation with reuse detection |
+| Data isolation | PostgreSQL row-level security, non-superuser runtime role |
+| Integrity | Append-only invoices, order events and audit log; hash-chained audit with a verification endpoint |
+| Sensitive actions | Manager approval (staff code and PIN) for post-KOT voids, discounts, cancellations, credit notes |
+| Payments | Signed (HMAC) idempotent webhooks; no card data is stored |
+| Transport and headers | `helmet`, strict CORS, problem-details errors without stack traces |
+| GST | Rule 46 numbering, credit notes, CGST/SGST, GSTR-1 export, FSSAI number on every bill |
+| Consumer protection | Service charge defaults to off and is chosen per bill (CCPA 2022 guidelines) |
+
+> SwiftKOT is software, not tax or legal advice. Confirm your GST scheme, rates and record-keeping obligations with your chartered accountant. Data-protection duties under the DPDP Act (consent for customer phone numbers, retention) apply before any customer-contact features ship.
+
+## Printing
+
+Bills and kitchen tickets print through the device's **system print dialog**, so any USB, Bluetooth or network printer installed on that device works (58 mm and 80 mm thermal paper supported). Receipt layout (logo, header and footer, GSTIN/FSSAI/HSN, tax breakup, copies) and the kitchen ticket are configured in **Settings → Printing** with a live preview. The first print of a bill is the original; later prints are watermarked **DUPLICATE** and audited. Silent direct-to-printer output (ESC/POS over LAN) is planned with the outlet hub.
+
+## Roadmap
+
+Working today: everything described above. Planned, in rough priority order:
+
+- [ ] Audit-log viewer and custom dashboard date ranges
+- [ ] Offline write queue with per-device invoice-number blocks, and live push sync (WebSockets)
+- [ ] Outlet hub for LAN kitchen printing and kitchen resilience when the internet is down
+- [ ] Zomato / Swiggy order intake through an aggregator middleware, with payout reconciliation
+- [ ] WhatsApp e-bills and owner end-of-day summaries, with DPDP-grade consent capture
+- [ ] AI-assisted menu import from a photo, with human review
+- [ ] Dedicated kitchen role, liquor module (permit-based states), recipe-level inventory
+- [ ] Native-speaker review of the Gujarati and Hindi translations
+
+Background reading lives in [`docs/`](docs): the original [market blueprint](docs/readme.md), the [product requirements draft](docs/PRD_v0.1.md) and an [owner interview guide](docs/owner_interview_guide.md). Design tokens and rules are in [`design-system/pos/MASTER.md`](design-system/pos/MASTER.md).
+
+## Contributing
+
+1. Create a branch from `main` and keep changes focused.
+2. Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+3. Before opening a pull request, run `npm run typecheck && npm run test:all`. Changes to money, tax, numbering, tenancy or audit behaviour need tests.
+4. Keep screens accessible: 48 px touch targets, visible focus, status never by colour alone, light and dark themes both checked.
+
+**Security issues:** please report vulnerabilities privately through GitHub's *Security → Report a vulnerability* rather than a public issue.
+
+## License
+
+No licence has been chosen yet; until one is added, all rights are reserved by the author.
