@@ -10,11 +10,12 @@ import { lang, setLang, t, type Lang } from '../../shared/i18n/index.ts';
 import { errorMessage } from '../../shared/api/action.ts';
 import { device, sessionExpired } from '../../shared/lib/session.ts';
 import { homePath, TYPE_META } from '../../shared/lib/profile.ts';
+import { config } from '../../shared/config.ts';
 import { ownerLogin, pinLogin } from './api.ts';
 
 const router = useRouter();
 const route = useRoute();
-const owner = ref(false);
+const owner = ref(true);                    // owner sign-in is the default; staff PIN login sits behind config.staffLogin
 const busy = ref(false);
 const error = ref('');
 const errCount = ref(0);
@@ -71,7 +72,7 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
 
       <p v-if="sessionExpired" class="flex items-center gap-2 rounded-ctl bg-info-soft p-3 text-info" role="status"><TriangleAlert class="size-5 shrink-0" aria-hidden="true" />{{ t('login.sessionExpired') }}</p>
 
-      <form v-if="!owner" class="space-y-5" novalidate @submit.prevent>
+      <form v-if="!owner && config.staffLogin" class="space-y-5" novalidate @submit.prevent>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="label" for="slug">{{ t('login.outlet') }}<span class="text-danger" aria-hidden="true"> *</span></label>
@@ -96,7 +97,7 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
       </form>
 
       <p v-if="error" class="flex items-start gap-2 rounded-ctl bg-danger-soft p-3 text-danger" role="alert"><TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ error }}</p>
-      <Btn class="w-full" :disabled="busy" @click="toggleMode"><component :is="owner ? Hash : KeyRound" class="size-5" aria-hidden="true" />{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
+      <Btn v-if="config.staffLogin" class="w-full" :disabled="busy" @click="toggleMode"><component :is="owner ? Hash : KeyRound" class="size-5" aria-hidden="true" />{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
       <RouterLink to="/admin/login" class="text-center text-sm text-ink-2 underline">SwiftHisab team</RouterLink>
     </main>
   </div>

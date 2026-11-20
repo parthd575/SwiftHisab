@@ -40,3 +40,5 @@ npm run seed:verticals                        # demo-kirana and demo-garage
 ```
 
 Clients created from the admin screen get a random temporary owner password, shown once.
+
+> Staff PIN login is hidden on the login page by default. Set `staffLogin: true` in `src/frontend/src/shared/config.ts` (then rebuild/redeploy) to show it.
