@@ -42,7 +42,7 @@ export function useOrder(id: () => string) {
 
   const add = useAction((i: AddInput, key) => post({ id: i.id, menuItemId: i.item.id, qty: i.qty, modifierIds: i.modifiers.map((m) => m.id), note: i.note }, key), {
     optimistic: (c, i) => edit(c, (o) => ({ ...o, items: [...o.items, {
-      id: i.id, orderId: o.id, menuItemId: i.item.id, name: i.item.name, qty: i.qty, unitPricePaise: i.item.basePricePaise,
+      id: i.id, orderId: o.id, menuItemId: i.item.id, name: i.item.name, qty: i.qty, unit: i.item.unit, unitPricePaise: i.item.basePricePaise,
       modifiers: i.modifiers.map((m) => ({ id: m.id, groupId: m.groupId, group: '', kind: '', name: m.name, priceDeltaPaise: m.priceDeltaPaise })),
       modifierTotalPaise: i.modifiers.reduce((a, m) => a + m.priceDeltaPaise, 0), gstRateBps: i.item.gstRateBps, hsnSac: i.item.hsnSac,
       vegType: i.item.vegType, course: 1, status: 'pending' as const, kotId: null, note: i.note ?? null, stationId: i.item.stationId,

@@ -21,7 +21,7 @@ GST-correct invoices · Jain-safe kitchen tickets · an owner dashboard you can 
 
 ## Contents
 
-[Overview](#overview) · [Highlights](#highlights) · [Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Configuration](#configuration) · [Scripts](#scripts) · [Testing](#testing) · [API](#api) · [Security and compliance](#security-and-compliance) · [Printing](#printing) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Overview](#overview) · [Highlights](#highlights) · [Screenshots](#screenshots) · [Features](#features) · [Business types and the admin](#business-types-and-the-admin) · [Architecture](#architecture) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Configuration](#configuration) · [Scripts](#scripts) · [Testing](#testing) · [API](#api) · [Security and compliance](#security-and-compliance) · [Printing](#printing) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 ## Overview
 
@@ -84,6 +84,31 @@ It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with Po
 - Dashboard with trend, hourly, top-item, payment and channel charts, each with a table view for accessibility
 - Subscription: plan, status and days left under Settings and beside the outlet name; a persistent banner and a daily reminder for everyone in the last 7 days; then a 7-day grace period with full access; after that the account is view-only (sign-in, viewing and reprinting bills still work, changes are refused). All dates are calculated on the server, never from the device clock
 - Daily close (cash expected, variance, exceptions) and a GSTR-1 export (JSON or CSV)
+
+## Business types and the admin
+
+One platform, three kinds of business. The **platform admin** sets each client's type (`restaurant`, `garage` or `kirana`); everyone signs in on the same page, and the type returned by `/me` decides which screens load (home screen, navigation, labels, dashboard tiles). Restaurant-only URLs bounce to the right home for other types.
+
+| | Restaurant | Kirana store | Garage |
+|---|---|---|---|
+| Home | Tables | Sell | Jobs |
+| Core flow | Table order, KOT, kitchen, bill | Scan or search, weigh, charge, cash/UPI/credit | Check-in, job card, estimate, approval, labour and parts, bill |
+| Also | Counter, kitchen display, guest count, table transfer/merge | Products with barcode and MRP, stock ledger and low-stock alerts, customers with khata (credit) | Vehicles and service history, job board by stage, parts stock |
+
+All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); stock may go negative on a sale and is flagged.
+
+**Admin** lives at `/admin` (linked from the login page as "SwiftKOT team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, owner, plan, trial) and hands over a temporary owner password once, extends or activates subscriptions, suspends a business, resets the owner password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
+
+```bash
+npm run admin:create -- admin@swiftkot.local "SwiftKOT Admin" admin-password-1   # first admin (run once)
+npm run seed:verticals                                                            # demo kirana + demo garage
+```
+
+| Demo | Business code | Sign in |
+|---|---|---|
+| Kirana store | `demo-kirana` | owner `kirana@pos.local` / `demo-password-1`, or staff `K1` / `3333` |
+| Garage | `demo-garage` | owner `garage@pos.local` / `demo-password-1`, or staff `K1` / `3333` |
+| Admin | `/admin` | `admin@swiftkot.local` / `admin-password-1` (dev only) |
 
 ## Architecture
 
@@ -213,7 +238,8 @@ In production, use real secrets, a managed PostgreSQL, TLS, and a migration role
 | `npm run db:up` | Start PostgreSQL 17 in Docker |
 | `npm run db:migrate` / `db:migrate:test` | Apply SQL migrations (dev / test database) |
 | `npm run dev` / `dev:web` | Run the API (watch mode) / the web app |
-| `npm run seed` / `seed:history` | Demo outlet, menu and staff / backfilled sales history |
+| `npm run seed` / `seed:history` / `seed:verticals` | Demo restaurant / backfilled sales history / demo kirana and garage |
+| `npm run admin:create -- <email> "<name>" <password>` | Create (or reset) a platform admin |
 | `npm run typecheck` | Type-check the API and the web app |
 | `npm test` / `test:web` / `test:all` | API integration tests / frontend unit tests / both |
 | `npm run subscription -w @pos/backend -- <slug> <trial\|active\|past_due\|cancelled> <days> [free\|pro]` | Set a business's plan, status and days left (negative = already ended) |

@@ -15,7 +15,10 @@ import StatTile from '../../shared/charts/StatTile.vue';
 import { compactCount, delta } from '../../shared/charts/format.ts';
 import { get } from '../../shared/api/client.ts';
 import { useOutletQuery } from '../../shared/api/query.ts';
-import type { DailyClose, Kot, Outlet, Overview, TableRow } from '../../shared/api/types.ts';
+import type { DailyClose, Kot, Outlet, Overview, StockRow, TableRow } from '../../shared/api/types.ts';
+import { businessType } from '../../shared/lib/profile.ts';
+import { useCustomers } from '../customers/customers.ts';
+import { useJobs } from '../garage/garage.ts';
 import { t, type Key } from '../../shared/i18n/index.ts';
 import { addDays, hourLabel, localDate, shortDate } from '../../shared/lib/dates.ts';
 import { role } from '../../shared/lib/session.ts';
@@ -33,8 +36,15 @@ const range = computed(() => {
 });
 // One request feeds every tile and chart below, so the numbers always agree. Filter changes keep the old frame (dimmed) instead of flashing a skeleton.
 const ov = useOutletQuery<Overview>(() => `/reports/overview?from=${range.value?.from ?? '1970-01-01'}&to=${range.value?.to ?? '1970-01-01'}`, { keep: true, live: 30_000, enabled: () => !!range.value });
-const tables = useOutletQuery<TableRow[]>(() => '/tables', { live: 8_000 });
-const kots = useOutletQuery<Kot[]>(() => '/kots?status=pending,preparing', { live: 8_000 });
+// The live strip and the channel split are about a restaurant floor; other business types see what matters to them instead.
+const restaurant = businessType() === 'restaurant', kirana = businessType() === 'kirana', garage = businessType() === 'garage';
+const jobs = useJobs();
+const jobCount = (s: string) => (jobs.data.value ?? []).filter((j) => j.status === s).length;
+const tables = useOutletQuery<TableRow[]>(() => '/tables', { live: 8_000, enabled: () => restaurant });
+const kots = useOutletQuery<Kot[]>(() => '/kots?status=pending,preparing', { live: 8_000, enabled: () => restaurant });
+const khata = useCustomers();
+const lowStock = useOutletQuery<StockRow[]>(() => '/stock?low=true', { live: 30_000, enabled: () => kirana });
+const toCollect = computed(() => (khata.data.value ?? []).reduce((a, c) => a + Math.max(0, c.balancePaise), 0));
 const close = useOutletQuery<DailyClose>(() => '/reports/daily-close', { live: 20_000 });
 const chain = useQuery({ queryKey: ['audit-verify'], queryFn: () => get<{ ok: boolean }>('/audit/verify'), enabled: computed(() => role() === 'owner'), staleTime: 60_000 });
 
@@ -75,9 +85,14 @@ const label = (a: string) => t(`ex.${a}` as Key);
 
     <!-- live strip: what is happening right now, independent of the date range -->
     <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" :aria-label="t('dash.live')">
-      <div class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('dash.tablesBusy') }}</span><span class="num text-xl font-bold">{{ inUse }}<span class="text-ink-2">/{{ tables.data.value?.length ?? 0 }}</span></span></div>
-      <div class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('today.open') }}</span><span class="num text-xl font-bold">{{ close.data.value?.openOrders ?? '–' }}</span></div>
-      <div class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('dash.kitchen') }}</span><span class="num text-xl font-bold">{{ kots.data.value?.length ?? '–' }}</span></div>
+      <div v-if="restaurant" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('dash.tablesBusy') }}</span><span class="num text-xl font-bold">{{ inUse }}<span class="text-ink-2">/{{ tables.data.value?.length ?? 0 }}</span></span></div>
+      <div v-if="!garage" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('today.open') }}</span><span class="num text-xl font-bold">{{ close.data.value?.openOrders ?? '–' }}</span></div>
+      <RouterLink v-if="garage" to="/jobs" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('job.inShop') }}</span><span class="num text-xl font-bold">{{ jobs.data.value?.length ?? '–' }}</span></RouterLink>
+      <RouterLink v-if="garage" to="/jobs" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('job.s.estimate') }}</span><span class="num text-xl font-bold">{{ jobCount('estimate') }}</span></RouterLink>
+      <RouterLink v-if="garage" to="/jobs" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('job.s.ready') }}</span><span class="num text-xl font-bold">{{ jobCount('ready') }}</span></RouterLink>
+      <RouterLink v-if="kirana" to="/customers" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('cust.totalOwed') }}</span><span class="num text-xl font-bold">{{ rupees(toCollect) }}</span></RouterLink>
+      <RouterLink v-if="kirana" to="/stock" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('stock.low') }}</span><span class="num text-xl font-bold">{{ lowStock.data.value?.length ?? '–' }}</span></RouterLink>
+      <div v-if="restaurant" class="card flex items-center justify-between p-3 px-4"><span class="eyebrow">{{ t('dash.kitchen') }}</span><span class="num text-xl font-bold">{{ kots.data.value?.length ?? '–' }}</span></div>
       <div class="card flex items-center justify-between gap-2 p-3 px-4"><span class="eyebrow">{{ t('today.cash') }}</span>
         <span class="text-right"><span class="num block text-xl font-bold">{{ rupees(close.data.value?.cashExpectedInDrawerPaise ?? 0) }}</span>
           <span v-if="close.data.value?.variancePaise" class="num block text-xs text-danger">{{ rupees(Math.abs(close.data.value.variancePaise)) }} {{ t('today.variance').toLowerCase() }}</span></span></div>
@@ -113,7 +128,7 @@ const label = (a: string) => t(`ex.${a}` as Key);
           </ChartCard>
 
           <ChartCard class="lg:col-span-4" :title="t('dash.payments')" :table="{ columns: ['Method', t('dash.sales')], rows: payParts.map((p) => [p.label, rupees(p.value)]) }"><SegBar :parts="payParts" :format="rupees" /></ChartCard>
-          <ChartCard class="lg:col-span-4" :title="t('dash.channels')" :table="{ columns: ['Channel', t('dash.sales')], rows: chanParts.map((p) => [p.label, rupees(p.value)]) }"><SegBar :parts="chanParts" :format="rupees" /></ChartCard>
+          <ChartCard v-if="restaurant" class="lg:col-span-4" :title="t('dash.channels')" :table="{ columns: ['Channel', t('dash.sales')], rows: chanParts.map((p) => [p.label, rupees(p.value)]) }"><SegBar :parts="chanParts" :format="rupees" /></ChartCard>
 
           <section class="card p-4 lg:col-span-4 lg:p-5">
             <header class="mb-3 flex items-start justify-between gap-2"><h2 class="font-semibold">{{ t('today.exceptions') }}</h2>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { homePath } from '../../shared/lib/profile.ts';
 import { ArrowLeft, CircleCheck, HandCoins, Printer } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
@@ -19,9 +20,14 @@ import { formatMoney, parseRupees, roleAtLeast } from '@pos/shared';
 import { useMedia } from '../../shared/lib/media.ts';
 import { role } from '../../shared/lib/session.ts';
 import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import CustomerSheet from '../customers/CustomerSheet.vue';
+import { useSetOrderCustomer } from '../customers/customers.ts';
+import { businessType } from '../../shared/lib/profile.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
+const pickCustomer = ref(false);
+const setCustomer = useSetOrderCustomer(() => props.id);
 // Polling at 3s doubles as the UPI "did they pay yet?" check until the gateway webhook pushes instead.
 const bill = useOutletQuery<Bill>(() => `/orders/${props.id}/bill`, { live: 3000 });
 const method = ref<PayMethod>('cash');
@@ -59,7 +65,8 @@ async function printIt(b: Bill) {
   printing.value = true;
   try { await printBill(b.invoice.id, b.order.table?.name); } catch (e) { toast(errorMessage(e), 'error'); } finally { printing.value = false; }
 }
-const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], ['card', 'pay.card'], ['other', 'pay.other']];
+// Restaurants settle at the table; shops and garages can also put a bill on the customer's account (credit / khata).
+const METHODS = computed<[PayMethod, Key][]>(() => [['cash', 'pay.cash'], ['upi', 'pay.upi'], ['card', 'pay.card'], ['other', 'pay.other'], ...(businessType() !== 'restaurant' ? [['credit', 'pay.credit'] as [PayMethod, Key]] : [])]);
 
 // Keyboard flow: 1-4 pick the method and drop the cursor in the amount box; Enter there records it (empty = exact balance).
 const amt = ref<HTMLInputElement>();
@@ -76,15 +83,15 @@ function submit() {
 watch(amt, (el) => { if (el && fine.value) el.focus(); });
 watch(finished, async (f) => { if (f) { await nextTick(); nextBtn.value?.$el.focus(); } }, { immediate: true, flush: 'post' });
 useShortcuts([
-  ...METHODS.map(([m, k], n): { keys: string; label: Key; group: Key; run: () => void; when: () => boolean } => ({ keys: String(n + 1), label: k, group: 'sc.g.pay', run: () => pick(m), when: () => canCollect.value && !finished.value })),
+  ...METHODS.value.map(([m, k], n): { keys: string; label: Key; group: Key; run: () => void; when: () => boolean } => ({ keys: String(n + 1), label: k, group: 'sc.g.pay', run: () => pick(m), when: () => canCollect.value && !finished.value })),
   { keys: 'alt+p', label: 'sc.printBill', group: 'sc.g.pay', run: () => { const b = bill.data.value; if (b) printIt(b); }, when: () => !!bill.data.value?.invoice && !printing.value },
 ]);
-useBackKey(() => router.push('/floor'), 'sc.g.pay');
+useBackKey(() => router.push(homePath()), 'sc.g.pay');
 </script>
 
 <template>
   <main class="mx-auto min-h-dvh max-w-md space-y-4 px-4 pb-8 pt-3">
-    <Btn variant="ghost" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" />{{ t('common.back') }}</Btn>
+    <Btn variant="ghost" @click="router.push(homePath())"><ArrowLeft class="size-6" aria-hidden="true" />{{ t('common.back') }}</Btn>
     <AsyncState :q="bill">
       <template #default="{ data }">
         <section v-if="data.order.status === 'settled' || data.order.status === 'cancelled'" class="card pop space-y-4 p-6 text-center">
@@ -93,7 +100,7 @@ useBackKey(() => router.push('/floor'), 'sc.g.pay');
           <p class="num text-ink-2">{{ data.invoice?.number }} · <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           <p v-if="lastChange" class="rounded-ctl bg-accent-soft p-4 text-accent-strong">{{ t('pay.change') }}<br><span class="text-4xl font-bold"><Money :paise="lastChange" /></span></p>
           <Btn lg class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</Btn>
-          <Btn ref="nextBtn" variant="primary" lg class="w-full" @click="router.replace('/floor')">{{ t('pay.next') }}</Btn>
+          <Btn ref="nextBtn" variant="primary" lg class="w-full" @click="router.replace(homePath())">{{ t(businessType() === 'restaurant' ? 'pay.next' : 'pay.nextBill') }}</Btn>
         </section>
 
         <template v-else>
@@ -106,7 +113,7 @@ useBackKey(() => router.push('/floor'), 'sc.g.pay');
 
           <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}<Kbd keys="alt+p" /></Btn>
           <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
-          <div v-if="canCollect" class="grid grid-cols-4 gap-2" role="tablist">
+          <div v-if="canCollect" class="grid gap-2" :class="METHODS.length > 4 ? 'grid-cols-5' : 'grid-cols-4'" role="tablist">
             <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="pick(m)">{{ t(k) }}<Kbd :keys="String(METHODS.findIndex((x) => x[0] === m) + 1)" /></Btn>
           </div>
 
@@ -118,6 +125,13 @@ useBackKey(() => router.push('/floor'), 'sc.g.pay');
           </section>
 
           <section v-else-if="canCollect" class="card space-y-3 p-4">
+            <div v-if="method === 'credit'" class="space-y-2">
+              <button type="button" class="flex min-h-14 w-full items-center justify-between gap-2 rounded-ctl border border-line px-3 text-left hover:bg-sunk" @click="pickCustomer = true">
+                <span class="min-w-0 truncate font-medium">{{ data.order.customer?.name ?? t('pay.chooseCustomer') }}</span>
+                <span v-if="data.order.customer" class="text-sm text-ink-2">{{ t('cust.owes') }} <Money :paise="data.order.customer.balancePaise" /></span>
+              </button>
+              <p v-if="!data.order.customer" class="text-sm text-ink-2">{{ t('pay.creditNeeds') }}</p>
+            </div>
             <label class="label" for="amt">{{ method === 'cash' ? t('pay.received') : t('pay.amount') }} (₹)</label>
             <input id="amt" ref="amt" v-model="entered" class="field num text-2xl" inputmode="decimal" :placeholder="String(balance / 100)" @keydown.enter.prevent="submit" @keydown.esc.stop="amt?.blur()" />
             <div v-if="method === 'cash'" class="flex flex-wrap gap-2">
@@ -125,10 +139,11 @@ useBackKey(() => router.push('/floor'), 'sc.g.pay');
             </div>
             <p v-if="change" class="rounded-ctl bg-accent-soft p-3 text-center text-accent-strong">{{ t('pay.change') }}: <span class="text-2xl font-bold"><Money :paise="change" /></span></p>
             <Btn v-if="method === 'upi'" variant="primary" lg class="w-full" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
-            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value" :disabled="!applied" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
+            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value"   :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
           </section>
         </template>
       </template>
     </AsyncState>
+    <CustomerSheet :open="pickCustomer" :current="bill.data.value?.order.customerId" @close="pickCustomer = false" @pick="(c) => setCustomer.mutate(c?.id ?? null, { onSuccess: () => (pickCustomer = false) })" />
   </main>
 </template>

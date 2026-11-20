@@ -37,3 +37,9 @@ export function clearSession() {
   session.accessToken = session.refreshToken = null; session.me = null;
   for (const k of ['pos.at', 'pos.rt', 'pos.me']) localStorage.removeItem(k);
 }
+
+/** SwiftKOT staff sign in separately from any business: their own token, never mixed with a business session. */
+export const adminSession = reactive({ token: read<string | null>('pos.admin', null), name: read<string>('pos.adminName', '') });
+export const isAdmin = () => !!adminSession.token;
+export function setAdmin(token: string, name: string) { adminSession.token = token; adminSession.name = name; write('pos.admin', token); write('pos.adminName', name); }
+export function clearAdmin() { adminSession.token = null; adminSession.name = ''; for (const k of ['pos.admin', 'pos.adminName']) localStorage.removeItem(k); }

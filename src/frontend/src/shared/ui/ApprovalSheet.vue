@@ -15,7 +15,7 @@ function finish(v: { staffCode: string; pin: string } | null) {
 <template>
   <Sheet :open="approvalState.open" :title="t('approve.title')" @close="finish(null)">
     <p class="mb-3 text-ink-2">{{ t('approve.hint') }}</p>
-    <label class="label" for="mgr">{{ t('approve.code') }}</label>
+    <label class="label" for="mgr">{{ t('approve.code') }}<span class="text-danger" aria-hidden="true"> *</span></label>
     <input id="mgr" v-model="code" class="field mb-5" autocapitalize="characters" autocomplete="off" />
     <PinPad @complete="(pin) => code.trim() && finish({ staffCode: code.trim(), pin })" />
   </Sheet>

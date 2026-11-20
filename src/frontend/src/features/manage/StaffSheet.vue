@@ -41,10 +41,10 @@ function submit() {
 
 <template>
   <FormSheet :open="open" :title="user ? t('mg.editStaff') : t('mg.addStaff')" :busy="busy" @close="emit('close')" @submit="submit">
-    <Field :label="t('common.name')" :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="100" autocomplete="off" /></Field>
+    <Field :label="t('common.name')" required :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="100" autocomplete="off" /></Field>
     <Field :label="t('mg.role')"><Segmented v-model="f.role" :options="roles" :label="t('mg.role')" /></Field>
-    <Field :label="t('mg.code')" :error="errors.staffCode" :hint="t('mg.codeHint')" v-slot="{ id }"><input :id="id" v-model="f.staffCode" class="field" :disabled="!!user" autocapitalize="characters" maxlength="20" autocomplete="off" /></Field>
-    <Field :label="t('mg.pinNew')" :error="errors.pin" :hint="user ? t('mg.pinKeep') : undefined" v-slot="{ id }">
+    <Field :label="t('mg.code')" :required="!user" :error="errors.staffCode" :hint="t('mg.codeHint')" v-slot="{ id }"><input :id="id" v-model="f.staffCode" class="field" :disabled="!!user" autocapitalize="characters" maxlength="20" autocomplete="off" /></Field>
+    <Field :label="t('mg.pinNew')" :required="!user" :error="errors.pin" :hint="user ? t('mg.pinKeep') : undefined" v-slot="{ id }">
       <input :id="id" v-model="f.pin" class="field num" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" />
     </Field>
     <div v-if="outlets.length > 1">

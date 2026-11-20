@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { HandCoins, Plus } from 'lucide-vue-next';
+import { parseRupees } from '@pos/shared';
+import AsyncState from '../../shared/ui/AsyncState.vue';
+import Btn from '../../shared/ui/Btn.vue';
+import Chip from '../../shared/ui/Chip.vue';
+import Field from '../../shared/ui/Field.vue';
+import FormSheet from '../../shared/ui/FormSheet.vue';
+import ListRow from '../../shared/ui/ListRow.vue';
+import Money from '../../shared/ui/Money.vue';
+import Segmented from '../../shared/ui/Segmented.vue';
+import Sheet from '../../shared/ui/Sheet.vue';
+import CustomerSheet from './CustomerSheet.vue';
+import { rank } from '../../shared/lib/keys.ts';
+import { toast } from '../../shared/lib/toast.ts';
+import { t, type Key } from '../../shared/i18n/index.ts';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import Kbd from '../../shared/ui/Kbd.vue';
+import { useCustomer, useCustomers, useReceivePayment } from './customers.ts';
+
+const list = useCustomers();
+const q = ref(''), owing = ref<'all' | 'owing'>('all'), adding = ref(false), openId = ref<string | null>(null), receiving = ref(false);
+const detail = useCustomer(() => openId.value);
+const receive = useReceivePayment(() => openId.value ?? '');
+const amount = ref(''), method = ref<'cash' | 'upi'>('cash'), err = ref('');
+
+const rows = computed(() => rank((list.data.value ?? []).filter((c) => owing.value === 'all' || c.balancePaise > 0), q.value, (c) => `${c.name} ${c.phone ?? ''}`));
+const totalOwed = computed(() => (list.data.value ?? []).reduce((a, c) => a + Math.max(0, c.balancePaise), 0));
+watch(receiving, (r) => { if (r) { amount.value = ''; err.value = ''; method.value = 'cash'; } });
+useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { adding.value = true; } }]);
+
+function submit() {
+  const paise = parseRupees(amount.value);
+  const owed = detail.data.value?.balancePaise ?? 0;
+  if (!paise) { err.value = t('err.required'); return; }
+  if (paise > owed) { err.value = t('cust.tooMuch'); return; }
+  receive.mutate({ amountPaise: paise, method: method.value }, { onSuccess: () => { receiving.value = false; toast(t('cust.received')); } });
+}
+const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k.payment', credit_reversal: 'cust.k.reversal' };
+</script>
+
+<template>
+  <main class="page space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="card p-4"><p class="text-sm text-ink-2">{{ t('cust.totalOwed') }}</p><p class="text-3xl font-bold"><Money :paise="totalOwed" /></p></div>
+      <Btn variant="primary" class="h-full" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ t('cust.new') }}<Kbd keys="n" /></Btn>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('cust.search')" :aria-label="t('cust.search')" autocomplete="off" />
+      <div class="w-full sm:w-72"><Segmented v-model="owing" :options="[{ value: 'all', label: t('cust.all') }, { value: 'owing', label: t('cust.owing') }]" :label="t('cust.title')" /></div>
+    </div>
+    <AsyncState :q="list" :is-empty="() => rows.length === 0" :empty="t('cust.none')">
+      <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+        <ListRow v-for="c in rows" :key="c.id" @open="openId = c.id">
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>
+          <Chip v-if="c.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="c.balancePaise" /></Chip>
+          <Chip v-else-if="c.balancePaise < 0" tone="info">{{ t('cust.advance') }} <Money :paise="-c.balancePaise" /></Chip>
+        </ListRow>
+      </ul>
+    </AsyncState>
+
+    <CustomerSheet :open="adding" @close="adding = false" @pick="(c) => { adding = false; openId = c?.id ?? null; }" />
+
+    <Sheet :open="!!openId" :title="detail.data.value?.name ?? t('cust.title')" @close="openId = null">
+      <AsyncState :q="detail">
+        <template #default="{ data: c }">
+          <div class="space-y-4">
+            <div class="rounded-card bg-sunk p-4 text-center">
+              <p class="text-sm text-ink-2">{{ c.balancePaise >= 0 ? t('cust.owes') : t('cust.advance') }}</p>
+              <p class="text-4xl font-bold"><Money :paise="Math.abs(c.balancePaise)" /></p>
+              <p v-if="c.phone" class="num mt-1 text-ink-2">{{ c.phone }}</p>
+            </div>
+            <Btn v-if="c.balancePaise > 0" variant="primary" lg class="w-full" @click="receiving = true"><HandCoins class="size-5" aria-hidden="true" />{{ t('cust.receive') }}</Btn>
+            <h3 class="font-semibold">{{ t('cust.history') }}</h3>
+            <ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto">
+              <li v-for="e in c.ledger" :key="e.id" class="flex items-center justify-between gap-3 py-2">
+                <span><span class="block">{{ t(KIND[e.kind]!) }}<span v-if="e.method && e.kind === 'payment'" class="text-ink-2"> · {{ e.method }}</span></span>
+                  <span class="num block text-sm text-ink-2">{{ new Date(e.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }}<template v-if="e.note"> · {{ e.note }}</template></span></span>
+                <Money :paise="e.amountPaise" class="font-semibold" :class="e.amountPaise > 0 ? 'text-danger' : 'text-ok'" />
+              </li>
+              <li v-if="!c.ledger.length" class="py-4 text-center text-ink-2">{{ t('cust.noHistory') }}</li>
+            </ul>
+          </div>
+        </template>
+      </AsyncState>
+    </Sheet>
+
+    <FormSheet :open="receiving" :title="t('cust.receive')" :busy="receive.isPending.value" @close="receiving = false" @submit="submit">
+      <Field required :label="`${t('pay.amount')} (₹)`" :error="err" :hint="detail.data.value ? `${t('cust.owes')}: ₹${detail.data.value.balancePaise / 100}` : undefined" v-slot="{ id }"><input :id="id" v-model="amount" class="field num text-2xl" inputmode="decimal" autocomplete="off" autofocus /></Field>
+      <Segmented v-model="method" :options="[{ value: 'cash', label: t('pay.cash') }, { value: 'upi', label: t('pay.upi') }]" :label="t('pay.method')" />
+    </FormSheet>
+  </main>
+</template>

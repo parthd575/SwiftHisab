@@ -70,7 +70,7 @@ const addMany = useAction(async (_: void, key) => {
       :busy="floors.save.isPending.value" @close="editingFloor = null" @save="saveFloor" @remove="removeFloor" />
 
     <FormSheet :open="!!editingTable" :title="t('mg.editTable')" :busy="tables.save.isPending.value" :remove-label="editingTable?.status === 'vacant' ? t('common.remove') : undefined" @close="editingTable = null" @submit="saveTable" @remove="removeTable">
-      <Field :label="t('common.name')" v-slot="{ id }"><input :id="id" v-model="tf.name" class="field" maxlength="30" autocomplete="off" /></Field>
+      <Field :label="t('common.name')" required v-slot="{ id }"><input :id="id" v-model="tf.name" class="field" maxlength="30" autocomplete="off" /></Field>
       <Field :label="t('mg.floor')" v-slot="{ id }"><select :id="id" v-model="tf.floorId" class="field"><option v-for="f in floors.items.value" :key="f.id" :value="f.id">{{ f.name }}</option></select></Field>
       <div class="flex items-center justify-between"><span class="label !mb-0">{{ t('mg.seats') }}</span><Stepper v-model="tf.seats" :max="100" @remove="tf.seats = 1" /></div>
       <Chip v-if="editingTable && editingTable.status !== 'vacant'" tone="accent">{{ t(`status.${editingTable.status}`) }}</Chip>

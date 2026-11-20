@@ -35,7 +35,7 @@ function submit() {
 
 <template>
   <FormSheet :open="open" :title="group ? t('mg.editGroup') : t('mg.newGroup')" :busy="busy" :remove-label="group ? t('common.remove') : undefined" @close="emit('close')" @submit="submit" @remove="emit('remove')">
-    <Field :label="t('common.name')" :error="error" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="80" autocomplete="off" /></Field>
+    <Field :label="t('common.name')" required :error="error" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="80" autocomplete="off" /></Field>
     <Field :label="t('mg.groupKind')"><Segmented v-model="f.kind" :options="KINDS" :label="t('mg.groupKind')" /></Field>
     <div class="grid grid-cols-2 items-end gap-3">
       <label class="flex min-h-12 items-center gap-3"><input v-model="f.required" type="checkbox" class="size-6 accent-[var(--accent)]" />{{ t('mg.required') }}</label>

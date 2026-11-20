@@ -17,7 +17,7 @@ import Kbd from '../shared/ui/Kbd.vue';
 import { useShell } from './useShell.ts';
 import { announcement, paletteOpen } from '../shared/lib/shortcuts.ts';
 import Sidebar from './Sidebar.vue';
-import { MORE, NAV, SETTINGS_DIGIT } from './nav.ts';
+import { MORE, navItems, settingsDigit } from './nav.ts';
 import { t } from '../shared/i18n/index.ts';
 import { role, session } from '../shared/lib/session.ts';
 
@@ -25,12 +25,12 @@ const route = useRoute();
 const router = useRouter();
 useShell();
 // A cleared session (expired, or cut off by an ended subscription) always lands on the login screen.
-watch(() => session.me, (me) => { if (!me && !route.meta.public) router.replace({ path: '/login', query: { next: route.fullPath } }); });
+watch(() => session.me, (me) => { if (!me && !route.meta.public && !route.meta.admin) router.replace({ path: '/login', query: { next: route.fullPath } }); });
 // First Tab on any page offers this: keyboard users skip the sidebar and header and land on the page itself.
 function skip() { const m = document.querySelector<HTMLElement>('main'); m?.setAttribute('tabindex', '-1'); m?.focus(); }
 const showShell = computed(() => !route.meta.bare && !!session.me);
 // Role decides which destinations exist, so nobody sees buttons that would only say "no".
-const phoneItems = computed(() => [...NAV.filter((n) => n.phone && (!n.min || (role() && roleAtLeast(role()!, n.min)))), MORE]);
+const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!n.min || (role() && roleAtLeast(role()!, n.min)))), MORE]);
 </script>
 
 <template>
@@ -48,7 +48,7 @@ const phoneItems = computed(() => [...NAV.filter((n) => n.phone && (!n.min || (r
           <button type="button" class="btn btn-secondary !min-h-11 gap-2 !px-3" :aria-label="t('sc.searchLabel')" :title="t('sc.search.open')" @click="paletteOpen = true">
             <Search class="size-5" aria-hidden="true" /><span class="hidden font-normal text-ink-2 lg:inline">{{ t('sc.searchLabel') }}</span><Kbd keys="/" />
           </button>
-          <RouterLink to="/settings" class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="t('set.title')" :title="`${t('set.title')} (Alt+${SETTINGS_DIGIT})`" active-class="!bg-accent-soft !text-accent-strong"><Settings class="size-5" aria-hidden="true" /></RouterLink>
+          <RouterLink to="/settings" class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="t('set.title')" :title="`${t('set.title')} (Alt+${settingsDigit})`" active-class="!bg-accent-soft !text-accent-strong"><Settings class="size-5" aria-hidden="true" /></RouterLink>
         </div>
       </header>
       </div>

@@ -38,10 +38,10 @@ function submit() {
 
 <template>
   <FormSheet :open="open" :title="item ? t('mg.editItem') : t('mg.newItem')" :busy="busy" :remove-label="item ? t('common.remove') : undefined" @close="emit('close')" @submit="submit" @remove="emit('remove')">
-    <Field :label="t('common.name')" :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="120" autocomplete="off" /></Field>
+    <Field :label="t('common.name')" required :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="120" autocomplete="off" /></Field>
     <NamesFields v-model="f.names" />
     <div class="grid grid-cols-2 gap-3">
-      <Field :label="t('mg.price')" :error="errors.price" v-slot="{ id }"><input :id="id" v-model="f.price" class="field num" inputmode="decimal" autocomplete="off" /></Field>
+      <Field :label="t('mg.price')" required :error="errors.price" v-slot="{ id }"><input :id="id" v-model="f.price" class="field num" inputmode="decimal" autocomplete="off" /></Field>
       <Field :label="t('mg.category')" v-slot="{ id }">
         <select :id="id" v-model="f.categoryId" class="field"><option value="">{{ t('mg.noCategory') }}</option><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select>
       </Field>

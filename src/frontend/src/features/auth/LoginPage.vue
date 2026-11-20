@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ChefHat, Hash, KeyRound, Loader2, Percent, ReceiptText, TriangleAlert } from 'lucide-vue-next';
+import { Hash, KeyRound, Loader2, TriangleAlert } from 'lucide-vue-next';
 import PinPad from '../../shared/ui/PinPad.vue';
 import BrandMark from '../../shared/ui/BrandMark.vue';
 import Btn from '../../shared/ui/Btn.vue';
@@ -9,6 +9,7 @@ import Segmented from '../../shared/ui/Segmented.vue';
 import { lang, setLang, t, type Lang } from '../../shared/i18n/index.ts';
 import { errorMessage } from '../../shared/api/action.ts';
 import { device, sessionExpired } from '../../shared/lib/session.ts';
+import { homePath, TYPE_META } from '../../shared/lib/profile.ts';
 import { ownerLogin, pinLogin } from './api.ts';
 
 const router = useRouter();
@@ -23,11 +24,11 @@ const bad = reactive<{ slug?: string; code?: string }>({});   // inline, next to
 const slugEl = ref<HTMLInputElement>();
 const codeEl = ref<HTMLInputElement>();
 const LANGS: { value: Lang; label: string }[] = [{ value: 'en', label: 'EN' }, { value: 'gu', label: 'ગુ' }, { value: 'hi', label: 'हि' }];
-const FEATURES = [[ReceiptText, 'login.f1'], [ChefHat, 'login.f2'], [Percent, 'login.f3']] as const;
+const FEATURES = Object.values(TYPE_META);
 
 async function run(fn: () => Promise<void>) {
   busy.value = true; error.value = '';
-  try { await fn(); sessionExpired.value = false; await router.replace((route.query.next as string) || '/floor'); }
+  try { await fn(); sessionExpired.value = false; await router.replace((route.query.next as string) || homePath()); }
   catch (e) { error.value = errorMessage(e); errCount.value++; }
   finally { busy.value = false; }
 }
@@ -48,8 +49,8 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
       <div class="max-w-lg space-y-8">
         <h2 class="text-5xl font-bold leading-[1.1] tracking-tight">{{ t('login.headline') }}</h2>
         <ul class="space-y-4">
-          <li v-for="[icon, key] in FEATURES" :key="key" class="flex items-center gap-4 text-lg opacity-85">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"><component :is="icon" class="size-5 text-[var(--accent-on-panel)]" /></span>{{ t(key) }}
+          <li v-for="f in FEATURES" :key="f.blurb" class="flex items-center gap-4 text-lg opacity-85">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"><component :is="f.icon" class="size-5 text-[var(--accent-on-panel)]" /></span>{{ t(f.blurb) }}
           </li>
         </ul>
       </div>
@@ -71,12 +72,12 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
       <form v-if="!owner" class="space-y-5" novalidate @submit.prevent>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="label" for="slug">{{ t('login.outlet') }}</label>
+            <label class="label" for="slug">{{ t('login.outlet') }}<span class="text-danger" aria-hidden="true"> *</span></label>
             <input id="slug" ref="slugEl" v-model="device.tenantSlug" class="field" :class="bad.slug ? '!border-danger' : ''" autocapitalize="none" autocomplete="off" :aria-invalid="!!bad.slug" aria-describedby="slug-err" @focus="($event.target as HTMLInputElement).select()" @input="bad.slug = undefined" />
             <p id="slug-err" class="mt-1 min-h-5 text-sm text-danger" role="alert">{{ bad.slug }}</p>
           </div>
           <div>
-            <label class="label" for="code">{{ t('login.staff') }}</label>
+            <label class="label" for="code">{{ t('login.staff') }}<span class="text-danger" aria-hidden="true"> *</span></label>
             <input id="code" ref="codeEl" v-model="device.staffCode" class="field" :class="bad.code ? '!border-danger' : ''" autocapitalize="characters" autocomplete="off" :aria-invalid="!!bad.code" aria-describedby="code-err" @focus="($event.target as HTMLInputElement).select()" @input="bad.code = undefined" />
             <p id="code-err" class="mt-1 min-h-5 text-sm text-danger" role="alert">{{ bad.code }}</p>
           </div>
@@ -87,13 +88,14 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
       </form>
 
       <form v-else class="space-y-4" @submit.prevent="run(() => ownerLogin(email, password))">
-        <div><label class="label" for="email">{{ t('login.email') }}</label><input id="email" v-model="email" type="email" class="field" autocomplete="username" required /></div>
-        <div><label class="label" for="pw">{{ t('login.password') }}</label><input id="pw" v-model="password" type="password" class="field" autocomplete="current-password" required /></div>
+        <div><label class="label" for="email">{{ t('login.email') }}<span class="text-danger" aria-hidden="true"> *</span></label><input id="email" v-model="email" type="email" class="field" autocomplete="username" required /></div>
+        <div><label class="label" for="pw">{{ t('login.password') }}<span class="text-danger" aria-hidden="true"> *</span></label><input id="pw" v-model="password" type="password" class="field" autocomplete="current-password" required /></div>
         <Btn type="submit" variant="primary" lg class="w-full" :loading="busy">{{ t('login.submit') }}</Btn>
       </form>
 
       <p v-if="error" class="flex items-start gap-2 rounded-ctl bg-danger-soft p-3 text-danger" role="alert"><TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ error }}</p>
       <Btn class="w-full" :disabled="busy" @click="toggleMode"><component :is="owner ? Hash : KeyRound" class="size-5" aria-hidden="true" />{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
+      <RouterLink to="/admin/login" class="text-center text-sm text-ink-2 underline">SwiftKOT team</RouterLink>
     </main>
   </div>
 </template>

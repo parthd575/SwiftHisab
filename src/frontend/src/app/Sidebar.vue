@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { LogOut } from 'lucide-vue-next';
 import { roleAtLeast } from '@pos/shared';
-import { NAV } from './nav.ts';
+import { navItems } from './nav.ts';
+import { homePath } from '../shared/lib/profile.ts';
 import SubscriptionChip from './SubscriptionChip.vue';
 import Kbd from '../shared/ui/Kbd.vue';
 import BrandMark from '../shared/ui/BrandMark.vue';
@@ -13,7 +14,7 @@ import { role, session } from '../shared/lib/session.ts';
 import { logout } from '../features/auth/api.ts';
 
 const router = useRouter();
-const allowed = computed(() => NAV.filter((n) => !n.min || (role() && roleAtLeast(role()!, n.min))));
+const allowed = computed(() => navItems.value.filter((n) => !n.min || (role() && roleAtLeast(role()!, n.min))));
 const groups = computed(() => (['operate', 'insights', 'manage'] as const).map((g) => ({ g, items: allowed.value.filter((n) => n.group === g) })).filter((x) => x.items.length));
 const isManager = computed(() => !!role() && roleAtLeast(role()!, 'manager'));
 const initials = computed(() => (session.me?.name ?? '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
@@ -23,7 +24,7 @@ async function signOut() { await logout(); router.replace('/login'); }
 <template>
   <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface px-3 py-4 lg:flex">
     <div class="mb-6 px-2">
-      <RouterLink to="/floor" class="inline-flex rounded-ctl" :aria-label="`${BRAND} · ${t('nav.floor')}`" :title="t('nav.floor')"><BrandMark /></RouterLink>
+      <RouterLink :to="homePath()" class="inline-flex rounded-ctl" :aria-label="BRAND" :title="BRAND"><BrandMark /></RouterLink>
       <p class="mt-3 truncate rounded-ctl bg-sunk px-3 py-2 text-sm font-semibold">{{ session.me?.outlets[0]?.name }}</p>
       <SubscriptionChip v-if="isManager" class="mt-2" />
     </div>

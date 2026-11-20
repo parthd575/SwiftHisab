@@ -1,4 +1,4 @@
-import { clearSession, session, sessionExpired, setTokens } from '../lib/session.ts';
+import { adminSession, clearAdmin, clearSession, session, sessionExpired, setTokens } from '../lib/session.ts';
 
 export class ApiError extends Error {
   status: number; code: string;
@@ -14,7 +14,7 @@ async function raw(method: string, path: string, body: unknown, key?: string): P
       method,
       headers: {
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(session.accessToken ? { authorization: `Bearer ${session.accessToken}` } : {}),
+        ...((path.startsWith('/admin') ? adminSession.token : session.accessToken) ? { authorization: `Bearer ${path.startsWith('/admin') ? adminSession.token : session.accessToken}` } : {}),
         ...(key ? { 'idempotency-key': key } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -38,6 +38,7 @@ function refresh(): Promise<boolean> {
 
 export async function api<T = unknown>(method: string, path: string, opts: { body?: unknown; key?: string } = {}): Promise<T> {
   let res = await raw(method, path, opts.body, opts.key);
+  if (res.status === 401 && path.startsWith('/admin') && path !== '/admin/login') { clearAdmin(); throw new ApiError(401, 'session_expired', 'Admin session expired'); }
   if (res.status === 401 && session.refreshToken && !path.startsWith('/auth/')) {
     if (await refresh()) res = await raw(method, path, opts.body, opts.key);
     else { clearSession(); sessionExpired.value = true; throw new ApiError(401, 'session_expired', 'Session expired'); }

@@ -2,7 +2,8 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Languages, LogOut, Moon, Plus, Keyboard, Settings } from 'lucide-vue-next';
 import { roleAtLeast } from '@pos/shared';
-import { NAV, SETTINGS_DIGIT } from './nav.ts';
+import { navItems, settingsDigit } from './nav.ts';
+import { homePath } from '../shared/lib/profile.ts';
 import { helpOpen, paletteOpen, useShortcuts, usePaletteSource, type PaletteItem, type Shortcut } from '../shared/lib/shortcuts.ts';
 import { setLang, t, type Lang } from '../shared/i18n/index.ts';
 import { role, session } from '../shared/lib/session.ts';
@@ -20,18 +21,18 @@ export function useShell() {
   const can = (min?: string) => !min || (!!role() && roleAtLeast(role()!, min as 'cashier'));
   const { toggle } = useTheme();
   const newTakeaway = useNewTakeaway();
-  const pages = computed(() => NAV.filter((n) => can(n.min)));
+  const pages = computed(() => navItems.value.filter((n) => can(n.min)));
 
   // Browser-style back everywhere, including installed (standalone) mode where there is no back button: Cmd+← on Mac, Alt+← on Windows/Linux.
-  // With no earlier page in the app (fresh load, deep link) it goes to the floor instead of leaving the app.
-  const back = () => { if (router.options.history.state.back) router.back(); else if (route.path !== '/floor') router.push('/floor'); };
+  // With no earlier page in the app (fresh load, deep link) it goes to the home screen instead of leaving the app.
+  const back = () => { if (router.options.history.state.back) router.back(); else if (route.path !== homePath()) router.push(homePath()); };
 
   const shortcuts: Shortcut[] = [
     ...['ctrl+arrowleft', 'alt+arrowleft'].map((keys): Shortcut => ({ keys, label: 'sc.back', group: 'sc.g.global', run: back, when: live })),
     { keys: '/', label: 'sc.search.open', group: 'sc.g.global', run: () => { paletteOpen.value = true; }, when: live },
     { keys: '?', label: 'sc.help', group: 'sc.g.global', run: () => { helpOpen.value = true; }, when: live },
-    ...NAV.map((n): Shortcut => ({ keys: `alt+${n.digit}`, label: n.go!, group: 'sc.g.global', run: () => { router.push(n.to); }, when: () => live() && can(n.min) })),
-    { keys: `alt+${SETTINGS_DIGIT}`, label: 'sc.go.settings', group: 'sc.g.global', run: () => { router.push('/settings'); }, when: live },
+    // Registered once for the maximum number of items; `when` hides the ones this business type does not have.
+    ...Array.from({ length: 8 }, (_, i): Shortcut => ({ keys: `alt+${i + 1}`, get label() { return navItems.value[i]?.go ?? 'sc.go.settings'; }, group: 'sc.g.global', run: () => { router.push(navItems.value[i] ? navItems.value[i]!.to : '/settings'); }, when: () => live() && (i < navItems.value.length ? can(navItems.value[i]!.min) : i === navItems.value.length) })),
   ];
   useShortcuts(shortcuts);
 

@@ -21,7 +21,7 @@ function submit() {
 
 <template>
   <FormSheet :open="open" :title="title" :busy="busy" :remove-label="removable ? t('common.remove') : undefined" @close="emit('close')" @submit="submit" @remove="emit('remove')">
-    <Field :label="t('common.name')" :error="error" v-slot="{ id }"><input :id="id" v-model="name" class="field" maxlength="80" autocomplete="off" /></Field>
+    <Field :label="t('common.name')" required :error="error" v-slot="{ id }"><input :id="id" v-model="name" class="field" maxlength="80" autocomplete="off" /></Field>
     <NamesFields v-if="translatable" v-model="names" />
   </FormSheet>
 </template>

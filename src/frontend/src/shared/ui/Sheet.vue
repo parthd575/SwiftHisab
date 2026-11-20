@@ -6,7 +6,8 @@ import { useDialog } from '../lib/dialog.ts';
 /** Native <dialog>: focus trap, Esc to close and inert background come from the platform, not from us. */
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
-const el = useDialog(() => props.open);
+// A control inside the sheet marked `autofocus` (a quantity, an amount) gets the cursor; otherwise the sheet itself does, so Esc and Tab behave.
+const el = useDialog(() => props.open, () => el.value?.querySelector<HTMLElement>('[autofocus]:not([tabindex="-1"])')?.focus());
 </script>
 
 <template>

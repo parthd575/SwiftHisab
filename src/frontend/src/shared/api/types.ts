@@ -1,13 +1,13 @@
-import type { Role } from '@pos/shared';
+import type { BusinessType, Role, Unit } from '@pos/shared';
 
 export type { Role };
 export type Names = Record<string, string>;
 export type TableStatus = 'vacant' | 'occupied' | 'bill_printed' | 'cleaning';
 export type VegType = 'veg' | 'non_veg' | 'egg' | 'jain';
 export type KotStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
-export type PayMethod = 'cash' | 'upi' | 'card' | 'other';
+export type PayMethod = 'cash' | 'upi' | 'card' | 'other' | 'credit';
 
-export interface Me { id: string; name: string; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
+export interface Me { businessType: BusinessType; id: string; name: string; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
 export interface Outlet {
   id: string; name: string; address: string | null; gstin: string | null; fssaiNumber: string | null; taxMode: 'regular' | 'composition';
   pricesIncludeTax: boolean; serviceChargeEnabled: boolean; serviceChargeBps: number; invoicePrefix: string; upiVpa: string | null; timezone: string;
@@ -32,19 +32,31 @@ export interface ModifierGroup { id: string; name: string; kind: 'dietary' | 'ad
 export interface MenuItem {
   id: string; name: string; names: Names; basePricePaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; isAvailable: boolean;
   stationId: string | null; categoryId: string | null; modifierGroupIds: string[]; isFavourite: boolean;
+  kind: 'dish' | 'product' | 'service' | 'part'; unit: Unit; barcode: string | null; mrpPaise: number | null; purchasePricePaise: number | null;
+  trackStock: boolean; stockQty: number; reorderLevel: number | null;
 }
+export type JobStatus = 'received' | 'inspecting' | 'estimate' | 'approved' | 'in_progress' | 'ready' | 'delivered' | 'cancelled';
+export interface Job {
+  id: string; jobNo: number; status: JobStatus; orderId: string; odometerKm: number | null; complaint: string | null; promisedAt: string | null; approvedAt: string | null; createdAt: string;
+  vehicleId: string; regNo: string; make: string | null; model: string | null; customerId: string | null; ownerName: string | null; ownerPhone: string | null; subtotalPaise: number;
+}
+export interface Vehicle { id: string; regNo: string; make: string | null; model: string | null; year: number | null; customerId: string | null; ownerName: string | null; ownerPhone: string | null; lastJobAt: string | null }
+export interface VehicleDetail extends Vehicle { notes: string | null; jobs: { id: string; jobNo: number; status: JobStatus; odometerKm: number | null; complaint: string | null; createdAt: string; totalPaise: number | null }[] }
+export interface Customer { id: string; name: string; phone: string | null; gstin: string | null; notes: string | null; balancePaise: number }
+export interface LedgerEntry { id: string; kind: 'sale_credit' | 'payment' | 'credit_reversal'; amountPaise: number; orderId: string | null; method: string | null; note: string | null; createdAt: string }
+export interface StockRow { id: string; name: string; unit: Unit; barcode: string | null; stockQty: number; reorderLevel: number | null; purchasePricePaise: number | null; basePricePaise: number; mrpPaise: number | null }
 export interface Category { id: string; name: string; names: Names; items: MenuItem[] }
 export interface Menu { stations: { id: string; name: string }[]; modifierGroups: ModifierGroup[]; categories: Category[]; uncategorized: MenuItem[]; popular: string[] }
 
 export interface PickedModifier { id: string; groupId: string; group: string; kind: string; name: string; priceDeltaPaise: number }
 export interface OrderItem {
   id: string; orderId: string; menuItemId: string; name: string; qty: number; unitPricePaise: number; modifiers: PickedModifier[];
-  modifierTotalPaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; course: number; status: 'pending' | 'fired' | 'voided'; kotId: string | null; note: string | null; stationId: string | null;
+  unit: Unit; modifierTotalPaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; course: number; status: 'pending' | 'fired' | 'voided'; kotId: string | null; note: string | null; stationId: string | null;
 }
 export interface Payment { id: string; kind: 'payment' | 'refund'; method: PayMethod; amountPaise: number; status: 'pending' | 'captured' | 'failed'; createdAt: string }
 export interface Order {
   id: string; status: 'open' | 'billed' | 'settled' | 'cancelled'; channel: string; tableId: string | null; table: { id: string; name: string } | null;
-  pax: number | null; openedAt: string; items: OrderItem[]; payments: Payment[];
+  pax: number | null; customerId: string | null; customer: { id: string; name: string; phone: string | null; balancePaise: number } | null; openedAt: string; items: OrderItem[]; payments: Payment[];
   invoices: { id: string; documentType: string; number: string; totalPaise: number }[];
   estimate: { grossPaise: number; serviceChargePaise: number; taxPaise: number; totalPaise: number };
 }
