@@ -20,17 +20,19 @@ import { rank } from '../../shared/lib/keys.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { stockState } from './stock.ts';
+import { useVendors } from '../vendors/vendors.ts';
 
 const stock = useOutletQuery<StockRow[]>(() => '/stock', { stale: 10_000 });
 const products = useResource<ItemRow>('/items');
 const q = ref(''), filter = ref<'all' | 'low'>('all'), open = ref(false);
-const f = reactive({ itemId: '', kind: 'purchase' as 'purchase' | 'adjust', qty: '', cost: '', note: '', search: '' });
+const vendors = useVendors();
+const f = reactive({ itemId: '', kind: 'purchase' as 'purchase' | 'adjust', qty: '', cost: '', note: '', search: '', vendorId: '' });
 const err = ref<Record<string, string>>({});
 
 const rows = computed(() => rank((stock.data.value ?? []).filter((s) => filter.value === 'all' || stockState(s) !== 'ok'), q.value, (s) => `${s.name} ${s.barcode ?? ''}`));
 const choices = computed(() => rank(products.items.value, f.search, (i) => `${allNames(i)} ${i.barcode ?? ''}`).slice(0, 8));
 const picked = computed(() => products.items.value.find((i) => i.id === f.itemId));
-const start = (itemId = '', kind: 'purchase' | 'adjust' = 'purchase') => { Object.assign(f, { itemId, kind, qty: '', cost: '', note: '', search: '' }); err.value = {}; open.value = true; };
+const start = (itemId = '', kind: 'purchase' | 'adjust' = 'purchase') => { Object.assign(f, { itemId, kind, qty: '', cost: '', note: '', search: '', vendorId: '' }); err.value = {}; open.value = true; };
 watch(open, (o) => { if (!o) err.value = {}; });
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => start() }]);
 
@@ -43,7 +45,7 @@ function submit() {
   if (f.cost && cost === null) e.cost = t('err.validation_failed');
   err.value = e;
   if (Object.keys(e).length) return;
-  move.mutate({ itemId: f.itemId, kind: f.kind, qty, ...(cost ? { unitCostPaise: cost } : {}), ...(f.note ? { note: f.note } : {}) }, { onSuccess: () => { open.value = false; toast(t('stock.saved')); } });
+  move.mutate({ itemId: f.itemId, kind: f.kind, qty, ...(cost ? { unitCostPaise: cost } : {}), ...(f.kind === 'purchase' && f.vendorId ? { vendorId: f.vendorId } : {}), ...(f.note ? { note: f.note } : {}) }, { onSuccess: () => { open.value = false; toast(t('stock.saved')); } });
 }
 </script>
 
@@ -75,6 +77,9 @@ function submit() {
         <Field required :label="`${f.kind === 'purchase' ? t('stock.qtyIn') : t('stock.qtyChange')} (${picked?.unit ?? ''})`" :error="err.qty" :hint="f.kind === 'adjust' ? t('stock.adjustHint') : undefined" v-slot="{ id }"><input :id="id" v-model="f.qty" class="field num" inputmode="decimal" autocomplete="off" /></Field>
         <Field v-if="f.kind === 'purchase'" :label="`${t('prod.cost')} (₹)`" :error="err.cost" v-slot="{ id }"><input :id="id" v-model="f.cost" class="field num" inputmode="decimal" autocomplete="off" /></Field>
       </div>
+      <Field v-if="f.kind === 'purchase' && vendors.data.value?.length" :label="t('stock.vendor')" v-slot="{ id }">
+        <select :id="id" v-model="f.vendorId" class="field"><option value="">{{ t('stock.noVendor') }}</option><option v-for="v in vendors.data.value" :key="v.id" :value="v.id">{{ v.name }}</option></select>
+      </Field>
       <Field :label="t('stock.note')" v-slot="{ id }"><input :id="id" v-model="f.note" class="field" maxlength="200" autocomplete="off" /></Field>
     </FormSheet>
   </main>

@@ -54,12 +54,17 @@ useBackKey(() => router.push('/jobs'), 'sc.g.order');
               </div>
             </div>
             <p v-if="data.job.complaint" class="rounded-ctl bg-sunk p-3 text-sm">{{ data.job.complaint }}</p>
-            <ol v-if="open" class="flex gap-1" :aria-label="t('job.progress')">
-              <li v-for="(s, i) in FLOW" :key="s.status" class="h-1.5 flex-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-sunk'" :title="t(s.label)" />
-            </ol>
-            <div v-if="open" class="grid gap-2" :class="prev ? 'grid-cols-[auto_1fr]' : ''">
-              <Btn v-if="prev" :aria-label="`${t('job.back')}: ${t(prev.label)}`" :loading="edit.isPending.value" @click="move(prev.status)"><Undo2 class="size-5" aria-hidden="true" /></Btn>
-              <Btn v-if="next" variant="primary" :loading="edit.isPending.value" @click="move(next.status)">{{ t('job.next', { step: t(next.label) }) }}<ArrowRight class="size-5" aria-hidden="true" /></Btn>
+            <!-- One bar that fills smoothly to the current stage; the ticks mark the six stages. -->
+            <div v-if="open" class="relative h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" :aria-label="t('job.progress')" aria-valuemin="1" :aria-valuemax="FLOW.length" :aria-valuenow="step + 1">
+              <div class="h-full rounded-full bg-accent transition-[width] duration-500 ease-out motion-reduce:transition-none" :style="{ width: `${((step + 1) / FLOW.length) * 100}%` }" />
+              <span v-for="i in FLOW.length - 1" :key="i" class="absolute inset-y-0 w-0.5 bg-surface" :style="{ left: `${(i / FLOW.length) * 100}%` }" />
+            </div>
+            <!-- Fixed layout and no spinner swap, so nothing jumps; only the label fades. -->
+            <div v-if="open" class="grid grid-cols-[auto_1fr] gap-2">
+              <Btn :disabled="!prev || edit.isPending.value" :aria-label="prev ? `${t('job.back')}: ${t(prev.label)}` : t('job.back')" @click="prev && move(prev.status)"><Undo2 class="size-5" aria-hidden="true" /></Btn>
+              <Btn v-if="next" variant="primary" :disabled="edit.isPending.value" @click="move(next.status)">
+                <Transition name="fade-swap" mode="out-in"><span :key="next.status" class="inline-flex items-center gap-2">{{ t('job.next', { step: t(next.label) }) }}<ArrowRight class="size-5" aria-hidden="true" /></span></Transition>
+              </Btn>
               <p v-else class="flex items-center gap-2 text-ok"><Check class="size-5" aria-hidden="true" />{{ t('job.readyHint') }}</p>
             </div>
           </section>
@@ -73,3 +78,10 @@ useBackKey(() => router.push('/jobs'), 'sc.g.order');
     </template>
   </AsyncState>
 </template>
+
+<style scoped>
+.fade-swap-enter-active, .fade-swap-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
+.fade-swap-enter-from { opacity: 0; transform: translateY(4px); }
+.fade-swap-leave-to { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .fade-swap-enter-active, .fade-swap-leave-active { transition: none; } }
+</style>

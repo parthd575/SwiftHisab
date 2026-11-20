@@ -32,6 +32,7 @@ export const router = createRouter({
     { path: '/manage/menu', component: () => import('../features/manage/MenuPage.vue'), meta: { types: ['restaurant'], min: 'manager', title: 'mg.menu' } },
     { path: '/manage/setup', redirect: '/settings/business' },
     { path: '/settings/:section?', component: () => import('../features/settings/SettingsPage.vue'), meta: { title: 'set.title' } },
+    { path: '/vendors', component: () => import('../features/vendors/VendorsPage.vue'), meta: { min: 'cashier', title: 'nav.vendors' } },
     { path: '/manage/staff', component: () => import('../features/manage/StaffPage.vue'), meta: { min: 'manager', title: 'mg.staff' } },
     { path: '/more', component: () => import('../features/auth/MorePage.vue'), meta: { title: 'nav.more' } },
     { path: '/:rest(.*)*', redirect: () => homePath() },

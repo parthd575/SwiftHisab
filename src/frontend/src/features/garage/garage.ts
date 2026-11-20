@@ -25,4 +25,12 @@ export const useVehicle = (id: () => string | null) => useOutletQuery<VehicleDet
 const refresh = () => [outletKey('jobs'), outletKey('orders')];
 export const useCreateVehicle = () => useAction((b: object, key) => api<Vehicle>('POST', outletPath('/vehicles'), { body: b, key }), { invalidate: () => [outletKey('vehicles'), outletKey('customers')] });
 export const useCreateJob = () => useAction((b: object, key) => api<{ id: string }>('POST', outletPath('/jobs'), { body: b, key }), { invalidate: () => [...refresh(), outletKey('vehicles')] });
-export const useEditJob = (id: () => string) => useAction((b: object, key) => api('PATCH', outletPath(`/jobs/${id()}`), { body: b, key }), { invalidate: refresh });
+// The stage changes on screen at once (the server confirms in the background), so the step bar and button animate instead of waiting for a refetch.
+export const useEditJob = (id: () => string) => useAction((b: object, key) => api('PATCH', outletPath(`/jobs/${id()}`), { body: b, key }), {
+  optimistic: (qc, b) => {
+    const status = (b as { status?: JobStatus }).status, k = outletKey('jobs', `/jobs/${id()}`), prev = qc.getQueryData<{ job: Job }>(k);
+    if (status && prev) qc.setQueryData(k, { ...prev, job: { ...prev.job, status } });
+    return () => qc.setQueryData(k, prev);
+  },
+  invalidate: refresh,
+});

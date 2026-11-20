@@ -1,4 +1,4 @@
-import { Armchair, BookUser, Boxes, CarFront, ClipboardList, Wrench, ChartNoAxesColumn, ChefHat, Ellipsis, Package, ReceiptText, ScanBarcode, UtensilsCrossed, Users } from 'lucide-vue-next';
+import { Armchair, BookUser, Store, Boxes, CarFront, ClipboardList, Wrench, ChartNoAxesColumn, ChefHat, Ellipsis, Package, ReceiptText, ScanBarcode, UtensilsCrossed, Users } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import { computed } from 'vue';
 import type { BusinessType, Role } from '@pos/shared';
@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { types: ['kirana'], to: '/manage/products', digit: '5', go: 'sc.go.products', label: 'nav.products', icon: Package, group: 'manage', min: 'manager' },
   { types: ['garage'], to: '/manage/products', digit: '5', go: 'sc.go.services', label: 'nav.services', icon: Wrench, group: 'manage', min: 'manager' },
   { types: ['kirana', 'garage'], to: '/stock', digit: '6', go: 'sc.go.stock', label: 'nav.stock', icon: Boxes, group: 'manage', min: 'manager' },
+  { to: '/vendors', digit: '6', go: 'sc.go.vendors', label: 'nav.vendors', icon: Store, group: 'manage', min: 'cashier' },
   { to: '/manage/staff', digit: '6', go: 'sc.go.staff', label: 'mg.staff', icon: Users, group: 'manage', min: 'manager' },
 ];
 /** The items this business type sees, numbered 1..n so Alt+number always matches what is on screen. */
