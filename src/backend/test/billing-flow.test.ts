@@ -507,7 +507,7 @@ test('owner can change the discount on an issued, unpaid bill: credit note + rep
   assert.equal(bill.order.status, 'billed');
   assert.equal(bill.balancePaise, done.json.invoice.totalPaise);
   // sales show one bill, at the new amount
-  const day = new Date().toISOString().slice(0, 10);
+  const day = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10); // IST date, as the reports use
   const rep = (await api('GET', `${O}/reports/run/sales-summary?from=${day}&to=${day}`, { token: s.token })).json;
   assert.equal(rep.totals.bills, 1); assert.equal(rep.totals.total, done.json.invoice.totalPaise);
 

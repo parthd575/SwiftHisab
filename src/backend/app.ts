@@ -1,5 +1,6 @@
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
+import compress from '@fastify/compress';
 import helmet from '@fastify/helmet';
 import jwt from '@fastify/jwt';
 import rateLimit from '@fastify/rate-limit';
@@ -52,6 +53,7 @@ export async function buildApp(): Promise<App> {
   }).withTypeProvider<TypeBoxTypeProvider>();
 
   await app.register(helmet);
+  await app.register(compress, { threshold: 1024, encodings: ['br', 'gzip'] });
   await app.register(cors, {
     origin: config.corsOrigin,
     allowedHeaders: ['content-type', 'authorization', 'idempotency-key'],

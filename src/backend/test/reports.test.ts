@@ -15,7 +15,7 @@ const setType = async (t: Tenant, businessType: string) => {
   assert.equal((await api('PATCH', `/admin/clients/${t.tenantId}`, { token: admin.token, body: { businessType } })).status, 200);
 };
 /** Every report must run and return exactly the columns it declares, on a business with real sales. */
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => new Date(Date.now() + 19_800_000 + n * 86_400_000).toISOString().slice(0, 10);
 const range = `from=${day(-30)}&to=${day(1)}`;
 async function smoke(t: Tenant) {
   const keys = await catalog(t);
