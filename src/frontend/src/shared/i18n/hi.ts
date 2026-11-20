@@ -413,4 +413,5 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'rep.p.service-due': 'कितने दिन से नहीं आई',
   'ch.counter': 'काउंटर',
   'ch.job': 'जॉब कार्ड',
+  'rep.print': 'प्रिंट', 'sc.printReport': 'यह रिपोर्ट प्रिंट करें',
 };

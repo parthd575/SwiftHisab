@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeft, Download } from 'lucide-vue-next';
+import { ArrowLeft, Download, Printer } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
 import { cell, downloadCsv, reportTitle, tr, useReport } from './reports.ts';
+import { printReport } from '../../shared/print/print.ts';
 import { addDays, localDate, shortDate } from '../../shared/lib/dates.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t } from '../../shared/i18n/index.ts';
-import { useBackKey } from '../../shared/lib/shortcuts.ts';
+import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import Kbd from '../../shared/ui/Kbd.vue';
 
 const props = defineProps<{ key2: string }>();
 const router = useRouter();
@@ -47,6 +49,21 @@ async function csv() {
   saving.value = true;
   try { await downloadCsv(key.value, range.value, daysParam.value); } catch { toast(t('err.generic'), 'error'); } finally { saving.value = false; }
 }
+// What is printed is the table on screen, as text, so paper and screen always agree.
+function print() {
+  const d = q.data.value, r = range.value; if (!d || !r) return;
+  const right = (k: string) => k !== 'text' && k !== 'date';
+  const cols = d.columns;
+  printReport({
+    title: reportTitle(key.value), outlet: outlet.value?.name ?? '',
+    period: d.asOf ? t('rep.asOf') : r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`,
+    generated: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    columns: cols.map((c) => ({ label: tr('rep.c', c.key), right: right(c.kind) })),
+    rows: d.rows.map((row) => cols.map((c) => cell(d.key, c, row[c.key]))),
+    totals: Object.keys(d.totals).length ? cols.map((c, i) => (i === 0 && !(c.key in d.totals) ? t('rep.total') : c.key in d.totals ? cell(d.key, c, d.totals[c.key]) : '')) : null,
+  }).catch(() => toast(t('err.generic'), 'error'));
+}
+useShortcuts([{ keys: 'alt+p', label: 'sc.printReport', group: 'sc.g.global', run: print, when: () => !!q.data.value?.rows.length }]);
 useBackKey(() => router.push('/reports'), 'sc.g.global');
 const numeric = (k: string) => k !== 'text' && k !== 'date';
 </script>
@@ -59,7 +76,10 @@ const numeric = (k: string) => k !== 'text' && k !== 'date';
         <h1 class="text-2xl font-bold">{{ reportTitle(key) }}</h1>
         <p class="text-ink-2">{{ tr('rep.d', key) }}</p>
       </div>
-      <Btn :loading="saving" :disabled="!q.data.value || !q.data.value.rows.length" @click="csv"><Download class="size-5" aria-hidden="true" />{{ t('rep.csv') }}</Btn>
+      <div class="flex gap-2">
+        <Btn :disabled="!q.data.value || !q.data.value.rows.length" @click="print"><Printer class="size-5" aria-hidden="true" />{{ t('rep.print') }}<Kbd keys="alt+p" /></Btn>
+        <Btn :loading="saving" :disabled="!q.data.value || !q.data.value.rows.length" @click="csv"><Download class="size-5" aria-hidden="true" />{{ t('rep.csv') }}</Btn>
+      </div>
     </div>
 
     <div class="flex flex-wrap items-end gap-3">

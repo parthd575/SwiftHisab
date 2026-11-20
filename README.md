@@ -105,7 +105,7 @@ One platform, three kinds of business. The **platform admin** sets each client's
 
 All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); stock may go negative on a sale and is flagged.
 
-**Reports** (Reports in the sidebar, managers and owners) are defined once on the server and shown for the business's own type, each with a date range, totals and CSV download:
+**Reports** (Reports in the sidebar, managers and owners) are defined once on the server and shown for the business's own type, each with a date range, totals, CSV download and A4 printing:
 
 | | Reports |
 |---|---|

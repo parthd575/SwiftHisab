@@ -413,4 +413,5 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'rep.p.service-due': 'આટલા દિવસથી આવ્યા નથી',
   'ch.counter': 'કાઉન્ટર',
   'ch.job': 'જોબ કાર્ડ',
+  'rep.print': 'પ્રિન્ટ', 'sc.printReport': 'આ રિપોર્ટ પ્રિન્ટ કરો',
 };

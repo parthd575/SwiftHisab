@@ -411,4 +411,5 @@ export const en = {
   'rep.p.service-due': 'Not seen in (days)',
   'ch.counter': 'Counter',
   'ch.job': 'Job card',
+  'rep.print': 'Print', 'sc.printReport': 'Print this report',
 } as const;
