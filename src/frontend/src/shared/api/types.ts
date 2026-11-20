@@ -7,7 +7,7 @@ export type VegType = 'veg' | 'non_veg' | 'egg' | 'jain';
 export type KotStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
 export type PayMethod = 'cash' | 'upi' | 'card' | 'other' | 'credit';
 
-export interface Me { businessType: BusinessType; id: string; name: string; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
+export interface Me { businessType: BusinessType; id: string; name: string; staffCode?: string | null; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
 export interface Outlet {
   id: string; name: string; address: string | null; gstin: string | null; fssaiNumber: string | null; taxMode: 'regular' | 'composition';
   pricesIncludeTax: boolean; serviceChargeEnabled: boolean; serviceChargeBps: number; invoicePrefix: string; upiVpa: string | null; timezone: string;
@@ -38,7 +38,7 @@ export interface MenuItem {
 export type JobStatus = 'received' | 'inspecting' | 'estimate' | 'approved' | 'in_progress' | 'ready' | 'delivered' | 'cancelled';
 export interface Job {
   id: string; jobNo: number; status: JobStatus; orderId: string; odometerKm: number | null; complaint: string | null; promisedAt: string | null; approvedAt: string | null; createdAt: string;
-  vehicleId: string; regNo: string; make: string | null; model: string | null; customerId: string | null; ownerName: string | null; ownerPhone: string | null; subtotalPaise: number;
+  orderStatus?: 'open' | 'billed' | 'settled' | 'cancelled'; vehicleId: string; regNo: string; make: string | null; model: string | null; customerId: string | null; ownerName: string | null; ownerPhone: string | null; subtotalPaise: number;
 }
 export interface Vehicle { id: string; regNo: string; make: string | null; model: string | null; year: number | null; customerId: string | null; ownerName: string | null; ownerPhone: string | null; lastJobAt: string | null }
 export interface VehicleDetail extends Vehicle { notes: string | null; jobs: { id: string; jobNo: number; status: JobStatus; odometerKm: number | null; complaint: string | null; createdAt: string; totalPaise: number | null }[] }
@@ -57,7 +57,7 @@ export interface Payment { id: string; kind: 'payment' | 'refund'; method: PayMe
 export interface Order {
   id: string; status: 'open' | 'billed' | 'settled' | 'cancelled'; channel: string; tableId: string | null; table: { id: string; name: string } | null;
   pax: number | null; customerId: string | null; customer: { id: string; name: string; phone: string | null; balancePaise: number } | null; openedAt: string; items: OrderItem[]; payments: Payment[];
-  invoices: { id: string; documentType: string; number: string; totalPaise: number }[];
+  invoices: { id: string; documentType: string; originalInvoiceId: string | null; number: string; totalPaise: number; discountPaise: number; cgstPaise: number; sgstPaise: number }[];
   estimate: { grossPaise: number; serviceChargePaise: number; taxPaise: number; totalPaise: number };
 }
 export interface Invoice { id: string; number: string; totalPaise: number; discountPaise: number; serviceChargePaise: number; taxablePaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number }

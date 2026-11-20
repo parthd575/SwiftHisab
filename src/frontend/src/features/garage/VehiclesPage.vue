@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CarFront as EmptyCarFront } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { CarFront, Plus } from 'lucide-vue-next';
@@ -32,7 +33,7 @@ useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () =
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('veh.search')" :aria-label="t('veh.search')" autocomplete="off" />
       <Btn variant="primary" @click="starting = 'blank'"><Plus class="size-5" aria-hidden="true" />{{ t('job.new') }}<Kbd keys="n" /></Btn>
     </div>
-    <AsyncState :q="list" :is-empty="() => rows.length === 0" :empty="t('veh.none')">
+    <AsyncState :icon="EmptyCarFront" :q="list" :is-empty="() => rows.length === 0" :empty="t('veh.none')">
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="x in rows" :key="x.id" @open="openId = x.id">
           <CarFront class="size-6 shrink-0 text-ink-2" aria-hidden="true" />

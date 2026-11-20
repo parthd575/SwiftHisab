@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Boxes as EmptyBoxes } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
 import { PackagePlus } from 'lucide-vue-next';
 import { formatQty, parseRupees } from '@pos/shared';
@@ -56,7 +57,7 @@ function submit() {
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('prod.search')" :aria-label="t('prod.search')" autocomplete="off" />
       <div class="w-full sm:w-72"><Segmented v-model="filter" :options="[{ value: 'all', label: t('cust.all') }, { value: 'low', label: t('stock.low') }]" :label="t('nav.stock')" /></div>
     </div>
-    <AsyncState :q="stock" :is-empty="() => rows.length === 0" :empty="filter === 'low' ? t('stock.noneLow') : t('stock.empty')" :hint="t('stock.emptyHint')">
+    <AsyncState :icon="EmptyBoxes" :q="stock" :is-empty="() => rows.length === 0" :empty="filter === 'low' ? t('stock.noneLow') : t('stock.empty')" :hint="t('stock.emptyHint')">
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="s in rows" :key="s.id" @open="start(s.id, 'adjust')">
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ s.name }}</span>

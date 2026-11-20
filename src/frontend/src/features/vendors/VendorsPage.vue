@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Store as EmptyStore } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { MessageCircle, Pencil, Phone, Plus } from 'lucide-vue-next';
 import { formatQty, roleAtLeast } from '@pos/shared';
@@ -40,7 +41,8 @@ const onRemove = () => openId.value && remove.mutate(openId.value, { onSuccess: 
       <Btn :variant="cat === '' ? 'primary' : 'secondary'" :aria-pressed="cat === ''" @click="cat = ''">{{ t('cust.all') }}</Btn>
       <Btn v-for="c in categories" :key="c" :variant="cat === c ? 'primary' : 'secondary'" :aria-pressed="cat === c" @click="cat = c">{{ c }}</Btn>
     </div>
-    <AsyncState :q="list" :is-empty="() => rows.length === 0" :empty="t('vend.empty')" :hint="canEdit ? t('vend.emptyHint') : undefined">
+    <AsyncState :icon="EmptyStore" :q="list" :is-empty="() => rows.length === 0" :empty="t('vend.empty')" :hint="canEdit ? t('vend.emptyHint') : undefined">
+      <template #empty><Btn v-if="canEdit && !q && !cat" variant="primary" class="mt-3" @click="editing = 'new'"><Plus class="size-5" aria-hidden="true" />{{ t('vend.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="v in rows" :key="v.id" @open="openId = v.id">
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ v.name }}</span>

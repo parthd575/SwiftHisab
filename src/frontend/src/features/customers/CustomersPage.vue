@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BookUser as EmptyBookUser } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { HandCoins, Plus } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
@@ -50,7 +51,8 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('cust.search')" :aria-label="t('cust.search')" autocomplete="off" />
       <div class="w-full sm:w-72"><Segmented v-model="owing" :options="[{ value: 'all', label: t('cust.all') }, { value: 'owing', label: t('cust.owing') }]" :label="t('cust.title')" /></div>
     </div>
-    <AsyncState :q="list" :is-empty="() => rows.length === 0" :empty="t('cust.none')">
+    <AsyncState :icon="EmptyBookUser" :q="list" :is-empty="() => rows.length === 0" :empty="t('cust.none')">
+      <template #empty><Btn v-if="!q" variant="primary" class="mt-3" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ t('cust.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="c in rows" :key="c.id" @open="openId = c.id">
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>

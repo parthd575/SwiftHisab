@@ -41,7 +41,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
       <div class="sticky top-0 z-30">
       <SubscriptionBanner />
       <header class="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:px-8">
-        <span class="flex min-w-0 items-center gap-2 lg:hidden"><span class="truncate font-semibold">{{ session.me?.outlets[0]?.name }}</span><SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact /></span>
+        <span class="flex min-w-0 items-center gap-2 lg:hidden"><span class="truncate font-semibold" :title="session.me?.outlets[0]?.name">{{ session.me?.outlets[0]?.name }}</span><SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact /></span>
         <h1 class="hidden text-xl font-bold tracking-tight lg:block">{{ route.meta.title ? t(route.meta.title) : '' }}</h1>
         <div class="flex items-center gap-2">
           <ConnectionPill />

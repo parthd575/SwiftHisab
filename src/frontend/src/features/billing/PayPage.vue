@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { homePath } from '../../shared/lib/profile.ts';
-import { ArrowLeft, CircleCheck, HandCoins, Printer } from 'lucide-vue-next';
+import { ArrowLeft, CircleCheck, HandCoins, Percent, Printer } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Kbd from '../../shared/ui/Kbd.vue';
@@ -21,12 +21,17 @@ import { useMedia } from '../../shared/lib/media.ts';
 import { role } from '../../shared/lib/session.ts';
 import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import CustomerSheet from '../customers/CustomerSheet.vue';
+import BillSheet from '../order/BillSheet.vue';
+import type { Outlet } from '../../shared/api/types.ts';
 import { useSetOrderCustomer } from '../customers/customers.ts';
 import { businessType } from '../../shared/lib/profile.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const pickCustomer = ref(false);
+const pickCustomer = ref(false), changing = ref(false);
+const outletRec = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
+// Owner only, and only while nothing has been paid: the bill is cancelled with a credit note and re-issued with the new discount.
+const canChangeDiscount = computed(() => role() === 'owner' && (bill.data.value?.paidPaise ?? 1) === 0 && bill.data.value?.order.status === 'billed');
 const setCustomer = useSetOrderCustomer(() => props.id);
 // Polling at 3s doubles as the UPI "did they pay yet?" check until the gateway webhook pushes instead.
 const bill = useOutletQuery<Bill>(() => `/orders/${props.id}/bill`, { live: 3000 });
@@ -47,6 +52,10 @@ const refresh = () => [outletKey('orders'), outletKey('tables')];
 const record = useAction((i: { amount: number; tendered?: number }, key) =>
   api('POST', outletPath(`/orders/${props.id}/payments`), { key, body: { method: method.value, amountPaise: i.amount, ...(i.tendered ? { tenderedPaise: i.tendered } : {}) } }),
   { invalidate: refresh, onSuccess: () => { lastChange.value = change.value; entered.value = ''; } });
+
+const rediscount = useAction((i: { discountBps: number; discountPaise: number; reason: string }, key) => api<{ invoice: { number: string } }>('POST', outletPath(`/orders/${props.id}/rediscount`), { key, body: {
+  reason: i.reason, discount: i.discountPaise ? { type: 'amount', paise: i.discountPaise } : i.discountBps ? { type: 'percent', bps: i.discountBps } : null,
+} }), { invalidate: refresh, onSuccess: (r) => { changing.value = false; toast(t('bill.changed', { number: r.invoice.number })); } });
 
 const showQr = useAction((_: void, key) => api<{ paymentId: string; upiIntent: string }>('POST', outletPath(`/orders/${props.id}/payments/upi-qr`), { body: { amountPaise: applied.value }, key }),
   { onSuccess: (r) => { qr.value = r; }, invalidate: refresh });
@@ -106,12 +115,14 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
         <template v-else>
           <section class="card p-4 text-center">
             <p class="num text-ink-2">{{ data.invoice?.number }}</p>
+            <p v-if="data.invoice?.discountPaise" class="num text-sm text-ink-2">{{ t('bill.discount') }} −<Money :paise="data.invoice.discountPaise" /></p>
             <p class="text-ink-2">{{ t('bill.balance') }}</p>
             <p class="text-5xl font-bold"><Money :paise="balance" /></p>
             <p v-if="data.paidPaise" class="num mt-1 text-ok">{{ t('bill.paid') }} <Money :paise="data.paidPaise" /> / <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           </section>
 
           <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}<Kbd keys="alt+p" /></Btn>
+          <Btn v-if="canChangeDiscount" variant="ghost" class="w-full" @click="changing = true"><Percent class="size-5" aria-hidden="true" />{{ t('bill.changeTitle') }}</Btn>
           <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
           <div v-if="canCollect" class="grid gap-2" :class="METHODS.length > 4 ? 'grid-cols-5' : 'grid-cols-4'" role="tablist">
             <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="pick(m)">{{ t(k) }}<Kbd :keys="String(METHODS.findIndex((x) => x[0] === m) + 1)" /></Btn>
@@ -144,6 +155,8 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
         </template>
       </template>
     </AsyncState>
+    <BillSheet v-if="bill.data.value && outletRec.data.value" :open="changing" :order="bill.data.value.order" :outlet="outletRec.data.value" :unsent="0" :loading="rediscount.isPending.value" change :current-discount-paise="bill.data.value.invoice?.discountPaise"
+      @close="changing = false" @confirm="(v) => rediscount.mutate({ discountBps: v.discountBps, discountPaise: v.discountPaise, reason: v.reason ?? '' })" />
     <CustomerSheet :open="pickCustomer" :current="bill.data.value?.order.customerId" @close="pickCustomer = false" @pick="(c) => setCustomer.mutate(c?.id ?? null, { onSuccess: () => (pickCustomer = false) })" />
   </main>
 </template>

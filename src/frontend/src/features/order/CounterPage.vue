@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ReceiptText as EmptyReceiptText } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import { Plus } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
@@ -26,7 +27,7 @@ useShortcuts([{ keys: 'n', label: 'sc.newTakeaway', group: 'sc.g.order', run: ()
 <template>
   <main class="page space-y-4">
     <Btn variant="primary" lg class="w-full" :loading="create.isPending.value" @click="create.mutate()"><Plus class="size-6" aria-hidden="true" />{{ t('order.counterNew') }}<Kbd keys="n" /></Btn>
-    <AsyncState :q="orders" :is-empty="(d) => d.length === 0" :empty="t('order.empty')">
+    <AsyncState :icon="EmptyReceiptText" :q="orders" :is-empty="(d) => d.length === 0" :empty="t('order.empty')">
       <template #default="{ data }">
         <ul class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           <li v-for="r in data" :key="r.id">

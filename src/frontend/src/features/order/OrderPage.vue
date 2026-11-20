@@ -17,6 +17,7 @@ import ModifierSheet from './ModifierSheet.vue';
 import ReasonSheet from './ReasonSheet.vue';
 import BillSheet from './BillSheet.vue';
 import { useOrder } from './actions.ts';
+import { approveDiscount, type DiscountChoice } from './discount.ts';
 import { groupsOf, jainDefaults, missingRequired, signature } from './model.ts';
 import { useOutletQuery } from '../../shared/api/query.ts';
 import type { Menu, MenuItem, Modifier, OrderItem, TableRow } from '../../shared/api/types.ts';
@@ -83,10 +84,10 @@ async function cancelOrder(reason: string) {
   const approval = await askApproval(); if (approval === null) return;
   o.cancel.mutate({ reason, approval }, { onSuccess: () => router.replace('/floor') });
 }
-function generate(v: { discountBps: number; serviceCharge: boolean }) {
-  // Discounts are a leakage vector: non-managers need a manager PIN, managers approve themselves.
+function generate(v: DiscountChoice & { serviceCharge: boolean }) {
+  // Discounts are a leakage vector: presets need a manager (staff enter a manager PIN); a custom one is manager/owner only and a manager confirms with their own PIN.
   (async () => {
-    const approval = v.discountBps ? await askApproval() : undefined; if (approval === null) return;
+    const approval = await approveDiscount(v); if (approval === null) return;
     o.bill.mutate({ ...v, hasUnsent: unsent.value > 0, approval }, { onSuccess: (inv) => {
       if (o.settings.value.print.autoPrintBill) printBill(inv.id, o.order.data.value?.table?.name).catch(() => undefined);
       router.replace(`/order/${props.id}/pay`);
@@ -159,7 +160,7 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
     </div>
 
     <button v-if="o.order.data.value" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex min-h-14 items-center justify-between rounded-ctl bg-accent px-4 text-accent-ink shadow-lg md:hidden" @click="ticketOpen = true">
-      <span class="font-semibold">{{ t('order.items', { n: lines.reduce((a, l) => a + l.qty, 0) }) }}<span v-if="unsent" class="ml-2 rounded-full bg-accent-ink/20 px-2 text-sm">{{ unsent }} {{ t('order.notSent').toLowerCase() }}</span></span>
+      <span class="font-semibold">{{ t(lines.reduce((a, l) => a + l.qty, 0) === 1 ? 'order.item1' : 'order.items', { n: lines.reduce((a, l) => a + l.qty, 0) }) }}<span v-if="unsent" class="ml-2 rounded-full bg-accent-ink/20 px-2 text-sm">{{ unsent }} {{ t('order.notSent').toLowerCase() }}</span></span>
       <span class="flex items-center gap-2 text-lg font-bold"><Money :paise="o.totals.value?.totalPaise ?? 0" /><ChevronUp class="size-5" aria-hidden="true" /></span>
     </button>
 

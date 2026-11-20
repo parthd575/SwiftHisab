@@ -28,9 +28,9 @@ const frozen = computed(() => props.order.status !== 'open');
       </div>
       <template v-if="unsent.length">
         <h3 class="mt-1 text-sm font-semibold uppercase tracking-wide text-accent-strong">{{ t('order.notSent') }}</h3>
-        <ul class="divide-y divide-line">
+        <TransitionGroup tag="ul" name="line" class="divide-y divide-line">
           <TicketLine v-for="l in unsent" :key="l.id" :line="l" :locked="false" @qty="(n) => $emit('qty', l, n)" @remove="$emit('remove', l)" />
-        </ul>
+        </TransitionGroup>
       </template>
       <template v-if="sent.length">
         <h3 class="mt-3 text-sm font-semibold uppercase tracking-wide text-ink-2">{{ t('order.sent') }}</h3>
@@ -53,3 +53,12 @@ const frozen = computed(() => props.order.status !== 'open');
     </div>
   </div>
 </template>
+
+<style scoped>
+.line-enter-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+.line-enter-from { opacity: 0; transform: translateX(14px); }
+.line-leave-active { transition: opacity 0.15s ease; position: absolute; width: 100%; }
+.line-leave-to { opacity: 0; }
+.line-move { transition: transform 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { .line-enter-active, .line-leave-active, .line-move { transition: none; } }
+</style>

@@ -88,16 +88,21 @@ export function useOrder(id: () => string) {
   const shift = useAction((tableId: string, key) => api('POST', `${base()}/shift`, { body: { tableId }, key }), { invalidate: refresh });
   const merge = useAction((sourceOrderIds: string[], key) => api('POST', `${base()}/merge`, { body: { sourceOrderIds }, key }), { invalidate: () => [...refresh(), outletKey('kots'), outletKey('orders')] });
 
+  /** Owner only: change the discount of a bill that is already issued (the old bill is cancelled with a credit note and a new one issued). */
+  const rediscount = useAction((i: { discountBps: number; discountPaise: number; reason: string }, key) => api<{ invoice: Invoice }>('POST', `${base()}/rediscount`, { key, body: {
+    reason: i.reason, discount: i.discountPaise ? { type: 'amount', paise: i.discountPaise } : i.discountBps ? { type: 'percent', bps: i.discountBps } : null,
+  } }), { invalidate: () => [...refresh(), outletKey('reports')] });
+
   /** Billing sends anything still unsent first, so the kitchen never misses an item that was billed. */
-  const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
+  const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; discountPaise?: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
     if (i.hasUnsent) await fireNow();
     return api<Invoice>('POST', `${base()}/invoice`, { key, body: {
       waiveServiceCharge: !i.serviceCharge, approval: i.approval,
-      ...(i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
+      ...(i.discountPaise ? { discount: { type: 'amount', paise: i.discountPaise } } : i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
     } });
   }, { invalidate: () => [...refresh(), outletKey('kots')] });
 
-  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill };
+  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill, rediscount };
 }
 
 /** Counter mode is the same Order screen with no table: one code path, two workflows. Shared by Counter, Tables, the palette and shortcuts. */

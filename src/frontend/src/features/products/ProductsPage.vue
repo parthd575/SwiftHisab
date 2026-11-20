@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Package as EmptyPackage } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import { formatQty } from '@pos/shared';
@@ -49,7 +50,8 @@ void outletKey;
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('prod.search')" :aria-label="t('prod.search')" autocomplete="off" />
       <div class="w-full sm:w-72"><Segmented v-model="filter" :options="[{ value: 'all', label: t('cust.all') }, { value: 'low', label: t('stock.low') }]" :label="t('nav.products')" /></div>
     </div>
-    <AsyncState :q="items.list" :is-empty="() => rows.length === 0" :empty="t('prod.empty')">
+    <AsyncState :icon="EmptyPackage" :q="items.list" :is-empty="() => rows.length === 0" :empty="t('prod.empty')">
+      <template #empty><Btn v-if="!q" variant="primary" class="mt-3" @click="editing = { item: null }"><Plus class="size-5" aria-hidden="true" />{{ t(garage ? 'svc.new' : 'prod.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="i in rows" :key="i.id" @open="editing = { item: i }">
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ i.name }}</span>

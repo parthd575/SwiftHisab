@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Armchair as EmptyArmchair } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AsyncState from '../../shared/ui/AsyncState.vue';
@@ -6,6 +7,7 @@ import Btn from '../../shared/ui/Btn.vue';
 import Sheet from '../../shared/ui/Sheet.vue';
 import GuestPicker from '../../shared/ui/GuestPicker.vue';
 import TableCard from './TableCard.vue';
+import { isGarden } from './status.ts';
 import Chip from '../../shared/ui/Chip.vue';
 import { TABLE_STATUS } from './status.ts';
 import { api } from '../../shared/api/client.ts';
@@ -34,6 +36,7 @@ const SORTS = [['name', 'floor.sort.name'], ['longest', 'floor.sort.longest'], [
 // Tables poll every 5s while visible: other captains' changes appear without a refresh.
 const tables = useOutletQuery<TableRow[]>(() => '/tables', { live: 5000 });
 const floors = useOutletQuery<Floor[]>(() => '/floors', { stale: 60_000 });
+const floorName = (id: string) => floors.data.value?.find((f) => f.id === id)?.name;
 
 const byName = (a: TableRow, b: TableRow) => a.name.localeCompare(b.name, undefined, { numeric: true });
 const SORT_FN = {
@@ -84,11 +87,11 @@ function tap(x: TableRow) {
       <Btn v-for="f in [{ id: 'all', name: t('floor.mine') }, ...floors.data.value]" :key="f.id" :variant="floorId === f.id ? 'primary' : 'secondary'" role="tab" :aria-selected="floorId === f.id" class="shrink-0" @click="floorId = f.id">{{ f.name }}</Btn>
     </div>
 
-    <AsyncState :q="tables" :is-empty="(d) => d.length === 0" :empty="t('floor.empty')" :hint="t('floor.emptyHint')">
+    <AsyncState :icon="EmptyArmchair" :q="tables" :is-empty="(d) => d.length === 0" :empty="t('floor.empty')" :hint="t('floor.emptyHint')">
       <p v-if="!visible.length" class="py-10 text-center text-ink-2">{{ t('floor.noMatch') }}</p>
       <div v-roving="'[data-nav]'" class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
         <div v-for="x in visible" :key="x.id" class="relative">
-          <TableCard :table="x" :now="now" :slow-min="settings.kitchen.slowTableMin" class="w-full" @click="tap(x)" />
+          <TableCard :table="x" :now="now" :slow-min="settings.kitchen.slowTableMin" :garden="isGarden(floorName(x.floorId))" class="w-full" @click="tap(x)" />
           <Btn v-if="x.status === 'cleaning'" variant="secondary" class="absolute inset-x-2 bottom-2 !min-h-11 bg-surface" :loading="ready.isPending.value && ready.variables.value?.id === x.id" @click.stop="ready.mutate(x)">{{ t('floor.ready') }}</Btn>
         </div>
       </div>

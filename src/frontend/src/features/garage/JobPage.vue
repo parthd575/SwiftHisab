@@ -61,11 +61,11 @@ useBackKey(() => router.push('/jobs'), 'sc.g.order');
             </div>
             <!-- Fixed layout and no spinner swap, so nothing jumps; only the label fades. -->
             <div v-if="open" class="grid grid-cols-[auto_1fr] gap-2">
-              <Btn :disabled="!prev || edit.isPending.value" :aria-label="prev ? `${t('job.back')}: ${t(prev.label)}` : t('job.back')" @click="prev && move(prev.status)"><Undo2 class="size-5" aria-hidden="true" /></Btn>
+              <Btn :disabled="!prev || edit.isPending.value || data.job.orderStatus === 'billed'" :aria-label="prev ? `${t('job.back')}: ${t(prev.label)}` : t('job.back')" @click="prev && move(prev.status)"><Undo2 class="size-5" aria-hidden="true" /></Btn>
               <Btn v-if="next" variant="primary" :disabled="edit.isPending.value" @click="move(next.status)">
                 <Transition name="fade-swap" mode="out-in"><span :key="next.status" class="inline-flex items-center gap-2">{{ t('job.next', { step: t(next.label) }) }}<ArrowRight class="size-5" aria-hidden="true" /></span></Transition>
               </Btn>
-              <p v-else class="flex items-center gap-2 text-ok"><Check class="size-5" aria-hidden="true" />{{ t('job.readyHint') }}</p>
+              <p v-else class="flex items-center gap-2 text-ok"><Check class="size-5" aria-hidden="true" />{{ t(data.job.orderStatus === 'billed' ? 'job.billedHint' : 'job.readyHint') }}</p>
             </div>
           </section>
         </template>

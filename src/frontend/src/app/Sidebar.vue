@@ -22,10 +22,10 @@ async function signOut() { await logout(); router.replace('/login'); }
 </script>
 
 <template>
-  <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface px-3 py-4 lg:flex">
+  <aside class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-4 lg:flex">
     <div class="mb-6 px-2">
       <RouterLink :to="homePath()" class="inline-flex rounded-ctl" :aria-label="BRAND" :title="BRAND"><BrandMark /></RouterLink>
-      <p class="mt-3 truncate rounded-ctl bg-sunk px-3 py-2 text-sm font-semibold">{{ session.me?.outlets[0]?.name }}</p>
+      <p class="mt-3 truncate rounded-ctl bg-sunk px-3 py-2 text-sm font-semibold" :title="session.me?.outlets[0]?.name">{{ session.me?.outlets[0]?.name }}</p>
       <SubscriptionChip v-if="isManager" class="mt-2" />
     </div>
     <nav class="flex-1 space-y-5 overflow-y-auto" aria-label="Main">

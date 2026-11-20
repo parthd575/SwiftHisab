@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FileSpreadsheet as EmptyFileSpreadsheet } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ChevronRight } from 'lucide-vue-next';
@@ -18,7 +19,7 @@ usePaletteSource(() => (q.data.value ?? []).map((r) => ({ id: `rep:${r.key}`, la
 <template>
   <main class="page space-y-6">
     <input v-model="search" class="field" type="search" :placeholder="t('rep.search')" :aria-label="t('rep.search')" autocomplete="off" />
-    <AsyncState :q="q" :is-empty="() => groups.length === 0" :empty="t('rep.none')">
+    <AsyncState :icon="EmptyFileSpreadsheet" :q="q" :is-empty="() => groups.length === 0" :empty="t('rep.none')">
       <section v-for="grp in groups" :key="grp.g" :aria-labelledby="`g-${grp.g}`">
         <h2 :id="`g-${grp.g}`" class="eyebrow mb-2">{{ tr('rep.g', grp.g) }}</h2>
         <ul class="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">

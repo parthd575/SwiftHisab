@@ -6,12 +6,16 @@ import Chip from '../../shared/ui/Chip.vue';
 import Money from '../../shared/ui/Money.vue';
 import CartLine from './CartLine.vue';
 import { t } from '../../shared/i18n/index.ts';
+import { currentInvoice } from '../../shared/lib/invoice.ts';
 import type { OrderItem, Order } from '../../shared/api/types.ts';
 
 /** The bill being built: lines, totals, customer and the Charge button. Rendered beside the products (desktop) or in a sheet (phone). */
-const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; charging: boolean; chargeLabel?: string }>();
+const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; charging: boolean; chargeLabel?: string; billed?: boolean; owner?: boolean }>();
 defineEmits<{ qty: [l: OrderItem, n: number]; edit: [l: OrderItem]; remove: [l: OrderItem]; customer: []; charge: []; discount: [] }>();
-const gst = computed(() => (props.totals ? props.totals.cgstPaise + props.totals.sgstPaise : 0));
+// Once the bill is issued the cart shows the bill itself (its discount, tax and total), not a fresh estimate.
+const invoice = computed(() => (props.billed ? currentInvoice(props.order.invoices) : undefined));
+const gst = computed(() => (invoice.value ? invoice.value.cgstPaise + invoice.value.sgstPaise : props.totals ? props.totals.cgstPaise + props.totals.sgstPaise : 0));
+const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalPaise ?? 0);
 </script>
 
 <template>
@@ -22,17 +26,19 @@ const gst = computed(() => (props.totals ? props.totals.cgstPaise + props.totals
       <Chip v-if="order.customer && order.customer.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="order.customer.balancePaise" /></Chip>
     </button>
     <ul v-if="lines.length" class="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-      <CartLine v-for="l in lines" :key="l.id" :line="l" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
+      <CartLine v-for="l in lines" :key="l.id" :line="l" :locked="billed" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
     </ul>
     <p v-else class="flex-1 p-6 text-center text-ink-2">{{ t('sell.empty') }}</p>
+    <p v-if="billed" class="rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">{{ owner ? t('sell.billedOwner') : t('sell.billed') }}</p>
     <dl class="space-y-1 border-t border-line pt-3">
+      <div v-if="invoice?.discountPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.discount') }}</dt><dd>−<Money :paise="invoice.discountPaise" /></dd></div>
       <div v-if="gst" class="flex justify-between text-ink-2"><dt>{{ t('bill.tax') }}</dt><dd><Money :paise="gst" /></dd></div>
-      <div v-if="totals?.roundOffPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.roundOff') }}</dt><dd><Money :paise="totals.roundOffPaise" /></dd></div>
-      <div class="flex items-baseline justify-between text-2xl font-bold"><dt>{{ t('sell.total') }}</dt><dd><Money :paise="totals?.totalPaise ?? 0" /></dd></div>
+      <div v-if="!invoice && totals?.roundOffPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.roundOff') }}</dt><dd><Money :paise="totals.roundOffPaise" /></dd></div>
+      <div class="flex items-baseline justify-between text-2xl font-bold"><dt>{{ t('sell.total') }}</dt><dd><Money :paise="payable" /></dd></div>
     </dl>
     <div class="grid grid-cols-[auto_1fr] gap-2">
-      <Btn lg :disabled="!lines.length" :aria-label="t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>
-      <Btn variant="primary" lg :disabled="!lines.length" :loading="charging" @click="$emit('charge')">{{ chargeLabel ?? t('sell.charge') }} · <Money :paise="totals?.totalPaise ?? 0" /></Btn>
+      <Btn lg :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>
+      <Btn variant="primary" lg :disabled="!lines.length" :loading="charging" @click="$emit('charge')">{{ billed ? t('sell.collect') : (chargeLabel ?? t('sell.charge')) }} · <Money :paise="payable" /></Btn>
     </div>
   </section>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeft, Download, Printer } from 'lucide-vue-next';
+import { ArrowLeft, Download, FileSpreadsheet, Printer } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
@@ -83,7 +83,7 @@ const numeric = (k: string) => k !== 'text' && k !== 'date';
     </div>
 
     <div class="flex flex-wrap items-end gap-3">
-      <div v-if="!q.data.value?.asOf" class="w-full lg:w-[44rem]"><Segmented v-model="preset" :options="PRESETS" :label="t('rep.title')" /></div>
+      <div v-if="!q.data.value?.asOf" class="w-full overflow-x-auto lg:w-[46rem]"><Segmented v-model="preset" :options="PRESETS" :label="t('rep.title')" /></div>
       <p v-else class="rounded-ctl bg-sunk px-3 py-2 text-ink-2">{{ t('rep.asOf') }}</p>
       <template v-if="!q.data.value?.asOf && preset === 'custom'">
         <label class="block"><span class="label">{{ t('rep.from') }}</span><input v-model="custom.from" type="date" class="field" /></label>
@@ -94,16 +94,16 @@ const numeric = (k: string) => k !== 'text' && k !== 'date';
     <p v-if="range && !q.data.value?.asOf" class="text-sm text-ink-2">{{ shortDate(range.from) }}<template v-if="range.from !== range.to"> – {{ shortDate(range.to) }}</template></p>
     <p v-else-if="!range && preset === 'custom'" class="text-sm text-ink-2">{{ t('rep.pickDates') }}</p>
 
-    <AsyncState v-if="range || q.data.value" :q="q" :is-empty="(d) => d.rows.length === 0" :empty="t('rep.empty')">
+    <AsyncState v-if="range || q.data.value" :icon="FileSpreadsheet" :q="q" :is-empty="(d) => d.rows.length === 0" :empty="t('rep.empty')">
       <template #default="{ data }">
-        <div class="card overflow-x-auto">
+        <div class="card max-h-[70dvh] overflow-auto">
           <table class="w-full min-w-max text-left">
-            <thead class="border-b border-line bg-sunk text-sm text-ink-2">
+            <thead class="sticky top-0 z-10 border-b border-line bg-sunk text-sm text-ink-2">
               <tr><th v-for="c in data.columns" :key="c.key" scope="col" class="whitespace-nowrap px-3 py-2.5 font-medium" :class="numeric(c.kind) ? 'text-right' : ''">{{ tr('rep.c', c.key) }}</th></tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="(r, i) in data.rows" :key="i" class="hover:bg-sunk/60">
-                <td v-for="c in data.columns" :key="c.key" class="whitespace-nowrap px-3 py-2.5" :class="[numeric(c.kind) ? 'num text-right' : '', c.kind === 'money' && Number(r[c.key]) < 0 ? 'text-danger' : '']">{{ cell(data.key, c, r[c.key]) }}</td>
+              <tr v-for="(r, i) in data.rows" :key="i" class="odd:bg-sunk/40 hover:bg-sunk">
+                <td v-for="c in data.columns" :key="c.key" class="whitespace-nowrap px-3 py-2.5" :class="[numeric(c.kind) ? 'num text-right' : '', c.kind === 'money' && Number(r[c.key]) < 0 ? 'text-danger' : ['profit', 'margin'].includes(c.key) && Number(r[c.key]) > 0 ? 'font-medium text-ok' : '']">{{ cell(data.key, c, r[c.key]) }}</td>
               </tr>
             </tbody>
             <tfoot v-if="Object.keys(data.totals).length" class="border-t-2 border-line bg-sunk font-semibold">

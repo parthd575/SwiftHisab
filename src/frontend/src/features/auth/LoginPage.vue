@@ -54,6 +54,8 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
           </li>
         </ul>
       </div>
+      <!-- Quiet backdrop: the three kinds of business this serves. -->
+      <div class="pointer-events-none absolute -bottom-12 -right-8 flex items-end gap-2 opacity-[.07]"><component :is="f.icon" v-for="(f, n) in FEATURES" :key="n" class="size-56" :class="n === 1 ? '-mb-6 -rotate-12' : n === 2 ? 'rotate-6' : ''" /></div>
       <p class="text-sm opacity-60">{{ t('login.built') }}</p>
     </section>
 
