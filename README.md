@@ -1,19 +1,19 @@
 <div align="center">
 
-# SwiftKOT
+# SwiftHisab
 
 **Fast billing, kitchen tickets and trustworthy reports for cafes and restaurants in India.**
 
 GST-correct invoices · Jain-safe kitchen tickets · an owner dashboard you can actually trust · works on a phone, tablet or desktop
 
-[![CI](https://github.com/parthd575/SwiftKOT/actions/workflows/ci.yml/badge.svg)](https://github.com/parthd575/SwiftKOT/actions/workflows/ci.yml)
+[![CI](https://github.com/parthd575/SwiftHisab/actions/workflows/ci.yml/badge.svg)](https://github.com/parthd575/SwiftHisab/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/node-24-339933?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 
-<img src="docs/screenshots/dashboard-light.png" alt="SwiftKOT owner dashboard" width="900">
+<img src="docs/screenshots/dashboard-light.png" alt="SwiftHisab owner dashboard" width="900">
 
 </div>
 
@@ -25,7 +25,7 @@ GST-correct invoices · Jain-safe kitchen tickets · an owner dashboard you can 
 
 ## Overview
 
-SwiftKOT is a point-of-sale for independent cafes and dine-in restaurants, built around how Indian outlets actually run: counter service in the afternoon and captain-led table service in the evening, strict dietary tags (Jain, Swaminarayan, no onion/garlic) on every kitchen ticket, GST-compliant billing, UPI payments, and owners who are rarely in the outlet and need to trust the numbers they see.
+SwiftHisab is a point-of-sale for independent restaurants and cafes, kirana stores and garages (see [Business types](#business-types-and-the-admin)). The restaurant side is built around how Indian outlets actually run: counter service in the afternoon and captain-led table service in the evening, strict dietary tags (Jain, Swaminarayan, no onion/garlic) on every kitchen ticket, GST-compliant billing, UPI payments, and owners who are rarely in the outlet and need to trust the numbers they see.
 
 It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with PostgreSQL 17. There is nothing to install on staff devices and no dedicated hardware to buy.
 
@@ -42,13 +42,21 @@ It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with Po
 
 ## Screenshots
 
-| Floor map | Order on a phone |
+| Floor map (restaurant) | Order on a phone |
 | :---: | :---: |
 | <img src="docs/screenshots/floor.png" alt="Live floor map" width="520"> | <img src="docs/screenshots/order-phone.png" alt="Order screen on a phone" width="240"> |
+
+| Kirana store: fast sell with weighed items | Garage: job board by stage |
+| :---: | :---: |
+| <img src="docs/screenshots/kirana-sell.png" alt="Kirana sell screen with a bill in progress" width="520"> | <img src="docs/screenshots/garage-board.png" alt="Garage job board" width="520"> |
 
 | Dashboard (dark) | Settings: printing with live preview |
 | :---: | :---: |
 | <img src="docs/screenshots/dashboard-dark.png" alt="Dashboard in dark mode" width="520"> | <img src="docs/screenshots/settings-printing.png" alt="Print settings with receipt preview" width="520"> |
+
+| Platform admin: clients | Sign in (same page for every business type) |
+| :---: | :---: |
+| <img src="docs/screenshots/admin-clients.png" alt="Admin client list" width="520"> | <img src="docs/screenshots/login.png" alt="Sign-in page" width="520"> |
 
 ## Features
 
@@ -97,10 +105,10 @@ One platform, three kinds of business. The **platform admin** sets each client's
 
 All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); stock may go negative on a sale and is flagged.
 
-**Admin** lives at `/admin` (linked from the login page as "SwiftKOT team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, owner, plan, trial) and hands over a temporary owner password once, extends or activates subscriptions, suspends a business, resets the owner password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
+**Admin** lives at `/admin` (linked from the login page as "SwiftHisab team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, owner, plan, trial) and hands over a temporary owner password once, extends or activates subscriptions, suspends a business, resets the owner password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
 
 ```bash
-npm run admin:create -- admin@swiftkot.local "SwiftKOT Admin" admin-password-1   # first admin (run once)
+npm run admin:create -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1   # first admin (run once)
 npm run seed:verticals                                                            # demo kirana + demo garage
 ```
 
@@ -108,7 +116,7 @@ npm run seed:verticals                                                          
 |---|---|---|
 | Kirana store | `demo-kirana` | owner `kirana@pos.local` / `demo-password-1`, or staff `K1` / `3333` |
 | Garage | `demo-garage` | owner `garage@pos.local` / `demo-password-1`, or staff `K1` / `3333` |
-| Admin | `/admin` | `admin@swiftkot.local` / `admin-password-1` (dev only) |
+| Admin | `/admin` | `admin@swifthisab.local` / `admin-password-1` (dev only) |
 
 ## Architecture
 
@@ -288,7 +296,7 @@ REST under `/v1`, documented as OpenAPI. Conventions:
 | GST | Rule 46 numbering, credit notes, CGST/SGST, GSTR-1 export, FSSAI number on every bill |
 | Consumer protection | Service charge defaults to off and is chosen per bill (CCPA 2022 guidelines) |
 
-> SwiftKOT is software, not tax or legal advice. Confirm your GST scheme, rates and record-keeping obligations with your chartered accountant. Data-protection duties under the DPDP Act (consent for customer phone numbers, retention) apply before any customer-contact features ship.
+> SwiftHisab is software, not tax or legal advice. Confirm your GST scheme, rates and record-keeping obligations with your chartered accountant. Data-protection duties under the DPDP Act (consent for customer phone numbers, retention) apply before any customer-contact features ship.
 
 ## Printing
 

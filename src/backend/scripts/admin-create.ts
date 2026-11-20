@@ -1,4 +1,4 @@
-// Create (or reset the password of) a SwiftKOT platform admin. The first admin has to come from here; after that admins are managed by SQL/CLI.
+// Create (or reset the password of) a SwiftHisab platform admin. The first admin has to come from here; after that admins are managed by SQL/CLI.
 //   npm run admin:create -w @pos/backend -- <email> "<name>" <password (10+ chars)>
 import pg from 'pg';
 import { uuidv7 } from '@pos/shared';

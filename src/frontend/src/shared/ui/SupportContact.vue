@@ -2,7 +2,7 @@
 import { Phone } from 'lucide-vue-next';
 import { SUPPORT_PHONES } from '../brand.ts';
 
-/** SwiftKOT support numbers as tap-to-call links (the phone dials; on a desktop it opens the default calling app). */
+/** SwiftHisab support numbers as tap-to-call links (the phone dials; on a desktop it opens the default calling app). */
 defineProps<{ small?: boolean }>();
 const show = (n: string) => `${n.slice(0, 5)} ${n.slice(5)}`;
 </script>

@@ -78,7 +78,7 @@ const statusOptions = [{ value: 'trial', label: 'Trial' }, { value: 'active', la
               <Field label="Phone" v-slot="{ id }"><input :id="id" v-model="f.contactPhone" class="field num" inputmode="tel" maxlength="20" /></Field>
               <Field label="City" v-slot="{ id }"><input :id="id" v-model="f.city" class="field" maxlength="60" /></Field>
             </div>
-            <Field label="Internal notes" hint="Only SwiftKOT staff see this." v-slot="{ id }"><textarea :id="id" v-model="f.notes" class="field min-h-24" maxlength="2000" /></Field>
+            <Field label="Internal notes" hint="Only SwiftHisab staff see this." v-slot="{ id }"><textarea :id="id" v-model="f.notes" class="field min-h-24" maxlength="2000" /></Field>
           </FormCard>
 
           <FormCard title="Access" :hint="`Owner: ${c.ownerName ?? '-'} · ${c.ownerEmail ?? '-'}`" no-save>

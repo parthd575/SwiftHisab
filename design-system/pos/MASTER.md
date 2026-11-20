@@ -1,4 +1,4 @@
-# SwiftKOT Design System — MASTER (source of truth)
+# SwiftHisab Design System — MASTER (source of truth)
 
 Generated with ui-ux-pro-max (`--design-system`, density 8 / motion 3 / variance 3), then **adapted** for an
 operational, touch-first POS. Overrides of the generator's defaults are listed at the bottom.

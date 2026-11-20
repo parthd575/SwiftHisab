@@ -95,7 +95,7 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
 
       <p v-if="error" class="flex items-start gap-2 rounded-ctl bg-danger-soft p-3 text-danger" role="alert"><TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ error }}</p>
       <Btn class="w-full" :disabled="busy" @click="toggleMode"><component :is="owner ? Hash : KeyRound" class="size-5" aria-hidden="true" />{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
-      <RouterLink to="/admin/login" class="text-center text-sm text-ink-2 underline">SwiftKOT team</RouterLink>
+      <RouterLink to="/admin/login" class="text-center text-sm text-ink-2 underline">SwiftHisab team</RouterLink>
     </main>
   </div>
 </template>

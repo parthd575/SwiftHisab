@@ -23,11 +23,11 @@ Staff sign in with **Business code + Staff code + PIN**. Owners use **Owner logi
 
 ## Platform admin
 
-Open `/admin` (or "SwiftKOT team" on the login page).
+Open `/admin` (or "SwiftHisab team" on the login page).
 
 | Email | Password |
 |---|---|
-| `admin@swiftkot.local` | `admin-password-1` |
+| `admin@swifthisab.local` | `admin-password-1` |
 
 ## Creating the demo data
 
@@ -35,7 +35,7 @@ Open `/admin` (or "SwiftKOT team" on the login page).
 npm run db:up && npm run db:migrate
 npm run dev                                   # API must be running for the seeds
 npm run seed                                  # restaurant: demo / Demo Cafe
-npm run admin:create -- admin@swiftkot.local "SwiftKOT Admin" admin-password-1
+npm run admin:create -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1
 npm run seed:verticals                        # demo-kirana and demo-garage
 ```
 

@@ -1,5 +1,5 @@
 // Dev seed: one demo kirana store and one demo garage, created through the public + admin APIs (server must be running).
-// Needs a platform admin first:  npm run admin:create -w @pos/backend -- admin@swiftkot.local "SwiftKOT Admin" admin-password-1
+// Needs a platform admin first:  npm run admin:create -w @pos/backend -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1
 // Usage: node scripts/seed-verticals.ts [http://localhost:3000]
 const base = `${process.argv[2] ?? 'http://localhost:3000'}/v1`;
 const call = async (method: string, path: string, token?: string, body?: unknown) => {
@@ -9,7 +9,7 @@ const call = async (method: string, path: string, token?: string, body?: unknown
   return j;
 };
 
-const admin = await call('POST', '/admin/login', undefined, { email: process.env.ADMIN_EMAIL ?? 'admin@swiftkot.local', password: process.env.ADMIN_PASSWORD ?? 'admin-password-1' });
+const admin = await call('POST', '/admin/login', undefined, { email: process.env.ADMIN_EMAIL ?? 'admin@swifthisab.local', password: process.env.ADMIN_PASSWORD ?? 'admin-password-1' });
 
 async function business(slug: string, name: string, type: 'kirana' | 'garage', email: string, outlet: Record<string, unknown>) {
   let reg;

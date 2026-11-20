@@ -44,7 +44,7 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   async function assertNotSuspended(trx: Trx, tenantId: string) {
     const t = await trx.selectFrom('tenants').select('suspendedAt').where('id', '=', tenantId).executeTakeFirst();
-    if (t?.suspendedAt) throw new AppError(403, 'account_suspended', 'This account has been suspended. Contact SwiftKOT support.');
+    if (t?.suspendedAt) throw new AppError(403, 'account_suspended', 'This account has been suspended. Contact SwiftHisab support.');
   }
 
   async function completeLogin(user: LoginRow) {

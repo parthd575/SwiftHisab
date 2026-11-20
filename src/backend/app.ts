@@ -98,7 +98,7 @@ export async function buildApp(): Promise<App> {
   // Public routes.
   await app.register(authRoutes, { prefix: '/v1' });
   await app.register(webhookRoutes, { prefix: '/v1' });
-  // Platform admin (SwiftKOT staff): its own token type, never accepted on business routes and vice versa.
+  // Platform admin (SwiftHisab staff): its own token type, never accepted on business routes and vice versa.
   await app.register(adminRoutes, { prefix: '/v1/admin' });
 
   // Authenticated routes: auth -> idempotency run in registration order for every route below.

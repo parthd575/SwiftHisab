@@ -1,7 +1,7 @@
 import type { en } from './en.ts';
 // First-pass translations; have a native speaker review before launch.
 export const hi: Partial<Record<keyof typeof en, string>> = {
-  'app.name': 'SwiftKOT', 'common.cancel': 'रद्द करें', 'common.save': 'सहेजें', 'common.back': 'वापस', 'common.retry': 'फिर कोशिश करें',
+  'app.name': 'SwiftHisab', 'common.cancel': 'रद्द करें', 'common.save': 'सहेजें', 'common.back': 'वापस', 'common.retry': 'फिर कोशिश करें',
   'common.loading': 'लोड हो रहा है…', 'common.undo': 'वापस करें', 'common.done': 'हो गया', 'common.confirm': 'पुष्टि करें', 'common.search': 'खोजें', 'common.confirmRemove': 'पक्का करने के लिए फिर टैप करें', 'common.add': 'जोड़ें', 'common.edit': 'बदलें', 'common.none': 'कोई नहीं', 'common.name': 'नाम', 'common.saved': 'सहेजा गया', 'common.remove': 'हटाएं', 'common.on': 'चालू', 'common.off': 'बंद',
   'set.title': 'सेटिंग्स', 'set.appearance': 'दिखावट', 'set.business': 'बिज़नेस', 'set.tax': 'टैक्स और GST', 'set.print': 'प्रिंटिंग', 'set.kitchen': 'किचन और टेबल',
   'set.appearanceHint': 'रंग, टेक्स्ट साइज़ और भाषा, सिर्फ़ इस डिवाइस के लिए।', 'set.businessHint': 'बिल और रसीद पर दिखता है।', 'set.taxHint': 'GST, राउंडिंग और सर्विस चार्ज। बदलाव सिर्फ़ नए बिलों पर लागू होंगे।',
@@ -84,13 +84,13 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'sub.daysLeft': '{n} दिन बाकी', 'sub.dayLeft': '1 दिन बाकी', 'sub.endsToday': 'आज समाप्त', 'sub.daysShort': '{n} दिन', 'sub.daysUnit': 'दिन बाकी',
   'sub.chip.trial': '{plan} ट्रायल · {days}', 'sub.chip.active': '{plan} · चालू', 'sub.chip.past_due': 'भुगतान बाकी · {days}', 'sub.chip.cancelled': 'रद्द · {days}', 'sub.chip.expired': 'सिर्फ़ देखने के लिए · सब्सक्रिप्शन समाप्त',
   'sub.ends.trial': 'ट्रायल समाप्त होगा', 'sub.ends.active': 'रिन्यू होगा', 'sub.ends.past_due': 'इस तारीख तक भुगतान करें', 'sub.ends.cancelled': 'एक्सेस समाप्त होगा', 'sub.ends.expired': 'समाप्त हुआ',
-  'sub.contact': 'अपग्रेड, रिन्यू या प्लान बदलने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
-  'sub.expired.owner': 'आपका सब्सक्रिप्शन समाप्त हो गया है और SwiftKOT सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
-  'sub.notice.title': 'सब्सक्रिप्शन रिमाइंडर', 'sub.notice.body': 'SwiftKOT बिना रुकावट चलाते रहने के लिए मालिक SwiftKOT सपोर्ट से संपर्क करके सब्सक्रिप्शन जारी रखें।', 'sub.notice.staff': 'अगर आप मालिक नहीं हैं, तो कृपया मालिक को बताएँ।', 'sub.notice.ok': 'समझ गया',
+  'sub.contact': 'अपग्रेड, रिन्यू या प्लान बदलने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
+  'sub.expired.owner': 'आपका सब्सक्रिप्शन समाप्त हो गया है और SwiftHisab सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
+  'sub.notice.title': 'सब्सक्रिप्शन रिमाइंडर', 'sub.notice.body': 'SwiftHisab बिना रुकावट चलाते रहने के लिए मालिक SwiftHisab सपोर्ट से संपर्क करके सब्सक्रिप्शन जारी रखें।', 'sub.notice.staff': 'अगर आप मालिक नहीं हैं, तो कृपया मालिक को बताएँ।', 'sub.notice.ok': 'समझ गया',
   'sub.chip.grace': 'सब्सक्रिप्शन समाप्त · {days}', 'sub.status.grace': 'अतिरिक्त दिन', 'sub.ends.grace': 'समाप्त हुआ', 'sub.graceUnit': 'दिन पूरा एक्सेस बाकी', 'sub.readOnlyFrom': 'सिर्फ़ देखने के लिए, इस तारीख़ से',
-  'sub.banner.soon': '{text}। बिना रुकावट जारी रखने के लिए SwiftKOT सपोर्ट से संपर्क करें।', 'sub.banner.grace': 'आपका सब्सक्रिप्शन समाप्त हो गया है। पूरा एक्सेस: {days}। उसके बाद SwiftKOT सिर्फ़ देखने के लिए हो जाएगा।',
-  'sub.banner.readOnly': 'सिर्फ़ देखने के लिए: आपका सब्सक्रिप्शन समाप्त हो गया है। आप टेबल, ऑर्डर और रिपोर्ट देख सकते हैं पर कुछ बदल नहीं सकते। फिर शुरू करने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
-  'err.subscription_read_only': 'सब्सक्रिप्शन समाप्त हो गया है, इसलिए SwiftKOT सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
+  'sub.banner.soon': '{text}। बिना रुकावट जारी रखने के लिए SwiftHisab सपोर्ट से संपर्क करें।', 'sub.banner.grace': 'आपका सब्सक्रिप्शन समाप्त हो गया है। पूरा एक्सेस: {days}। उसके बाद SwiftHisab सिर्फ़ देखने के लिए हो जाएगा।',
+  'sub.banner.readOnly': 'सिर्फ़ देखने के लिए: आपका सब्सक्रिप्शन समाप्त हो गया है। आप टेबल, ऑर्डर और रिपोर्ट देख सकते हैं पर कुछ बदल नहीं सकते। फिर शुरू करने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
+  'err.subscription_read_only': 'सब्सक्रिप्शन समाप्त हो गया है, इसलिए SwiftHisab सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
   'login.sub': 'अपने बिज़नेस में साइन इन करें', 'login.ownerSub': 'मालिक के ईमेल और पासवर्ड से साइन इन करें।', 'login.needOutlet': 'बिज़नेस कोड डालें।', 'login.needStaff': 'अपना स्टाफ कोड डालें।',
   'login.signingIn': 'साइन इन हो रहा है…', 'login.sessionExpired': 'आपका सेशन समाप्त हो गया। कृपया फिर से साइन इन करें।', 'pin.entered': '{n} अंक डाले गए', 'pin.backspace': 'आख़िरी अंक हटाएँ',
   'login.headline': 'रेस्टोरेंट, गैरेज और किराना दुकान के लिए बिलिंग।', 'login.f1': 'रेस्टोरेंट: टेबल, किचन टिकट और बिल।', 'login.f2': 'गैरेज: जॉब कार्ड, पार्ट्स और सर्विस इतिहास।', 'login.f3': 'किराना दुकान: तेज़ बिलिंग, स्टॉक और उधार खाता।', 'login.built': 'GST-तैयार बिलिंग, गुजरात के लिए बनाया गया।',

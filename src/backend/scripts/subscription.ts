@@ -1,4 +1,4 @@
-// Set a business's plan, status and remaining days. Used by SwiftKOT staff until billing is automated.
+// Set a business's plan, status and remaining days. Used by SwiftHisab staff until billing is automated.
 //   npm run subscription -w @pos/backend -- <slug> <trial|active|past_due|cancelled> <days> [free|pro]
 import pg from 'pg';
 

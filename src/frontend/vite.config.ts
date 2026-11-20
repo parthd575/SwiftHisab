@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'SwiftKOT', short_name: 'SwiftKOT', description: 'Fast billing, kitchen tickets and reports for cafes and restaurants', display: 'standalone', orientation: 'any',
+        name: 'SwiftHisab', short_name: 'SwiftHisab', description: 'Fast GST billing, stock and reports for restaurants, kirana stores and garages', display: 'standalone', orientation: 'any',
         background_color: '#F7F4EE', theme_color: '#A16207', start_url: '/',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },

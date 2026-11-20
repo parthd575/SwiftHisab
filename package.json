@@ -1,5 +1,5 @@
 {
-  "name": "swiftkot",
+  "name": "swifthisab",
   "private": true,
   "version": "0.1.0",
   "engines": {
@@ -26,5 +26,5 @@
     "test:web": "npm test -w @pos/frontend",
     "test:all": "npm test && npm run test:web"
   },
-  "description": "SwiftKOT: restaurant and cafe point-of-sale for India (GST-ready billing, kitchen tickets, reports)."
+  "description": "SwiftHisab: point-of-sale for restaurants, kirana stores and garages in India (GST-ready billing, stock, credit, reports)."
 }

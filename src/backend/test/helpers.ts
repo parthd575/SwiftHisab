@@ -85,7 +85,7 @@ export async function makeAdmin(): Promise<{ token: string; email: string; passw
   const { default: pg } = await import('pg');
   const { hashSecret } = await import('../lib/password.ts');
   const { uuidv7 } = await import('@pos/shared');
-  const id = randomBytes(4).toString('hex'), email = `admin-${id}@swiftkot.test`, password = 'admin-password-123';
+  const id = randomBytes(4).toString('hex'), email = `admin-${id}@swifthisab.test`, password = 'admin-password-123';
   const c = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await c.connect();
   await c.query('insert into platform_admins (id, name, email, password_hash) values ($1, $2, $3, $4)', [uuidv7(), 'Test Admin', email, await hashSecret(password)]);

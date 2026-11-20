@@ -1,4 +1,4 @@
--- 006: platform admin (SwiftKOT staff who manage client businesses). Admins are not tenant users, so these tables carry no tenant_id / RLS.
+-- 006: platform admin (SwiftHisab staff who manage client businesses). Admins are not tenant users, so these tables carry no tenant_id / RLS.
 -- The app role can only reach them through the narrow SECURITY DEFINER functions below (same pattern as login lookups).
 alter table tenants
   add column suspended_at timestamptz,
