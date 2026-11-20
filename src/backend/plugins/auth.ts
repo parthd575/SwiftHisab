@@ -18,8 +18,8 @@ declare module 'fastify' {
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    payload: { sub: string; tid: string; role: Role };
-    user: { sub: string; tid: string; role: Role };
+    payload: { sub: string; tid: string; role: Role; adm?: boolean };
+    user: { sub: string; tid: string; role: Role; adm?: boolean };
   }
 }
 
@@ -29,6 +29,7 @@ export async function authenticate(req: FastifyRequest): Promise<void> {
   } catch {
     throw unauthorized('Invalid or expired access token');
   }
+  if (req.user.adm || !req.user.tid) throw unauthorized('Invalid or expired access token'); // platform-admin tokens never work on business routes
   req.auth = { userId: req.user.sub, tenantId: req.user.tid, role: req.user.role };
 }
 

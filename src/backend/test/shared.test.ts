@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allocate, computeInvoice, financialYear, formatInvoiceNumber, uuidv7, roundDiv } from '@pos/shared';
+import { allocate, formatQty, isDecimalUnit, validQty, computeInvoice, financialYear, formatInvoiceNumber, uuidv7, roundDiv } from '@pos/shared';
 
 const line = (id: string, unit: number, qty = 1, rate = 500) => ({ id, name: id, qty, unitPricePaise: unit, gstRateBps: rate, hsnSac: '9963' });
 
@@ -81,4 +81,14 @@ test('uuidv7 is valid, version 7 and time-ordered', () => {
   assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.ok(a < b);
   assert.equal(roundDiv(5, 2), 3);
+});
+
+test('quantities: measured units take fractions, counted units do not, and a fractional line prices to a whole paisa', () => {
+  assert.ok(isDecimalUnit('kg') && !isDecimalUnit('pc'));
+  assert.ok(validQty('kg', 0.25) && validQty('pc', 3) && validQty('hr', 1.5));
+  assert.ok(!validQty('pc', 1.5) && !validQty('kg', 0) && !validQty('kg', 0.3333) && !validQty('kg', -1));
+  assert.equal(formatQty(0.25), '0.25'); assert.equal(formatQty(2), '2'); assert.equal(formatQty(1.5), '1.5');
+  const c = computeInvoice({ lines: [{ id: 'r', name: 'Rice', qty: 0.333, unitPricePaise: 9000, gstRateBps: 500, hsnSac: '1006' }], pricesIncludeTax: false, taxMode: 'regular', roundOff: false });
+  assert.equal(c.grossPaise, 2997);
+  assert.ok(Number.isInteger(c.totalPaise));
 });

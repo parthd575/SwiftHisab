@@ -82,7 +82,8 @@ export function computeInvoice(input: ComputeInput): ComputedInvoice {
   const composition = input.taxMode === 'composition';
   const rateOf = (l: TaxLineInput) => (composition ? 0 : l.gstRateBps);
 
-  const grossLines = input.lines.map((l) => l.unitPricePaise * l.qty);
+  // qty can be fractional (0.25 kg): a line is always a whole number of paise.
+  const grossLines = input.lines.map((l) => Math.round(l.unitPricePaise * l.qty));
   // Taxable base per line before discount (strip embedded tax when prices are tax-inclusive).
   const bases = input.lines.map((l, i) => {
     const gross = grossLines[i]!;

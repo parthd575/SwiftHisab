@@ -12,6 +12,8 @@
     "migrate:test": "node --env-file=.env.test scripts/migrate.ts",
     "seed": "node --env-file=.env scripts/seed.ts",
     "subscription": "node --env-file=.env scripts/subscription.ts",
+    "admin:create": "node --env-file=.env scripts/admin-create.ts",
+    "seed:verticals": "node scripts/seed-verticals.ts",
     "seed:history": "node --env-file=.env scripts/seed-history.ts"
   },
   "dependencies": {

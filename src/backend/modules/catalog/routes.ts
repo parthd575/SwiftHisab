@@ -179,6 +179,14 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
     vegType: Type.Optional(VegType),
     sort: Type.Optional(Type.Integer()),
     isFavourite: Type.Optional(Type.Boolean()),
+    // Retail / service catalogue
+    kind: Type.Optional(Type.Union(['dish', 'product', 'service', 'part'].map((k) => Type.Literal(k)))),
+    unit: Type.Optional(Type.Union(['pc', 'kg', 'g', 'l', 'ml', 'm', 'dozen', 'pack', 'box', 'hr'].map((u) => Type.Literal(u)))),
+    barcode: Type.Optional(Type.Union([Type.String({ minLength: 4, maxLength: 40 }), Type.Null()])),
+    mrpPaise: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+    purchasePricePaise: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+    trackStock: Type.Optional(Type.Boolean()),
+    reorderLevel: Type.Optional(Type.Union([Type.Number({ minimum: 0 }), Type.Null()])),
     modifierGroupIds: Type.Optional(Type.Array(Uuid)),
   };
 
@@ -207,6 +215,8 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
         id, tenantId: req.auth.tenantId, outletId: req.outlet.id, categoryId: b.categoryId ?? null, stationId: b.stationId ?? null,
         name: b.name, names: j(b.names), description: b.description ?? null, basePricePaise: b.basePricePaise,
         gstRateBps: b.gstRateBps ?? 500, hsnSac: b.hsnSac ?? '9963', vegType: b.vegType ?? 'veg', sort: b.sort ?? 0, isFavourite: b.isFavourite ?? false, archivedAt: null,
+        kind: b.kind ?? 'dish', unit: b.unit ?? 'pc', barcode: b.barcode ?? null, mrpPaise: b.mrpPaise ?? null, purchasePricePaise: b.purchasePricePaise ?? null,
+        trackStock: b.trackStock ?? false, reorderLevel: b.reorderLevel ?? null,
       }).returningAll().executeTakeFirstOrThrow();
       await setItemGroups(trx, req.auth.tenantId, req.outlet.id, id, b.modifierGroupIds ?? []);
       return { ...row, modifierGroupIds: b.modifierGroupIds ?? [] };

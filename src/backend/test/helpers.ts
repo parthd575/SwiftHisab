@@ -79,3 +79,18 @@ export async function seedOutlet(overrides: Record<string, unknown> = {}): Promi
     sizeGroupId: dietary.id, toppingGroupId: toppings.id,
   };
 }
+
+/** Platform admins are created out-of-band (the runtime role cannot insert them), exactly like the real bootstrap script. */
+export async function makeAdmin(): Promise<{ token: string; email: string; password: string }> {
+  const { default: pg } = await import('pg');
+  const { hashSecret } = await import('../lib/password.ts');
+  const { uuidv7 } = await import('@pos/shared');
+  const id = randomBytes(4).toString('hex'), email = `admin-${id}@swiftkot.test`, password = 'admin-password-123';
+  const c = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await c.connect();
+  await c.query('insert into platform_admins (id, name, email, password_hash) values ($1, $2, $3, $4)', [uuidv7(), 'Test Admin', email, await hashSecret(password)]);
+  await c.end();
+  const r = await api('POST', '/admin/login', { body: { email, password } });
+  if (r.status !== 200) throw new Error(`admin login failed: ${JSON.stringify(r.json)}`);
+  return { token: r.json.accessToken, email, password };
+}

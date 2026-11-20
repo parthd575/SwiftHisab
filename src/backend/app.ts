@@ -11,10 +11,14 @@ import { AppError } from './lib/errors.ts';
 import { authenticate } from './plugins/auth.ts';
 import { assertWritable } from './lib/subscription.ts';
 import { idempotencyFinish, idempotencyStart } from './plugins/idempotency.ts';
+import { adminRoutes } from './modules/admin/routes.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { userRoutes } from './modules/auth/users.ts';
 import { outletRoutes } from './modules/outlets/routes.ts';
 import { setupRoutes } from './modules/outlets/setup.ts';
+import { stockRoutes } from './modules/stock/routes.ts';
+import { garageRoutes } from './modules/garage/routes.ts';
+import { customerRoutes } from './modules/customers/routes.ts';
 import { catalogRoutes } from './modules/catalog/routes.ts';
 import { orderRoutes } from './modules/orders/routes.ts';
 import { kotRoutes } from './modules/orders/kots.ts';
@@ -93,6 +97,8 @@ export async function buildApp(): Promise<App> {
   // Public routes.
   await app.register(authRoutes, { prefix: '/v1' });
   await app.register(webhookRoutes, { prefix: '/v1' });
+  // Platform admin (SwiftKOT staff): its own token type, never accepted on business routes and vice versa.
+  await app.register(adminRoutes, { prefix: '/v1/admin' });
 
   // Authenticated routes: auth -> idempotency run in registration order for every route below.
   await app.register(async (scope) => {
@@ -104,6 +110,9 @@ export async function buildApp(): Promise<App> {
     await scope.register(outletRoutes);
     await scope.register(setupRoutes);
     await scope.register(catalogRoutes);
+    await scope.register(stockRoutes);
+    await scope.register(customerRoutes);
+    await scope.register(garageRoutes);
     await scope.register(orderRoutes);
     await scope.register(kotRoutes);
     await scope.register(billingRoutes);

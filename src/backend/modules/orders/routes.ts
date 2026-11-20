@@ -8,11 +8,12 @@ import { localDate, nextCounter } from '../../lib/counters.ts';
 import { withTenant } from '../../lib/db.ts';
 import { conflict, notFound, unprocessable } from '../../lib/errors.ts';
 import { assertInOutlet } from '../../lib/guards.ts';
-import { Approval, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
+import { Approval, clean, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess } from '../../plugins/auth.ts';
+import { assertQty } from '../stock/service.ts';
 import { assertOpen, lockOrder, orderDetail, recordEvent, setTableStatus } from './service.ts';
 
-const Channel = Type.Union(['dine_in', 'takeaway', 'zomato', 'swiggy'].map((c) => Type.Literal(c)));
+const Channel = Type.Union(['dine_in', 'takeaway', 'zomato', 'swiggy', 'counter', 'job'].map((c) => Type.Literal(c)));
 const Reason = Type.String({ minLength: 3, maxLength: 200 });
 
 export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
@@ -25,7 +26,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { tags: tag, params: OutletParams, body: Type.Object({
       id: Type.Optional(Uuid), channel: Type.Optional(Channel), tableId: Type.Optional(Uuid),
       pax: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })), note: Type.Optional(Type.String({ maxLength: 300 })),
-      externalRef: Type.Optional(Type.String({ maxLength: 100 })),
+      externalRef: Type.Optional(Type.String({ maxLength: 100 })), customerId: Type.Optional(Uuid),
     }) },
   }, async (req, reply) => {
     const b = req.body;
@@ -42,7 +43,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }
       const o = await trx.insertInto('orders').values({
         id, tenantId: req.auth.tenantId, outletId: req.outlet.id, tableId: b.tableId ?? null, channel, captainId: req.auth.userId,
-        pax: b.pax ?? null, note: b.note ?? null, externalRef: b.externalRef ?? null, closedAt: null,
+        pax: b.pax ?? null, note: b.note ?? null, externalRef: b.externalRef ?? null, customerId: b.customerId ?? null, closedAt: null,
       }).returningAll().executeTakeFirstOrThrow();
       await setTableStatus(trx, o.tableId, 'occupied');
       await recordEvent(trx, o, 'order_opened', req.auth.userId, { channel, tableId: o.tableId, pax: o.pax });
@@ -76,7 +77,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: guard,
     schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({
       items: Type.Array(Type.Object({
-        id: Type.Optional(Uuid), menuItemId: Uuid, qty: Type.Integer({ minimum: 1, maximum: 99 }),
+        id: Type.Optional(Uuid), menuItemId: Uuid, qty: Type.Number({ minimum: 0.001, maximum: 99999 }),
         modifierIds: Type.Optional(Type.Array(Uuid, { maxItems: 20 })),
         course: Type.Optional(Type.Integer({ minimum: 1, maximum: 9 })), note: Type.Optional(Type.String({ maxLength: 200 })),
       }), { minItems: 1, maxItems: 50 }),
@@ -109,11 +110,12 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
             throw unprocessable('modifier_selection_invalid', `${item.name}: "${g.name}" needs ${g.minSelect}-${g.maxSelect} selection(s), got ${n}`);
           }
         }
+        assertQty(item.unit, line.qty, item.name);
         const id = line.id ?? uuidv7();
         ids.push(id);
         await trx.insertInto('orderItems').values({
           id, tenantId: req.auth.tenantId, outletId: req.outlet.id, orderId: order.id, menuItemId: item.id, name: item.name,
-          qty: line.qty, unitPricePaise: item.basePricePaise,
+          qty: line.qty, unit: item.unit, kind: item.kind, unitPricePaise: item.basePricePaise,
           modifiers: JSON.stringify(picked.map((m) => ({ id: m.id, groupId: m.groupId, group: allowed.find((g) => g.id === m.groupId)!.name, kind: allowed.find((g) => g.id === m.groupId)!.kind, name: m.name, priceDeltaPaise: m.priceDeltaPaise }))),
           modifierTotalPaise: picked.reduce((a, m) => a + m.priceDeltaPaise, 0), gstRateBps: item.gstRateBps, hsnSac: item.hsnSac,
           stationId: item.stationId, vegType: item.vegType, course: line.course ?? 1, kotId: null, note: line.note ?? null,
@@ -129,13 +131,14 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.patch(`${base}/:orderId/items/:itemId`, {
     preHandler: guard,
     schema: { tags: tag, params: Type.Object({ outletId: Uuid, orderId: Uuid, itemId: Uuid }),
-      body: Type.Object({ qty: Type.Optional(Type.Integer({ minimum: 1, maximum: 99 })), note: Type.Optional(Type.String({ maxLength: 200 })), course: Type.Optional(Type.Integer({ minimum: 1, maximum: 9 })) }) },
+      body: Type.Object({ qty: Type.Optional(Type.Number({ minimum: 0.001, maximum: 99999 })), note: Type.Optional(Type.String({ maxLength: 200 })), course: Type.Optional(Type.Integer({ minimum: 1, maximum: 9 })) }) },
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     const order = await lockOrder(trx, req.outlet.id, req.params.orderId);
     assertOpen(order);
     const item = await trx.selectFrom('orderItems').selectAll().where('id', '=', req.params.itemId).where('orderId', '=', order.id).executeTakeFirst();
     if (!item) throw notFound('Order item');
     if (item.status !== 'pending') throw conflict('item_already_fired', 'Fired items cannot be edited; void and re-add instead');
+    if (req.body.qty !== undefined) assertQty(item.unit, req.body.qty, item.name);
     const row = await trx.updateTable('orderItems').set({ qty: req.body.qty ?? item.qty, note: req.body.note ?? item.note, course: req.body.course ?? item.course })
       .where('id', '=', item.id).returningAll().executeTakeFirstOrThrow();
     await recordEvent(trx, order, 'item_edited', req.auth.userId, { itemId: item.id, ...req.body });
@@ -202,15 +205,15 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return reply.code(201).send({ kots: result });
   });
 
-  // Correct the guest count after the table is open.
+  // Correct the guest count after the table is open, or attach a customer (kirana credit, garage owner).
   app.patch(`${base}/:orderId`, {
     preHandler: guard,
-    schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ pax: Type.Integer({ minimum: 1, maximum: 200 }) }) },
+    schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ pax: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })), customerId: Type.Optional(Type.Union([Uuid, Type.Null()])) }) },
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     const order = await lockOrder(trx, req.outlet.id, req.params.orderId);
     assertOpen(order);
-    await trx.updateTable('orders').set({ pax: req.body.pax }).where('id', '=', order.id).execute();
-    await recordEvent(trx, order, 'pax_changed', req.auth.userId, { from: order.pax, to: req.body.pax });
+    await trx.updateTable('orders').set(clean({ pax: req.body.pax, customerId: req.body.customerId })).where('id', '=', order.id).execute();
+    await recordEvent(trx, order, req.body.customerId !== undefined ? 'customer_set' : 'pax_changed', req.auth.userId, { ...(req.body.pax !== undefined ? { from: order.pax, to: req.body.pax } : {}), ...(req.body.customerId !== undefined ? { customerId: req.body.customerId } : {}) });
     return orderDetail(trx, req.outlet, order.id);
   }));
 
@@ -298,6 +301,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const fired = await trx.selectFrom('orderItems').select('id').where('orderId', '=', order.id).where('status', '=', 'fired').executeTakeFirst();
     const approverId = fired ? await resolveApprover(trx, req.auth, req.body.approval) : null;
     await trx.updateTable('orders').set({ status: 'cancelled', closedAt: new Date(), note: req.body.reason }).where('id', '=', order.id).execute();
+    await trx.updateTable('jobCards').set({ status: 'cancelled', updatedAt: new Date() }).where('orderId', '=', order.id).execute();
     await trx.updateTable('kots').set({ status: 'cancelled', updatedAt: new Date() }).where('orderId', '=', order.id).where('status', 'in', ['pending', 'preparing', 'ready']).execute();
     await setTableStatus(trx, order.tableId, 'vacant');
     await recordEvent(trx, order, 'order_cancelled', req.auth.userId, { reason: req.body.reason });

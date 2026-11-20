@@ -17,6 +17,7 @@ test('register -> /me returns owner and outlets', async () => {
   assert.equal(me.json.role, 'owner');
   assert.equal(me.json.outlets.length, 1);
   assert.equal(me.json.passwordHash, undefined);
+  assert.equal(me.json.businessType, 'restaurant'); // the platform admin sets this; self-registered businesses start as restaurants
   assert.equal(me.json.tenantSlug, t.slug); // lets a device remember the outlet code after an email login
 });
 

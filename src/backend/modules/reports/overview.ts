@@ -37,7 +37,7 @@ export const overviewRoutes: FastifyPluginAsyncTypebox = async (app) => {
           (count(*) filter (where document_type <> 'credit_note') - count(*) filter (where document_type = 'credit_note'))::int as bills
         from invoices where outlet_id = ${id} and ${day} between ${from}::date and ${to}::date group by 1`.execute(trx);
       const top = await sql<{ name: string; qty: number; revenue: number }>`
-        select l->>'name' as name, sum((l->>'qty')::int)::int as qty, sum((l->>'taxablePaise')::int)::int as revenue
+        select l->>'name' as name, round(sum((l->>'qty')::numeric), 3)::float8 as qty, sum((l->>'taxablePaise')::int)::int as revenue
         from invoices i cross join lateral jsonb_array_elements(i.lines) l
         where i.outlet_id = ${id} and i.document_type <> 'credit_note' and (i.issued_at at time zone ${tz})::date between ${from}::date and ${to}::date
           and not exists (select 1 from invoices c where c.original_invoice_id = i.id)

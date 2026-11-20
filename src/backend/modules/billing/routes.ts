@@ -10,6 +10,7 @@ import { conflict, unprocessable } from '../../lib/errors.ts';
 import { Approval, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess, requireRole, type OutletRow } from '../../plugins/auth.ts';
 import { lockOrder, orderDetail, recordEvent, setTableStatus, toTaxLines } from '../orders/service.ts';
+import { moveStock, trackedLines } from '../stock/service.ts';
 import { assertBilled, invoiceForOrder, mustGetInvoice, paidPaise, settleOrder } from './service.ts';
 
 const Gstin = Type.String({ pattern: '^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$' });
@@ -67,12 +68,14 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
         serviceChargePaise: calc.serviceChargePaise, taxablePaise: calc.taxablePaise, cgstPaise: calc.cgstPaise, sgstPaise: calc.sgstPaise,
         roundOffPaise: calc.roundOffPaise, totalPaise: calc.totalPaise, customer: JSON.stringify(req.body.customer ?? {}),
         seller: JSON.stringify({ name: outlet.name, address: outlet.address, phone: outlet.phone, gstin: outlet.gstin, fssaiNumber: outlet.fssaiNumber, stateCode: outlet.stateCode }),
-        lines: JSON.stringify(calc.lines.map((l) => ({ ...l, modifiers: mods.get(l.id)?.modifiers ?? [], vegType: mods.get(l.id)?.vegType }))),
+        lines: JSON.stringify(calc.lines.map((l) => ({ ...l, unit: mods.get(l.id)?.unit ?? 'pc', modifiers: mods.get(l.id)?.modifiers ?? [], vegType: mods.get(l.id)?.vegType }))),
         taxBreakup: JSON.stringify({ slabs: calc.slabs, serviceChargeBps: scBps }), reason: null, issuedBy: req.auth.userId, issuedAt,
       }).returningAll().executeTakeFirstOrThrow();
 
       await trx.updateTable('orders').set({ status: 'billed' }).where('id', '=', order.id).execute();
       await setTableStatus(trx, order.tableId, 'bill_printed');
+      // Selling takes tracked products out of stock (negative is allowed: shops rarely keep counts perfect).
+      for (const l of await trackedLines(trx, order.id)) await moveStock(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, itemId: l.itemId, kind: 'sale', qtyDelta: -l.qty, orderId: order.id, note: number, userId: req.auth.userId });
       await recordEvent(trx, order, 'invoice_issued', req.auth.userId, { invoiceId: inv.id, number });
       await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId, action: 'invoice.issued', entityType: 'invoice', entityId: inv.id,
         data: { number, totalPaise: calc.totalPaise, discountPaise: calc.discountPaise } });
@@ -86,7 +89,7 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(`${orders}/payments`, {
     preHandler: cashier,
     schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({
-      id: Type.Optional(Uuid), method: Type.Union(['cash', 'upi', 'card', 'other'].map((m) => Type.Literal(m))),
+      id: Type.Optional(Uuid), method: Type.Union(['cash', 'upi', 'card', 'other', 'credit'].map((m) => Type.Literal(m))),
       amountPaise: Type.Integer({ minimum: 1 }), tenderedPaise: Type.Optional(Type.Integer({ minimum: 1 })),
       reference: Type.Optional(Type.String({ maxLength: 100 })),
     }) },
@@ -101,6 +104,14 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       if (b.amountPaise > remaining) throw unprocessable('overpayment', `Amount exceeds the balance of ${remaining} paise`);
       if (b.tenderedPaise !== undefined && (b.method !== 'cash' || b.tenderedPaise < b.amountPaise)) {
         throw unprocessable('invalid_tender', 'tenderedPaise applies to cash and must cover the amount');
+      }
+      // Credit sale (khata): the amount goes onto the customer's account instead of the till.
+      if (b.method === 'credit') {
+        if (!order.customerId) throw unprocessable('customer_required', 'Choose a customer to put this sale on credit');
+        await trx.insertInto('ledgerEntries').values({
+          id: uuidv7(), tenantId: req.auth.tenantId, outletId: req.outlet.id, customerId: order.customerId, kind: 'sale_credit', amountPaise: b.amountPaise,
+          orderId: order.id, method: 'credit', note: invoice.number, createdBy: req.auth.userId,
+        }).execute();
       }
       const payment = await trx.insertInto('payments').values({
         id: b.id ?? uuidv7(), tenantId: req.auth.tenantId, outletId: req.outlet.id, orderId: order.id, invoiceId: invoice.id, kind: 'payment',
@@ -215,6 +226,12 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       // Refund every captured payment so cash/UPI reconciliation stays truthful.
       const captured = await trx.selectFrom('payments').selectAll().where('orderId', '=', order.id).where('kind', '=', 'payment').where('status', '=', 'captured').execute();
       for (const p of captured) {
+        if (p.method === 'credit' && order.customerId) {
+          await trx.insertInto('ledgerEntries').values({
+            id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, customerId: order.customerId, kind: 'credit_reversal', amountPaise: -p.amountPaise,
+            orderId: order.id, method: 'credit', note: number, createdBy: req.auth.userId,
+          }).execute();
+        }
         await trx.insertInto('payments').values({
           id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, orderId: order.id, invoiceId: cn.id, kind: 'refund', method: p.method,
           amountPaise: p.amountPaise, tenderedPaise: null, status: 'captured', provider: null, providerRef: null,
@@ -222,6 +239,7 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
         }).execute();
       }
       await trx.updateTable('orders').set({ status: 'cancelled', closedAt: order.closedAt ?? issuedAt }).where('id', '=', order.id).execute();
+      for (const l of await trackedLines(trx, order.id)) await moveStock(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, itemId: l.itemId, kind: 'return', qtyDelta: l.qty, orderId: order.id, note: number, userId: req.auth.userId });
       if (order.status === 'billed') await setTableStatus(trx, order.tableId, 'vacant');
       await recordEvent(trx, order, 'credit_note_issued', req.auth.userId, { creditNoteId: cn.id, original: original.number });
       await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId, action: 'invoice.credit_note_issued', entityType: 'invoice', entityId: cn.id,

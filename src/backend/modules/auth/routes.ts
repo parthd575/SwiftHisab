@@ -1,15 +1,16 @@
 import { Type } from '@sinclair/typebox';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { sql } from 'kysely';
-import { uuidv7, type Role } from '@pos/shared';
+import type { Role } from '@pos/shared';
 import { config } from '../../lib/config.ts';
 import { audit } from '../../lib/audit.ts';
-import { db, withTenant } from '../../lib/db.ts';
+import { db, withTenant, type Trx } from '../../lib/db.ts';
 import { subscriptionOf } from '../../lib/subscription.ts';
 import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
 import { hashSecret, sha256, verifySecret } from '../../lib/password.ts';
 import { authenticate } from '../../plugins/auth.ts';
 import { issueTokens } from './tokens.ts';
+import { createBusiness } from './provision.ts';
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -41,8 +42,14 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return user;
   }
 
+  async function assertNotSuspended(trx: Trx, tenantId: string) {
+    const t = await trx.selectFrom('tenants').select('suspendedAt').where('id', '=', tenantId).executeTakeFirst();
+    if (t?.suspendedAt) throw new AppError(403, 'account_suspended', 'This account has been suspended. Contact SwiftKOT support.');
+  }
+
   async function completeLogin(user: LoginRow) {
     return withTenant(user.tenantId, async (trx) => {
+      await assertNotSuspended(trx, user.tenantId);
       if (user.failedAttempts > 0) {
         await trx.updateTable('users').set({ failedAttempts: 0, lockedUntil: null }).where('id', '=', user.id).execute();
       }
@@ -75,24 +82,11 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     },
   }, async (req, reply) => {
     const b = req.body;
-    const tenantId = uuidv7();
-    const outletId = uuidv7();
-    const ownerId = uuidv7();
     const passwordHash = await hashSecret(b.owner.password);
-    const tokens = await withTenant(tenantId, async (trx) => {
-      await trx.insertInto('tenants').values({ id: tenantId, slug: b.slug, name: b.tenantName }).execute();
-      await trx.insertInto('outlets').values({
-        id: outletId, tenantId, name: b.outlet.name, address: b.outlet.address ?? null,
-        stateCode: b.outlet.stateCode ?? '24', gstin: b.outlet.gstin ?? null,
-        fssaiNumber: b.outlet.fssaiNumber ?? null, invoicePrefix: b.outlet.invoicePrefix ?? 'A', upiVpa: null,
-      }).execute();
-      await trx.insertInto('users').values({
-        id: ownerId, tenantId, name: b.owner.name, email: b.owner.email.toLowerCase(), passwordHash,
-        staffCode: null, pinHash: null, role: 'owner', lockedUntil: null,
-      }).execute();
-      await audit(trx, { tenantId, outletId, actorId: ownerId, action: 'tenant.registered', entityType: 'tenant', entityId: tenantId });
-      return issueTokens(app, trx, { id: ownerId, tenantId, role: 'owner' });
-    });
+    const { tenantId, outletId, ownerId, out: tokens } = await createBusiness(
+      { tenantName: b.tenantName, slug: b.slug, outlet: b.outlet, owner: { name: b.owner.name, email: b.owner.email, passwordHash } }, null,
+      (trx, ids) => issueTokens(app, trx, { id: ids.ownerId, tenantId: ids.tenantId, role: 'owner' }),
+    );
     return reply.code(201).send({ tenantId, outletId, userId: ownerId, ...tokens });
   });
 
@@ -134,6 +128,7 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }
       const user = await trx.selectFrom('users').select(['id', 'tenantId', 'role', 'active']).where('id', '=', row.userId).executeTakeFirst();
       if (!user?.active) return 'invalid' as const;
+      await assertNotSuspended(trx, user.tenantId);
       await trx.updateTable('refreshTokens').set({ revokedAt: new Date() }).where('id', '=', row.id).execute();
       return issueTokens(app, trx, user);
     });
@@ -168,8 +163,8 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
         ? await trx.selectFrom('outlets').select(['id', 'name']).execute()
         : await trx.selectFrom('outlets').innerJoin('userOutlets', 'userOutlets.outletId', 'outlets.id')
             .select(['outlets.id', 'outlets.name']).where('userOutlets.userId', '=', user.id).execute();
-      const tenant = await trx.selectFrom('tenants').select('slug').where('id', '=', req.auth.tenantId).executeTakeFirst();
-      return { ...user, tenantId: req.auth.tenantId, tenantSlug: tenant?.slug ?? null, outlets };
+      const tenant = await trx.selectFrom('tenants').select(['slug', 'businessType']).where('id', '=', req.auth.tenantId).executeTakeFirst();
+      return { ...user, tenantId: req.auth.tenantId, tenantSlug: tenant?.slug ?? null, businessType: tenant?.businessType ?? 'restaurant', outlets };
     });
   });
 };

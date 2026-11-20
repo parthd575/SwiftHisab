@@ -15,6 +15,7 @@ export async function paidPaise(trx: Trx, orderId: string): Promise<number> {
 export async function settleOrder(trx: Trx, order: OrderRow, actorId: string): Promise<void> {
   await trx.updateTable('orders').set({ status: 'settled', closedAt: new Date() }).where('id', '=', order.id).execute();
   await setTableStatus(trx, order.tableId, 'cleaning');
+  await trx.updateTable('jobCards').set({ status: 'delivered', updatedAt: new Date() }).where('orderId', '=', order.id).execute(); // a paid job is a delivered job
   await recordEvent(trx, order, 'order_settled', actorId);
 }
 

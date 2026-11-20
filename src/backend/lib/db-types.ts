@@ -10,8 +10,12 @@ type G<T> = Generated<T>;
 
 export interface TenantsTable {
   id: string; slug: string; name: string; createdAt: G<Date>;
+  businessType: G<'restaurant' | 'garage' | 'kirana'>;
+  suspendedAt: G<Date | null>; contactPhone: G<string | null>; city: G<string | null>; notes: G<string | null>;
   plan: G<'free' | 'pro'>; subscriptionStatus: G<'trial' | 'active' | 'past_due' | 'cancelled'>; subscriptionEndsAt: G<Date>;
 }
+
+export interface PlatformAuditTable { id: string; adminId: string; clientId: string | null; action: string; detail: Json; at: G<Date> }
 
 export interface OutletsTable {
   id: string; tenantId: string; name: string; address: string | null; stateCode: G<string>;
@@ -62,13 +66,27 @@ export interface MenuItemsTable {
   name: string; names: JsonOpt; description: string | null; basePricePaise: number; gstRateBps: G<number>;
   hsnSac: G<string>; vegType: G<'veg' | 'non_veg' | 'egg' | 'jain'>; isAvailable: G<boolean>; isFavourite: G<boolean>;
   sort: G<number>; archivedAt: Date | null; createdAt: G<Date>;
+  kind: G<'dish' | 'product' | 'service' | 'part'>; unit: G<Unit>; barcode: G<string | null>; mrpPaise: G<number | null>; purchasePricePaise: G<number | null>;
+  trackStock: G<boolean>; stockQty: G<number>; reorderLevel: G<number | null>;
+}
+
+type Unit = import('@pos/shared').Unit;
+
+export interface CustomersTable { id: string; tenantId: string; name: string; phone: string | null; gstin: string | null; address: string | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
+export interface LedgerEntriesTable {
+  id: string; tenantId: string; outletId: string; customerId: string; kind: 'sale_credit' | 'payment' | 'credit_reversal'; amountPaise: number;
+  orderId: string | null; method: string | null; note: string | null; createdBy: string | null; createdAt: G<Date>;
+}
+export interface StockMovementsTable {
+  id: string; tenantId: string; outletId: string; itemId: string; kind: 'opening' | 'purchase' | 'sale' | 'return' | 'adjust'; qtyDelta: number;
+  unitCostPaise: number | null; orderId: string | null; note: string | null; createdBy: string | null; createdAt: G<Date>;
 }
 
 export interface ItemModifierGroupsTable { tenantId: string; itemId: string; groupId: string }
 
 export interface OrdersTable {
   id: string; tenantId: string; outletId: string; tableId: string | null;
-  channel: G<'dine_in' | 'takeaway' | 'zomato' | 'swiggy'>;
+  channel: G<'dine_in' | 'takeaway' | 'zomato' | 'swiggy' | 'counter' | 'job'>; customerId: G<string | null>;
   status: G<'open' | 'billed' | 'settled' | 'cancelled'>; captainId: string | null; pax: number | null;
   note: string | null; externalRef: string | null; openedAt: G<Date>; closedAt: Date | null;
 }
@@ -84,7 +102,14 @@ export interface OrderItemsTable {
   qty: number; unitPricePaise: number; modifiers: JsonOpt; modifierTotalPaise: G<number>;
   gstRateBps: number; hsnSac: string; stationId: string | null; vegType: string; course: G<number>;
   status: G<'pending' | 'fired' | 'voided'>; kotId: string | null; note: string | null;
-  voidReason: string | null; voidedBy: string | null; createdBy: string | null; createdAt: G<Date>;
+  voidReason: string | null; voidedBy: string | null; createdBy: string | null; createdAt: G<Date>; unit: G<Unit>; kind: G<string>;
+}
+
+export interface VehiclesTable { id: string; tenantId: string; customerId: string | null; regNo: string; make: string | null; model: string | null; year: number | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
+export type JobStatus = 'received' | 'inspecting' | 'estimate' | 'approved' | 'in_progress' | 'ready' | 'delivered' | 'cancelled';
+export interface JobCardsTable {
+  id: string; tenantId: string; outletId: string; orderId: string; vehicleId: string; jobNo: number; status: G<JobStatus>; odometerKm: number | null; complaint: string | null;
+  promisedAt: Date | null; mechanicId: string | null; approvedAt: G<Date | null>; createdBy: string | null; createdAt: G<Date>; updatedAt: G<Date>;
 }
 
 export interface CountersTable { tenantId: string; outletId: string; key: string; n: G<number> }
@@ -100,7 +125,7 @@ export interface InvoicesTable {
 
 export interface PaymentsTable {
   id: string; tenantId: string; outletId: string; orderId: string; invoiceId: string | null;
-  kind: G<'payment' | 'refund'>; method: 'cash' | 'upi' | 'card' | 'other'; amountPaise: number;
+  kind: G<'payment' | 'refund'>; method: 'cash' | 'upi' | 'card' | 'other' | 'credit'; amountPaise: number;
   tenderedPaise: number | null; status: G<'pending' | 'captured' | 'failed'>; provider: string | null;
   providerRef: string | null; payload: JsonNull; createdBy: string | null; createdAt: G<Date>;
   capturedAt: Date | null;
@@ -131,5 +156,5 @@ export interface DB {
   modifiers: ModifiersTable; menuItems: MenuItemsTable; itemModifierGroups: ItemModifierGroupsTable;
   orders: OrdersTable; kots: KotsTable; orderItems: OrderItemsTable; counters: CountersTable;
   invoices: InvoicesTable; payments: PaymentsTable; orderEvents: OrderEventsTable;
-  auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
+  vehicles: VehiclesTable; jobCards: JobCardsTable; customers: CustomersTable; ledgerEntries: LedgerEntriesTable; stockMovements: StockMovementsTable; platformAudit: PlatformAuditTable; auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
 }

@@ -20,6 +20,8 @@
     "build:web": "npm run build -w @pos/frontend",
     "db:migrate:test": "npm run migrate:test -w @pos/backend",
     "seed": "npm run seed -w @pos/backend",
+    "seed:verticals": "npm run seed:verticals -w @pos/backend",
+    "admin:create": "npm run admin:create -w @pos/backend --",
     "seed:history": "npm run seed:history -w @pos/backend",
     "test:web": "npm test -w @pos/frontend",
     "test:all": "npm test && npm run test:web"

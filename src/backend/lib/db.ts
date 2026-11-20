@@ -5,6 +5,8 @@ import type { DB } from './db-types.ts';
 
 // bigint (counters, seq) fits comfortably in a JS number for our ranges.
 pg.types.setTypeParser(20, (v) => Number(v));
+// numeric holds quantities and stock (kg, litre), never money (money is integer paise), so a JS number is exact enough.
+pg.types.setTypeParser(1700, (v) => Number(v));
 
 export type Trx = Transaction<DB>;
 
