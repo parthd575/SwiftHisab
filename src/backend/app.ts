@@ -25,6 +25,7 @@ import { orderRoutes } from './modules/orders/routes.ts';
 import { kotRoutes } from './modules/orders/kots.ts';
 import { billingRoutes } from './modules/billing/routes.ts';
 import { webhookRoutes } from './modules/billing/webhooks.ts';
+import { reportEngine } from './modules/reports/engine.ts';
 import { reportRoutes } from './modules/reports/routes.ts';
 import { overviewRoutes } from './modules/reports/overview.ts';
 
@@ -119,6 +120,7 @@ export async function buildApp(): Promise<App> {
     await scope.register(kotRoutes);
     await scope.register(billingRoutes);
     await scope.register(reportRoutes);
+    await scope.register(reportEngine);
     await scope.register(overviewRoutes);
   }, { prefix: '/v1' });
 
