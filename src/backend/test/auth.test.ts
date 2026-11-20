@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, closeApp, createStaff, registerTenant } from './helpers.ts';
+import { api, closeApp, createStaff, registerTenant, seedOutlet } from './helpers.ts';
 
 after(closeApp);
 
@@ -108,4 +108,58 @@ test('service charge is off by default and GST/FSSAI formats are validated', asy
   assert.equal(o.json.serviceChargeEnabled, false);
   assert.equal(o.json.fssaiNumber, '12345678901234');
   assert.equal((await api('PATCH', `/outlets/${t.outletId}`, { token: t.token, body: { gstin: 'BAD' } })).status, 400);
+});
+
+async function backdate(tenantId: string, interval: string, status = 'trial') {
+  // The runtime role cannot edit tenants (by design); move the period with the migration/admin connection.
+  const { default: pg } = await import('pg');
+  const admin = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await admin.connect();
+  await admin.query(`update tenants set subscription_ends_at = now() + interval '${interval}', subscription_status = $2 where id = $1`, [tenantId, status]);
+  await admin.end();
+}
+
+test('subscription: starts as a 14-day trial, then 7 days of full-access grace, then view-only', async () => {
+  const s = await seedOutlet();
+  const get = async () => (await api('GET', '/subscription', { token: s.token })).json;
+  const fresh = await get();
+  assert.equal(fresh.plan, 'pro');
+  assert.equal(fresh.status, 'trial');
+  assert.ok(fresh.daysLeft >= 13 && fresh.daysLeft <= 14, `daysLeft ${fresh.daysLeft}`);
+  assert.match(fresh.today, /^\d{4}-\d{2}-\d{2}$/); // dates come from the server
+
+  await backdate(s.tenantId, '-1 day');
+  const grace = await get();
+  assert.equal(grace.status, 'grace');
+  assert.equal(grace.readOnly, false);
+  assert.ok(grace.graceDaysLeft >= 5 && grace.graceDaysLeft <= 6, `graceDaysLeft ${grace.graceDaysLeft}`);
+
+  await backdate(s.tenantId, '-8 days');
+  const over = await get();
+  assert.equal(over.status, 'expired');
+  assert.equal(over.readOnly, true);
+  assert.equal(over.graceDaysLeft, 0);
+});
+
+test('grace keeps everything working; after it the account is view-only, not locked out', async () => {
+  const s = await seedOutlet();
+  const base = `/outlets/${s.outletId}`;
+  const open = (table: number) => api('POST', `${base}/orders`, { token: s.token, body: { tableId: s.tableIds[table] } });
+
+  await backdate(s.tenantId, '-3 days'); // inside the grace period
+  assert.equal((await open(0)).status, 201);
+
+  await backdate(s.tenantId, '-9 days'); // grace over
+  const login = await api('POST', '/auth/login', { body: { email: s.email, password: s.password } });
+  assert.equal(login.status, 200, 'signing in still works');
+  const blocked = await open(1);
+  assert.equal(blocked.status, 402);
+  assert.equal(blocked.json.code, 'subscription_read_only');
+  assert.equal((await api('GET', `${base}/tables`, { token: s.token })).status, 200, 'reading still works');
+  assert.equal((await api('GET', `${base}/orders`, { token: s.token })).status, 200);
+  assert.equal((await api('POST', '/auth/refresh', { body: { refreshToken: login.json.refreshToken } })).status, 200, 'refresh still works');
+  assert.equal((await api('GET', '/subscription', { token: s.token })).status, 200);
+
+  await backdate(s.tenantId, '30 days', 'active'); // renewed
+  assert.equal((await open(1)).status, 201);
 });

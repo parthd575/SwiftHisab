@@ -9,6 +9,7 @@ import { config } from './lib/config.ts';
 import { db } from './lib/db.ts';
 import { AppError } from './lib/errors.ts';
 import { authenticate } from './plugins/auth.ts';
+import { assertWritable } from './lib/subscription.ts';
 import { idempotencyFinish, idempotencyStart } from './plugins/idempotency.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { userRoutes } from './modules/auth/users.ts';
@@ -96,6 +97,7 @@ export async function buildApp(): Promise<App> {
   // Authenticated routes: auth -> idempotency run in registration order for every route below.
   await app.register(async (scope) => {
     scope.addHook('preHandler', authenticate);
+    scope.addHook('preHandler', assertWritable); // view-only once the subscription and its grace period have ended
     scope.addHook('preHandler', idempotencyStart);
     scope.addHook('onSend', idempotencyFinish);
     await scope.register(userRoutes);

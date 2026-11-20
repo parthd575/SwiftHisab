@@ -5,6 +5,7 @@ import { uuidv7, type Role } from '@pos/shared';
 import { config } from '../../lib/config.ts';
 import { audit } from '../../lib/audit.ts';
 import { db, withTenant } from '../../lib/db.ts';
+import { subscriptionOf } from '../../lib/subscription.ts';
 import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
 import { hashSecret, sha256, verifySecret } from '../../lib/password.ts';
 import { authenticate } from '../../plugins/auth.ts';
@@ -152,6 +153,11 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     }
     return reply.code(204).send();
   });
+
+  // Plan, status and days remaining.
+  app.get('/subscription', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
+    return subscriptionOf(await trx.selectFrom('tenants').select(['plan', 'subscriptionStatus', 'subscriptionEndsAt']).where('id', '=', req.auth.tenantId).executeTakeFirstOrThrow());
+  }));
 
   app.get('/me', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req) => {
     return withTenant(req.auth.tenantId, async (trx) => {

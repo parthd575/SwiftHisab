@@ -8,7 +8,10 @@ export type JsonOpt = ColumnType<any, string | undefined, string>;
 export type JsonNull = ColumnType<any, string | null | undefined, string | null>;
 type G<T> = Generated<T>;
 
-export interface TenantsTable { id: string; slug: string; name: string; createdAt: G<Date> }
+export interface TenantsTable {
+  id: string; slug: string; name: string; createdAt: G<Date>;
+  plan: G<'free' | 'pro'>; subscriptionStatus: G<'trial' | 'active' | 'past_due' | 'cancelled'>; subscriptionEndsAt: G<Date>;
+}
 
 export interface OutletsTable {
   id: string; tenantId: string; name: string; address: string | null; stateCode: G<string>;
@@ -57,7 +60,7 @@ export interface ModifiersTable {
 export interface MenuItemsTable {
   id: string; tenantId: string; outletId: string; categoryId: string | null; stationId: string | null;
   name: string; names: JsonOpt; description: string | null; basePricePaise: number; gstRateBps: G<number>;
-  hsnSac: G<string>; vegType: G<'veg' | 'non_veg' | 'egg' | 'jain'>; isAvailable: G<boolean>;
+  hsnSac: G<string>; vegType: G<'veg' | 'non_veg' | 'egg' | 'jain'>; isAvailable: G<boolean>; isFavourite: G<boolean>;
   sort: G<number>; archivedAt: Date | null; createdAt: G<Date>;
 }
 

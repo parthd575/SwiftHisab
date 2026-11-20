@@ -52,3 +52,16 @@ test('archived items disappear from the menu', async () => {
   const menu = await api('GET', `${b}/menu`, { token: s.token });
   assert.equal(menu.json.categories[0].items.length, 2);
 });
+
+test('menu payload carries pinned favourites and the most-ordered dishes for Quick picks', async () => {
+  const s = await seedOutlet();
+  const base = `/outlets/${s.outletId}`;
+  const pin = await api('PATCH', `${base}/items/${s.coffeeId}`, { token: s.token, body: { isFavourite: true } });
+  assert.equal(pin.json.isFavourite, true);
+  const order = (await api('POST', `${base}/orders`, { token: s.token, body: { tableId: s.tableIds[0] } })).json.id;
+  await api('POST', `${base}/orders/${order}/items`, { token: s.token, body: { items: [{ menuItemId: s.paneerId, qty: 3 }] } });
+  const menu = (await api('GET', `${base}/menu`, { token: s.token })).json;
+  assert.equal(menu.popular[0], s.paneerId);
+  const flat = [...menu.categories.flatMap((c: any) => c.items), ...menu.uncategorized];
+  assert.equal(flat.find((i: any) => i.id === s.coffeeId).isFavourite, true);
+});

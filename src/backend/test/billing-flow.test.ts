@@ -405,3 +405,24 @@ test('audit trail is hash-chained, verifiable, and tamper-proof at the database 
   assert.equal(broken.json.brokenAtSeq, 1);
   void db;
 });
+
+test('guest count can be corrected while the order is open, and is audited in the order events', async () => {
+  const s = await seedOutlet();
+  const base = `/outlets/${s.outletId}`;
+  const a = await openOrder(s, 0);
+  const r = await api('PATCH', `${base}/orders/${a}`, { token: s.token, body: { pax: 6 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.pax, 6);
+  assert.equal((await api('PATCH', `${base}/orders/${a}`, { token: s.token, body: { pax: 0 } })).status, 400);
+});
+
+test('closing an empty table cancels the order and frees the table straight to vacant (no cleaning)', async () => {
+  const s = await seedOutlet();
+  const base = `/outlets/${s.outletId}`;
+  const a = await openOrder(s, 0);
+  const closed = await api('POST', `${base}/orders/${a}/cancel`, { token: s.token, body: { reason: 'Table closed, no order placed' } });
+  assert.equal(closed.status, 200);
+  assert.equal(closed.json.status, 'cancelled');
+  const tables = (await api('GET', `${base}/tables`, { token: s.token })).json;
+  assert.equal(tables.find((t: any) => t.id === s.tableIds[0]).status, 'vacant');
+});

@@ -1,4 +1,5 @@
 import { Type } from '@sinclair/typebox';
+import { sql } from 'kysely';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { uuidv7 } from '@pos/shared';
 import { audit } from '../../lib/audit.ts';
@@ -177,6 +178,7 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
     hsnSac: Type.Optional(Type.String({ pattern: '^[0-9]{4,8}$' })),
     vegType: Type.Optional(VegType),
     sort: Type.Optional(Type.Integer()),
+    isFavourite: Type.Optional(Type.Boolean()),
     modifierGroupIds: Type.Optional(Type.Array(Uuid)),
   };
 
@@ -204,7 +206,7 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const row = await trx.insertInto('menuItems').values({
         id, tenantId: req.auth.tenantId, outletId: req.outlet.id, categoryId: b.categoryId ?? null, stationId: b.stationId ?? null,
         name: b.name, names: j(b.names), description: b.description ?? null, basePricePaise: b.basePricePaise,
-        gstRateBps: b.gstRateBps ?? 500, hsnSac: b.hsnSac ?? '9963', vegType: b.vegType ?? 'veg', sort: b.sort ?? 0, archivedAt: null,
+        gstRateBps: b.gstRateBps ?? 500, hsnSac: b.hsnSac ?? '9963', vegType: b.vegType ?? 'veg', sort: b.sort ?? 0, isFavourite: b.isFavourite ?? false, archivedAt: null,
       }).returningAll().executeTakeFirstOrThrow();
       await setItemGroups(trx, req.auth.tenantId, req.outlet.id, id, b.modifierGroupIds ?? []);
       return { ...row, modifierGroupIds: b.modifierGroupIds ?? [] };
@@ -268,6 +270,8 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
   // ------------------------------------------------------------ full menu (single payload for client caching)
   app.get(`${base}/menu`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req) =>
     withTenant(req.auth.tenantId, async (trx) => {
+      // Most-ordered dishes of the last 30 days feed Quick picks after the owner's pinned ones; computed here so one cached payload serves the screen.
+      const popular = await sql<{ id: string }>`select menu_item_id as id from order_items where outlet_id = ${req.outlet.id} and status <> 'voided' and created_at > now() - interval '30 days' group by menu_item_id order by sum(qty) desc limit 8`.execute(trx);
       const [categories, items, groups, links, stations] = await Promise.all([
         trx.selectFrom('categories').selectAll().where('outletId', '=', req.outlet.id).where('archivedAt', 'is', null).orderBy('sort').orderBy('name').execute(),
         trx.selectFrom('menuItems').selectAll().where('outletId', '=', req.outlet.id).where('archivedAt', 'is', null).orderBy('sort').orderBy('name').execute(),
@@ -280,6 +284,7 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return {
         generatedAt: new Date().toISOString(),
+        popular: popular.rows.map((r) => r.id),
         stations,
         modifierGroups: groups,
         categories: categories.map((c) => ({ ...c, items: items.filter((i) => i.categoryId === c.id).map(withGroups) })),

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "migrate:test": "node --env-file=.env.test scripts/migrate.ts",
     "seed": "node --env-file=.env scripts/seed.ts",
+    "subscription": "node --env-file=.env scripts/subscription.ts",
     "seed:history": "node --env-file=.env scripts/seed-history.ts"
   },
   "dependencies": {

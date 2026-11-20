@@ -202,6 +202,18 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return reply.code(201).send({ kots: result });
   });
 
+  // Correct the guest count after the table is open.
+  app.patch(`${base}/:orderId`, {
+    preHandler: guard,
+    schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ pax: Type.Integer({ minimum: 1, maximum: 200 }) }) },
+  }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
+    const order = await lockOrder(trx, req.outlet.id, req.params.orderId);
+    assertOpen(order);
+    await trx.updateTable('orders').set({ pax: req.body.pax }).where('id', '=', order.id).execute();
+    await recordEvent(trx, order, 'pax_changed', req.auth.userId, { from: order.pax, to: req.body.pax });
+    return orderDetail(trx, req.outlet, order.id);
+  }));
+
   // ------------------------------------------------------------ table operations
   app.post(`${base}/:orderId/shift`, {
     preHandler: guard,
