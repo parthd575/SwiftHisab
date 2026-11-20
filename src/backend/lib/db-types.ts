@@ -72,6 +72,7 @@ export interface MenuItemsTable {
 
 type Unit = import('@pos/shared').Unit;
 
+export interface VendorsTable { id: string; tenantId: string; name: string; phone: string | null; contactPerson: string | null; category: string | null; gstin: string | null; address: string | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
 export interface CustomersTable { id: string; tenantId: string; name: string; phone: string | null; gstin: string | null; address: string | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
 export interface LedgerEntriesTable {
   id: string; tenantId: string; outletId: string; customerId: string; kind: 'sale_credit' | 'payment' | 'credit_reversal'; amountPaise: number;
@@ -79,7 +80,7 @@ export interface LedgerEntriesTable {
 }
 export interface StockMovementsTable {
   id: string; tenantId: string; outletId: string; itemId: string; kind: 'opening' | 'purchase' | 'sale' | 'return' | 'adjust'; qtyDelta: number;
-  unitCostPaise: number | null; orderId: string | null; note: string | null; createdBy: string | null; createdAt: G<Date>;
+  unitCostPaise: number | null; orderId: string | null; note: string | null; createdBy: string | null; createdAt: G<Date>; vendorId: G<string | null>;
 }
 
 export interface ItemModifierGroupsTable { tenantId: string; itemId: string; groupId: string }
@@ -156,5 +157,5 @@ export interface DB {
   modifiers: ModifiersTable; menuItems: MenuItemsTable; itemModifierGroups: ItemModifierGroupsTable;
   orders: OrdersTable; kots: KotsTable; orderItems: OrderItemsTable; counters: CountersTable;
   invoices: InvoicesTable; payments: PaymentsTable; orderEvents: OrderEventsTable;
-  vehicles: VehiclesTable; jobCards: JobCardsTable; customers: CustomersTable; ledgerEntries: LedgerEntriesTable; stockMovements: StockMovementsTable; platformAudit: PlatformAuditTable; auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
+  vendors: VendorsTable; vehicles: VehiclesTable; jobCards: JobCardsTable; customers: CustomersTable; ledgerEntries: LedgerEntriesTable; stockMovements: StockMovementsTable; platformAudit: PlatformAuditTable; auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
 }

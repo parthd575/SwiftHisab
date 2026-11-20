@@ -18,6 +18,7 @@ import { outletRoutes } from './modules/outlets/routes.ts';
 import { setupRoutes } from './modules/outlets/setup.ts';
 import { stockRoutes } from './modules/stock/routes.ts';
 import { garageRoutes } from './modules/garage/routes.ts';
+import { vendorRoutes } from './modules/vendors/routes.ts';
 import { customerRoutes } from './modules/customers/routes.ts';
 import { catalogRoutes } from './modules/catalog/routes.ts';
 import { orderRoutes } from './modules/orders/routes.ts';
@@ -112,6 +113,7 @@ export async function buildApp(): Promise<App> {
     await scope.register(catalogRoutes);
     await scope.register(stockRoutes);
     await scope.register(customerRoutes);
+    await scope.register(vendorRoutes);
     await scope.register(garageRoutes);
     await scope.register(orderRoutes);
     await scope.register(kotRoutes);
