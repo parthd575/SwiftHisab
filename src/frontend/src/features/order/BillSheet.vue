@@ -4,6 +4,7 @@ import Sheet from '../../shared/ui/Sheet.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Money from '../../shared/ui/Money.vue';
 import { computeInvoice, orderLines } from '@pos/shared';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { t } from '../../shared/i18n/index.ts';
 import type { Order, Outlet } from '../../shared/api/types.ts';
 
@@ -18,6 +19,7 @@ const calc = computed(() => computeInvoice({
   lines: orderLines(props.order.items), pricesIncludeTax: props.outlet.pricesIncludeTax, taxMode: props.outlet.taxMode,
   discount: discount.value ? { type: 'percent', bps: discount.value } : null, serviceChargeBps: serviceCharge.value ? props.outlet.serviceChargeBps : 0, roundOff: props.outlet.roundOff,
 }));
+useShortcuts([{ keys: 'ctrl+enter', label: 'sc.generate', group: 'sc.g.sheets', inDialog: true, when: () => props.open && !props.loading, run: () => emit('confirm', { discountBps: discount.value, serviceCharge: serviceCharge.value }) }]);
 const rows = computed(() => [
   [t('bill.subtotal'), calc.value.grossPaise, true],
   [t('bill.discount'), -calc.value.discountPaise, !!calc.value.discountPaise],

@@ -13,6 +13,12 @@ export interface Outlet {
   pricesIncludeTax: boolean; serviceChargeEnabled: boolean; serviceChargeBps: number; invoicePrefix: string; upiVpa: string | null; timezone: string;
   phone: string | null; logo: string | null; defaultGstBps: number; roundOff: boolean; settings: unknown;
 }
+/** Everything here is computed by the server (Indian time): the device never works dates out from its own clock. */
+export interface Subscription {
+  plan: 'free' | 'pro'; status: 'trial' | 'active' | 'past_due' | 'cancelled' | 'grace' | 'expired';
+  today: string; endsOn: string; graceEndsOn: string; // YYYY-MM-DD
+  daysLeft: number; graceDaysLeft: number; readOnly: boolean;
+}
 export interface Station { id: string; name: string }
 export interface StaffUser { id: string; name: string; email: string | null; staffCode: string | null; role: Role; active: boolean; outletIds: string[] }
 export interface ItemRow extends MenuItem { description: string | null; sort: number }
@@ -25,10 +31,10 @@ export interface Modifier { id: string; groupId: string; name: string; names: Na
 export interface ModifierGroup { id: string; name: string; kind: 'dietary' | 'addon' | 'variant'; minSelect: number; maxSelect: number; modifiers: Modifier[] }
 export interface MenuItem {
   id: string; name: string; names: Names; basePricePaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; isAvailable: boolean;
-  stationId: string | null; categoryId: string | null; modifierGroupIds: string[];
+  stationId: string | null; categoryId: string | null; modifierGroupIds: string[]; isFavourite: boolean;
 }
 export interface Category { id: string; name: string; names: Names; items: MenuItem[] }
-export interface Menu { stations: { id: string; name: string }[]; modifierGroups: ModifierGroup[]; categories: Category[]; uncategorized: MenuItem[] }
+export interface Menu { stations: { id: string; name: string }[]; modifierGroups: ModifierGroup[]; categories: Category[]; uncategorized: MenuItem[]; popular: string[] }
 
 export interface PickedModifier { id: string; groupId: string; group: string; kind: string; name: string; priceDeltaPaise: number }
 export interface OrderItem {

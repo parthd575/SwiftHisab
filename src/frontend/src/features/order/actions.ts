@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useQueryClient, type QueryClient } from '@tanstack/vue-query';
 import { computeInvoice, mergeSettings, orderLines, uuidv7 } from '@pos/shared';
 import { printKots } from '../../shared/print/print.ts';
@@ -82,6 +83,11 @@ export function useOrder(id: () => string) {
   const cancel = useAction((i: { reason: string; approval?: ApprovalCreds }, key) => api('POST', `${base()}/cancel`, { body: i, key }),
     { invalidate: refresh });
 
+  // Table operations: all three are idempotent-keyed writes that refresh the order, floor and (for merges) the kitchen board.
+  const setPax = useAction((pax: number, key) => api('PATCH', base(), { body: { pax }, key }), { invalidate: refresh });
+  const shift = useAction((tableId: string, key) => api('POST', `${base()}/shift`, { body: { tableId }, key }), { invalidate: refresh });
+  const merge = useAction((sourceOrderIds: string[], key) => api('POST', `${base()}/merge`, { body: { sourceOrderIds }, key }), { invalidate: () => [...refresh(), outletKey('kots'), outletKey('orders')] });
+
   /** Billing sends anything still unsent first, so the kitchen never misses an item that was billed. */
   const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
     if (i.hasUnsent) await fireNow();
@@ -91,5 +97,12 @@ export function useOrder(id: () => string) {
     } });
   }, { invalidate: () => [...refresh(), outletKey('kots')] });
 
-  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, bill };
+  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill };
+}
+
+/** Counter mode is the same Order screen with no table: one code path, two workflows. Shared by Counter, Tables, the palette and shortcuts. */
+export function useNewTakeaway() {
+  const router = useRouter();
+  return useAction((_: void, key) => api<{ id: string }>('POST', outletPath('/orders'), { body: { channel: 'takeaway' }, key }),
+    { onSuccess: (o) => router.push(`/order/${o.id}`) });
 }

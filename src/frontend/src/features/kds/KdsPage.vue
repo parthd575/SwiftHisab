@@ -13,6 +13,8 @@ import type { Kot, KotStatus } from '../../shared/api/types.ts';
 import { minutesSince, useNow } from '../../shared/lib/clock.ts';
 import { t } from '../../shared/i18n/index.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
+import { vRoving } from '../../shared/lib/roving.ts';
+import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { printKots } from '../../shared/print/print.ts';
 
 const router = useRouter();
@@ -50,6 +52,17 @@ function beep() { if (!sound.value) return; ctx ??= new AudioContext(); const o 
 const seen = new Set<string>(); let primed = false;
 watch(() => kots.data.value, (d) => { if (!d) return; let fresh = false; for (const k of d) if (!seen.has(k.id)) { seen.add(k.id); fresh = true; } if (primed && fresh) beep(); primed = true; });
 
+// [ and ] cycle kitchen stations; arrows move between tickets and Enter advances the focused one.
+function cycle(d: 1 | -1) {
+  const ids = ['', ...(stations.data.value ?? []).map((s) => s.id)];
+  station.value = ids[(ids.indexOf(station.value) + d + ids.length) % ids.length]!;
+}
+useShortcuts([
+  { keys: ']', label: 'sc.station', group: 'sc.g.kitchen', run: () => cycle(1) },
+  { keys: '[', label: 'sc.station', group: 'sc.g.kitchen', run: () => cycle(-1) },
+]);
+useBackKey(() => router.push('/floor'), 'sc.g.kitchen');
+
 let lock: WakeLockSentinel | undefined;
 onMounted(async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* unsupported */ } });
 onBeforeUnmount(() => lock?.release());
@@ -66,7 +79,7 @@ onBeforeUnmount(() => lock?.release());
       <Btn :variant="sound ? 'primary' : 'secondary'" :aria-pressed="sound" :aria-label="t('kds.sound')" @click="sound = !sound; beep()"><Volume2 class="size-5" aria-hidden="true" /></Btn>
     </header>
 
-    <main class="flex-1 p-3">
+    <main v-roving="'[data-nav]'" class="flex-1 p-3">
       <AsyncState :q="kots" :is-empty="(d) => d.length === 0" :empty="t('kds.empty')">
         <div class="grid items-start gap-3 md:grid-cols-3">
           <section v-for="c in COLUMNS" :key="c.status" :aria-label="c.title">
@@ -86,7 +99,7 @@ onBeforeUnmount(() => lock?.release());
                       <p v-if="i.note" class="mt-1 rounded bg-accent-soft px-2 text-lg text-accent-strong">{{ i.note }}</p></div>
                   </li>
                 </ul>
-                <Btn variant="primary" lg class="mt-3 w-full" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn>
+                <Btn data-nav variant="primary" lg class="mt-3 w-full" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn>
               </article>
             </div>
           </section>

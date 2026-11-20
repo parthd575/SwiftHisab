@@ -5,7 +5,7 @@ import type { MenuItem, ModifierGroup } from '../../shared/api/types.ts';
 const mod = (id: string, groupId: string, name: string, delta = 0) => ({ id, groupId, name, names: {}, priceDeltaPaise: delta });
 const dietary: ModifierGroup = { id: 'g1', name: 'Dietary', kind: 'dietary', minSelect: 0, maxSelect: 2, modifiers: [mod('m1', 'g1', 'Jain'), mod('m2', 'g1', 'No Onion')] };
 const size: ModifierGroup = { id: 'g2', name: 'Size', kind: 'variant', minSelect: 1, maxSelect: 1, modifiers: [mod('m3', 'g2', 'Large', 5000)] };
-const item = (groups: string[]): MenuItem => ({ id: 'i1', name: 'X', names: {}, basePricePaise: 10000, gstRateBps: 500, hsnSac: '9963', vegType: 'veg', isAvailable: true, stationId: null, categoryId: null, modifierGroupIds: groups });
+const item = (groups: string[]): MenuItem => ({ id: 'i1', name: 'X', names: {}, basePricePaise: 10000, gstRateBps: 500, hsnSac: '9963', vegType: 'veg', isAvailable: true, stationId: null, categoryId: null, modifierGroupIds: groups, isFavourite: false });
 
 describe('order model', () => {
   it('Jain table preselects only the Jain modifier of dietary groups', () => {

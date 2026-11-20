@@ -18,4 +18,7 @@ export function t(key: Key, params?: Record<string, string | number>): string {
 }
 
 /** Menu/category/modifier names carry per-language overrides; fall back to the base name. */
+/** Every spelling of a name (base + all languages), for searching across languages. */
+export const allNames = (e: { name: string; names?: Names }) => [e.name, ...Object.values(e.names ?? {})].join(' ');
+
 export const localName = (e: { name: string; names?: Names }) => e.names?.[lang.value] || e.name;

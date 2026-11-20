@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { ArrowLeft, ChevronRight, ChefHat, Palette, Percent, Printer, Store } from 'lucide-vue-next';
+import { ArrowLeft, BadgeCheck, ChevronRight, ChefHat, Palette, Percent, Printer, Store } from 'lucide-vue-next';
 import { roleAtLeast, type Role } from '@pos/shared';
 import AppearanceSection from './AppearanceSection.vue';
 import BusinessSection from './BusinessSection.vue';
 import TaxSection from './TaxSection.vue';
 import PrintSection from './PrintSection.vue';
 import KitchenSection from './KitchenSection.vue';
+import SubscriptionSection from './SubscriptionSection.vue';
 import { t, type Key } from '../../shared/i18n/index.ts';
 import { role } from '../../shared/lib/session.ts';
 import { useMedia } from '../../shared/lib/media.ts';
@@ -19,6 +20,7 @@ const SECTIONS: { id: string; label: Key; hint: Key; icon: Component; comp: Comp
   { id: 'tax', label: 'set.tax', hint: 'set.taxHint', icon: Percent, comp: TaxSection, min: 'manager' },
   { id: 'print', label: 'set.print', hint: 'set.printHint', icon: Printer, comp: PrintSection, min: 'manager' },
   { id: 'kitchen', label: 'set.kitchen', hint: 'set.kitchenHint', icon: ChefHat, comp: KitchenSection, min: 'manager' },
+  { id: 'subscription', label: 'sub.title', hint: 'sub.hint', icon: BadgeCheck, comp: SubscriptionSection, min: 'manager' },
 ];
 const route = useRoute();
 const desktop = useMedia('(min-width: 1024px)');

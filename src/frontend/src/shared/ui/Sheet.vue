@@ -1,17 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { t } from '../i18n/index.ts';
+import { useDialog } from '../lib/dialog.ts';
 
 /** Native <dialog>: focus trap, Esc to close and inert background come from the platform, not from us. */
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
-const el = ref<HTMLDialogElement>();
-
-watch(() => props.open, (o) => {
-  if (o && !el.value?.open) el.value?.showModal();
-  if (!o && el.value?.open) el.value.close();
-}, { flush: 'post' });
+const el = useDialog(() => props.open);
 </script>
 
 <template>

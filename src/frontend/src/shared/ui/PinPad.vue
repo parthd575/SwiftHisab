@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Delete } from 'lucide-vue-next';
+import { isTyping } from '../lib/keys.ts';
 
 /** Numeric pad used for staff login and manager approval. `error` is a counter: each bump shakes and clears. */
 const props = withDefaults(defineProps<{ length?: number; busy?: boolean; error?: number }>(), { length: 4, error: 0 });
@@ -16,7 +17,7 @@ function press(d: string) {
 const back = () => { if (!props.busy) pin.value = pin.value.slice(0, -1); };
 function onKey(e: KeyboardEvent) {
   // Physical keyboards drive the pad, but never steal keystrokes meant for a text field (e.g. the staff code).
-  if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (isTyping(e.target)) return;
   if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') back();
 }
 watch(() => props.error, () => { pin.value = ''; shaking.value = true; setTimeout(() => (shaking.value = false), 300); navigator.vibrate?.(60); });

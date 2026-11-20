@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowLeft, CircleCheck, HandCoins, Printer } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
+import Kbd from '../../shared/ui/Kbd.vue';
 import Money from '../../shared/ui/Money.vue';
 const QrCode = defineAsyncComponent(() => import('../../shared/ui/QrCode.vue')); // QR lib loads only when a QR is shown
 import { api } from '../../shared/api/client.ts';
@@ -15,7 +16,9 @@ import { printBill } from '../../shared/print/print.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t, type Key } from '../../shared/i18n/index.ts';
 import { formatMoney, parseRupees, roleAtLeast } from '@pos/shared';
+import { useMedia } from '../../shared/lib/media.ts';
 import { role } from '../../shared/lib/session.ts';
+import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
@@ -57,6 +60,26 @@ async function printIt(b: Bill) {
   try { await printBill(b.invoice.id, b.order.table?.name); } catch (e) { toast(errorMessage(e), 'error'); } finally { printing.value = false; }
 }
 const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], ['card', 'pay.card'], ['other', 'pay.other']];
+
+// Keyboard flow: 1-4 pick the method and drop the cursor in the amount box; Enter there records it (empty = exact balance).
+const amt = ref<HTMLInputElement>();
+const nextBtn = ref<{ $el: HTMLElement }>();
+const finished = computed(() => ['settled', 'cancelled'].includes(bill.data.value?.order.status ?? ''));
+const fine = useMedia('(pointer: fine)'); // never pop a soft keyboard on a touch screen
+const focusAmount = async () => { await nextTick(); if (fine.value) amt.value?.focus(); };
+function pick(m: PayMethod) { method.value = m; qr.value = null; entered.value = ''; focusAmount(); }
+function submit() {
+  if (!applied.value) return;
+  if (method.value === 'upi') showQr.mutate();
+  else record.mutate({ amount: applied.value, tendered: method.value === 'cash' && change.value ? received.value : undefined });
+}
+watch(amt, (el) => { if (el && fine.value) el.focus(); });
+watch(finished, async (f) => { if (f) { await nextTick(); nextBtn.value?.$el.focus(); } }, { immediate: true, flush: 'post' });
+useShortcuts([
+  ...METHODS.map(([m, k], n): { keys: string; label: Key; group: Key; run: () => void; when: () => boolean } => ({ keys: String(n + 1), label: k, group: 'sc.g.pay', run: () => pick(m), when: () => canCollect.value && !finished.value })),
+  { keys: 'alt+p', label: 'sc.printBill', group: 'sc.g.pay', run: () => { const b = bill.data.value; if (b) printIt(b); }, when: () => !!bill.data.value?.invoice && !printing.value },
+]);
+useBackKey(() => router.push('/floor'), 'sc.g.pay');
 </script>
 
 <template>
@@ -70,7 +93,7 @@ const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], [
           <p class="num text-ink-2">{{ data.invoice?.number }} · <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           <p v-if="lastChange" class="rounded-ctl bg-accent-soft p-4 text-accent-strong">{{ t('pay.change') }}<br><span class="text-4xl font-bold"><Money :paise="lastChange" /></span></p>
           <Btn lg class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</Btn>
-          <Btn variant="primary" lg class="w-full" @click="router.replace('/floor')">{{ t('pay.next') }}</Btn>
+          <Btn ref="nextBtn" variant="primary" lg class="w-full" @click="router.replace('/floor')">{{ t('pay.next') }}</Btn>
         </section>
 
         <template v-else>
@@ -81,10 +104,10 @@ const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], [
             <p v-if="data.paidPaise" class="num mt-1 text-ok">{{ t('bill.paid') }} <Money :paise="data.paidPaise" /> / <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           </section>
 
-          <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</Btn>
+          <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}<Kbd keys="alt+p" /></Btn>
           <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
           <div v-if="canCollect" class="grid grid-cols-4 gap-2" role="tablist">
-            <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="method = m; qr = null; entered = ''">{{ t(k) }}</Btn>
+            <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="pick(m)">{{ t(k) }}<Kbd :keys="String(METHODS.findIndex((x) => x[0] === m) + 1)" /></Btn>
           </div>
 
           <section v-if="canCollect && method === 'upi' && qr" class="card space-y-3 p-4 text-center">
@@ -96,7 +119,7 @@ const METHODS: [PayMethod, Key][] = [['cash', 'pay.cash'], ['upi', 'pay.upi'], [
 
           <section v-else-if="canCollect" class="card space-y-3 p-4">
             <label class="label" for="amt">{{ method === 'cash' ? t('pay.received') : t('pay.amount') }} (₹)</label>
-            <input id="amt" v-model="entered" class="field num text-2xl" inputmode="decimal" :placeholder="String(balance / 100)" />
+            <input id="amt" ref="amt" v-model="entered" class="field num text-2xl" inputmode="decimal" :placeholder="String(balance / 100)" @keydown.enter.prevent="submit" @keydown.esc.stop="amt?.blur()" />
             <div v-if="method === 'cash'" class="flex flex-wrap gap-2">
               <Btn v-for="c in chips" :key="c" @click="entered = String(c / 100)">{{ c === balance ? t('pay.exact') : formatMoney(c) }}</Btn>
             </div>

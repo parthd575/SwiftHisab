@@ -56,7 +56,9 @@ It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with Po
 - Live floor map with table status, elapsed timers and running totals; configurable floors and tables
 - Captain ordering on a phone; counter/takeaway mode on the same screen
 - Item modifiers with required choices, add-ons and sizes; an order-level "Jain table" switch
-- Split, merge and shift tables; undo for removed items; instant optimistic updates with retry-safe writes
+- Table options from the order screen: correct the guest count, move the order to a free table, merge other open tables into one bill; close an unused table in one confirmed tap (straight to free, no cleaning step)
+- Quick picks on the order screen: dishes the owner pins first, then the most-ordered of the last 30 days; fuzzy search forgives typos in any language
+- Undo for removed items; instant optimistic updates with retry-safe writes
 
 **Kitchen**
 - One ticket per station, hold-and-fire by course, kitchen display board (New / Preparing / Ready), alert sound, wake-lock
@@ -70,10 +72,17 @@ It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with Po
 **Management**
 - Menu editor (items, categories, choice groups, per-language names, 86 toggle)
 - Staff and roles (owner, manager, cashier, captain) with PIN login and lockout
-- **Settings hub:** business profile and **logo upload**, **GST** (scheme, default rate, inclusive pricing, round-off, bulk "apply rate to items"), **printing** (58/80 mm, header/footer, field toggles, copies, auto-print, live preview), **appearance** (light/dark/system, five accent colour themes, text size, language), and kitchen/table preferences
+- **Settings hub:** business profile and **logo upload**, **GST** (scheme, default rate, inclusive pricing, round-off, bulk "apply rate to items"), **printing** (58/80 mm, header/footer, field toggles, copies, auto-print, live preview), **appearance** (light/dark/system with previews, five accent colour themes, text size, English / ગુજરાતી / हिन्दी, keyboard shortcuts on/off), and kitchen/table preferences
+
+**Keyboard and accessibility**
+- `/` opens a search palette anywhere: jump to a screen, table, menu item or action, then Enter
+- `Alt+1`..`Alt+7` switch screens; `?` lists every shortcut that works on the current screen; shortcuts can be switched off in Settings
+- Full counter flow without a mouse: add dishes, `Alt+Enter` send to kitchen, `Alt+B` bill, `Ctrl/Cmd+Enter` generate, `1`-`4` pick the payment method, `Enter` record
+- Arrow-key navigation across tables, menu, ticket and kitchen tickets; skip link; screen-reader announcements
 
 **Insights**
 - Dashboard with trend, hourly, top-item, payment and channel charts, each with a table view for accessibility
+- Subscription: plan, status and days left under Settings and beside the outlet name; a persistent banner and a daily reminder for everyone in the last 7 days; then a 7-day grace period with full access; after that the account is view-only (sign-in, viewing and reprinting bills still work, changes are refused). All dates are calculated on the server, never from the device clock
 - Daily close (cash expected, variance, exceptions) and a GSTR-1 export (JSON or CSV)
 
 ## Architecture
@@ -207,6 +216,7 @@ In production, use real secrets, a managed PostgreSQL, TLS, and a migration role
 | `npm run seed` / `seed:history` | Demo outlet, menu and staff / backfilled sales history |
 | `npm run typecheck` | Type-check the API and the web app |
 | `npm test` / `test:web` / `test:all` | API integration tests / frontend unit tests / both |
+| `npm run subscription -w @pos/backend -- <slug> <trial\|active\|past_due\|cancelled> <days> [free\|pro]` | Set a business's plan, status and days left (negative = already ended) |
 | `npm run build:web` | Type-check and produce the production PWA in `src/frontend/dist` |
 
 ## Testing

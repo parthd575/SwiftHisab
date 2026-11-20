@@ -17,8 +17,11 @@ import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath } from '../../shared/api/query.ts';
 import { useResource } from '../../shared/api/resource.ts';
 import type { Category, ItemRow, ModifierGroup, Station } from '../../shared/api/types.ts';
-import { localName, t, type Key } from '../../shared/i18n/index.ts';
+import { allNames, localName, t, type Key } from '../../shared/i18n/index.ts';
 import { toast } from '../../shared/lib/toast.ts';
+import { rank } from '../../shared/lib/keys.ts';
+import Kbd from '../../shared/ui/Kbd.vue';
+import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { diffModifiers, type ModRow } from './diff.ts';
 
@@ -36,8 +39,7 @@ const editingGroup = ref<{ group: ModifierGroup | null } | null>(null);
 const editingCat = ref<{ cat: Category | null } | null>(null);
 
 const categoryName = (id: string | null) => cats.items.value.find((c) => c.id === id)?.name ?? '';
-const shown = computed(() => items.items.value.filter((i) => (cat.value === 'all' || i.categoryId === cat.value)
-  && (!q.value.trim() || [i.name, ...Object.values(i.names)].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))));
+const shown = computed(() => rank(items.items.value.filter((i) => cat.value === 'all' || i.categoryId === cat.value), q.value, allNames));
 const done = (fn?: () => void) => ({ onSuccess: () => { toast(t('mg.saved')); fn?.(); } });
 
 // 86'ing is the most frequent edit during service, so it lives on the row itself and flips instantly.
@@ -68,6 +70,8 @@ const removeItem = () => editing.value?.item && items.remove.mutate(editing.valu
 const saveCat = (v: { name: string; names: Record<string, string> }) => cats.save.mutate({ id: editingCat.value?.cat?.id, body: v }, done(() => (editingCat.value = null)));
 const removeCat = () => editingCat.value?.cat && cats.remove.mutate(editingCat.value.cat.id, done(() => { editingCat.value = null; cat.value = 'all'; }));
 const removeGroup = () => editingGroup.value?.group && groups.remove.mutate(editingGroup.value.group.id, done(() => (editingGroup.value = null)));
+useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { if (tab.value === 'items') editing.value = { item: null }; else editingGroup.value = { group: null }; } }]);
+usePaletteSource(() => items.items.value.map((i) => ({ id: `edit:${i.id}`, label: localName(i), group: 'cp.menu' as const, hint: t('cp.edit'), keywords: allNames(i), run: () => { tab.value = 'items'; editing.value = { item: i }; } })));
 const TABS = [{ value: 'items' as const, label: t('mg.items') }, { value: 'choices' as const, label: t('mg.choices') }];
 const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.value) ?? null);
 </script>
@@ -79,7 +83,7 @@ const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.val
     <template v-if="tab === 'items'">
       <div class="flex gap-2">
         <input v-model="q" type="search" class="field" :placeholder="t('common.search')" :aria-label="t('common.search')" />
-        <Btn variant="primary" class="shrink-0" @click="editing = { item: null }"><Plus class="size-5" aria-hidden="true" />{{ t('common.add') }}</Btn>
+        <Btn variant="primary" class="shrink-0" @click="editing = { item: null }"><Plus class="size-5" aria-hidden="true" />{{ t('common.add') }}<Kbd keys="n" /></Btn>
       </div>
       <div class="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
         <Btn role="tab" :aria-selected="cat === 'all'" :variant="cat === 'all' ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = 'all'">All</Btn>
@@ -100,7 +104,7 @@ const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.val
     </template>
 
     <template v-else>
-      <Btn variant="primary" class="w-full" @click="editingGroup = { group: null }"><Plus class="size-5" aria-hidden="true" />{{ t('mg.newGroup') }}</Btn>
+      <Btn variant="primary" class="w-full" @click="editingGroup = { group: null }"><Plus class="size-5" aria-hidden="true" />{{ t('mg.newGroup') }}<Kbd keys="n" /></Btn>
       <AsyncState :q="groups.list" :is-empty="(d) => d.length === 0" :empty="t('mg.groupsEmpty')" :hint="t('mg.groupsEmptyHint')">
         <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
           <ListRow v-for="g in groups.items.value" :key="g.id" @open="editingGroup = { group: g }">

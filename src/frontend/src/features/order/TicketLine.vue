@@ -5,16 +5,21 @@ import Chip from '../../shared/ui/Chip.vue';
 import Money from '../../shared/ui/Money.vue';
 import Stepper from '../../shared/ui/Stepper.vue';
 import { t } from '../../shared/i18n/index.ts';
+import { qtyKey } from '../../shared/lib/keys.ts';
 import type { OrderItem } from '../../shared/api/types.ts';
 
 /** Unsent lines are editable; sent lines are locked and can only be voided through the approval flow. */
-defineProps<{ line: OrderItem; locked: boolean; frozen?: boolean }>();
-defineEmits<{ qty: [n: number]; remove: []; void: [] }>();
+const props = defineProps<{ line: OrderItem; locked: boolean; frozen?: boolean }>();
+const emit = defineEmits<{ qty: [n: number]; remove: []; void: [] }>();
+// Focus the line itself, then + / - change the quantity and Delete removes it (unsent lines only; sent lines go through approval).
+const key = (e: KeyboardEvent) => !props.locked && e.target === e.currentTarget && qtyKey(e, {
+  plus: () => emit('qty', props.line.qty + 1), minus: () => (props.line.qty > 1 ? emit('qty', props.line.qty - 1) : emit('remove')), del: () => emit('remove'),
+});
 const isJain = (m: { kind: string; name: string }) => m.kind === 'dietary' || /jain/i.test(m.name);
 </script>
 
 <template>
-  <li class="flex items-start gap-3 py-3">
+  <li data-nav tabindex="-1" class="flex items-start gap-3 py-3" @keydown="key">
     <VegMark :type="line.vegType" class="mt-1" />
     <div class="min-w-0 flex-1">
       <p class="font-medium">{{ locked ? `${line.qty} × ` : '' }}{{ line.name }}</p>
