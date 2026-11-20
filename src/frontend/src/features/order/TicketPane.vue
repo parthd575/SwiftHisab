@@ -24,7 +24,7 @@ const frozen = computed(() => props.order.status !== 'open');
         <p class="font-medium text-ink">{{ t('order.empty') }}</p>
         <p class="hidden text-sm lg:block">{{ t('order.emptyHint') }}</p>
         <!-- Nothing was ordered: let staff free a table they opened by mistake or that walked out. -->
-        <Btn v-if="order.tableId && !frozen && !order.items.length" class="mt-3" @click="$emit('closeTable')"><DoorClosed class="size-5" aria-hidden="true" />{{ t('tbl.close') }}</Btn>
+        <Btn v-if="order.tableId && !frozen && !order.items.some((i) => i.status !== 'voided')" class="mt-3" @click="$emit('closeTable')"><DoorClosed class="size-5" aria-hidden="true" />{{ t('tbl.close') }}</Btn>
       </div>
       <template v-if="unsent.length">
         <h3 class="mt-1 text-sm font-semibold uppercase tracking-wide text-accent-strong">{{ t('order.notSent') }}</h3>

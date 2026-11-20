@@ -117,7 +117,7 @@ usePaletteSource(() => [
     id: `item:${i.id}`, label: localName(i), group: 'cp.menu' as const, hint: formatMoney(i.basePricePaise), keywords: allNames(i), run: () => tap(i),
   })) : []),
   ...(isOpen() && o.order.data.value?.table ? [{ id: 'act:table', label: t('tbl.options'), group: 'cp.actions' as const, run: () => { tableOpen.value = true; } }] : []),
-  ...(isOpen() && o.order.data.value?.table && !o.order.data.value.items.length ? [{ id: 'act:close', label: t('tbl.close'), group: 'cp.actions' as const, run: () => { closing.value = true; } }] : []),
+  ...(isOpen() && o.order.data.value?.table && !lines.value.length ? [{ id: 'act:close', label: t('tbl.close'), group: 'cp.actions' as const, run: () => { closing.value = true; } }] : []),
   ...(canSend() ? [{ id: 'act:send', label: t('order.send'), group: 'cp.actions' as const, hint: '@alt+enter', run: () => o.fire.mutate() }] : []),
   ...(canBill() ? [{ id: 'act:bill', label: t('bill.review'), group: 'cp.actions' as const, hint: '@alt+b', run: () => { billOpen.value = true; } }] : []),
   ...(canCollect() ? [{ id: 'act:pay', label: t('sc.collect'), group: 'cp.actions' as const, hint: '@alt+c', run: () => { router.push(`/order/${props.id}/pay`); } }] : []),
