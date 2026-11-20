@@ -13,8 +13,9 @@ const MAX_ATTEMPTS = 5;
  * A manager/owner acts as their own approver; anyone else must present a manager's staff code + PIN.
  * Returns the approving user id so it can be stored in the audit trail.
  */
-export async function resolveApprover(trx: Trx, auth: AuthContext, approval?: ApprovalInput): Promise<string> {
-  if (roleAtLeast(auth.role, 'manager')) return auth.userId;
+export async function resolveApprover(trx: Trx, auth: AuthContext, approval?: ApprovalInput, opts: { confirmSelf?: boolean } = {}): Promise<string> {
+  // `confirmSelf` is for actions only a manager may take (a custom discount): an owner needs nothing, a manager must re-enter their own PIN.
+  if (roleAtLeast(auth.role, 'manager') && !(opts.confirmSelf && auth.role !== 'owner')) return auth.userId;
   if (!approval) throw forbidden('approval_required', 'Manager approval (staffCode + pin) is required for this action');
 
   const approver = await trx.selectFrom('users')
@@ -32,6 +33,7 @@ export async function resolveApprover(trx: Trx, auth: AuthContext, approval?: Ap
     }
     throw forbidden('approval_invalid', 'Approval credentials were rejected');
   }
+  if (opts.confirmSelf && approver.id !== auth.userId) throw forbidden('approval_invalid', 'Enter your own staff code and PIN to confirm this');
   if (approver.failedAttempts > 0) {
     await trx.updateTable('users').set({ failedAttempts: 0, lockedUntil: null }).where('id', '=', approver.id).execute();
   }

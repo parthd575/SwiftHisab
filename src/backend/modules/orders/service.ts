@@ -40,7 +40,7 @@ export async function orderDetail(trx: Trx, outlet: OutletRow, orderId: string) 
   const [items, kots, invoices, payments, table] = await Promise.all([
     trx.selectFrom('orderItems').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
     trx.selectFrom('kots').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
-    trx.selectFrom('invoices').select(['id', 'documentType', 'number', 'totalPaise', 'issuedAt', 'originalInvoiceId']).where('orderId', '=', orderId).orderBy('issuedAt').execute(),
+    trx.selectFrom('invoices').select(['id', 'documentType', 'number', 'totalPaise', 'discountPaise', 'cgstPaise', 'sgstPaise', 'issuedAt', 'originalInvoiceId']).where('orderId', '=', orderId).orderBy('issuedAt').execute(),
     trx.selectFrom('payments').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
     order.tableId ? trx.selectFrom('diningTables').select(['id', 'name']).where('id', '=', order.tableId).executeTakeFirst() : Promise.resolve(undefined),
   ]);

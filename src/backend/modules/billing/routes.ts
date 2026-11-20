@@ -6,24 +6,21 @@ import { audit } from '../../lib/audit.ts';
 import { resolveApprover } from '../../lib/approval.ts';
 import { nextCounter } from '../../lib/counters.ts';
 import { withTenant, type Trx } from '../../lib/db.ts';
-import { conflict, unprocessable } from '../../lib/errors.ts';
+import { conflict, forbidden, unprocessable } from '../../lib/errors.ts';
+import { roleAtLeast } from '@pos/shared';
 import { Approval, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess, requireRole, type OutletRow } from '../../plugins/auth.ts';
 import { lockOrder, orderDetail, recordEvent, setTableStatus, toTaxLines } from '../orders/service.ts';
 import { moveStock, trackedLines } from '../stock/service.ts';
-import { assertBilled, invoiceForOrder, mustGetInvoice, paidPaise, settleOrder } from './service.ts';
+import { assertBilled, invoiceForOrder, issueCreditNote, issueInvoice, mustGetInvoice, paidPaise, settleOrder } from './service.ts';
 
+/** The discount buttons on the bill sheet; any other value is custom. */
+const PRESET_BPS = [500, 1000, 1500, 2000];
 const Gstin = Type.String({ pattern: '^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$' });
 const Discount = Type.Union([
   Type.Object({ type: Type.Literal('percent'), bps: Type.Integer({ minimum: 1, maximum: 10000 }) }),
   Type.Object({ type: Type.Literal('amount'), paise: Type.Integer({ minimum: 1 }) }),
 ]);
-
-async function allocateNumber(trx: Trx, outlet: OutletRow, doc: DocumentType, at: Date) {
-  const fy = financialYear(at, outlet.timezone);
-  const seq = await nextCounter(trx, outlet.tenantId, outlet.id, `inv:${doc}:${fy}`);
-  return { fy, seq, number: formatInvoiceNumber(doc, outlet.invoicePrefix, fy, seq) };
-}
 
 export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const guard = [outletAccess];
@@ -45,42 +42,21 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const invoice = await withTenant(req.auth.tenantId, async (trx) => {
       const order = await lockOrder(trx, outlet.id, req.params.orderId);
       const existing = await invoiceForOrder(trx, order.id);
-      if (existing) return existing; // idempotent: one invoice per order
+      if (existing) {
+        // Asking again for the same bill is harmless (a retry). Asking for a *different* discount is not: the bill is already issued, so say so instead of quietly returning the old one.
+        const d = req.body.discount;
+        const wanted = !d ? 0 : d.type === 'percent' ? Math.round(existing.grossPaise * d.bps / 10000) : Math.min(d.paise, existing.grossPaise);
+        if (wanted !== existing.discountPaise) throw conflict('already_billed', `This order was already billed (${existing.number}) with a discount of ${existing.discountPaise} paise. A bill cannot be changed once issued.`);
+        return existing;
+      }
       if (order.status !== 'open') throw conflict('order_not_open', `Order is ${order.status}`);
 
-      const items = await trx.selectFrom('orderItems').selectAll().where('orderId', '=', order.id).orderBy('createdAt').execute();
-      const lines = toTaxLines(items);
-      if (!lines.length) throw unprocessable('empty_order', 'Cannot bill an order with no active items');
-
-      const approverId = req.body.discount ? await resolveApprover(trx, req.auth, req.body.approval) : null;
-      const scBps = outlet.serviceChargeEnabled && !req.body.waiveServiceCharge ? outlet.serviceChargeBps : 0;
-      const calc = computeInvoice({
-        lines, pricesIncludeTax: outlet.pricesIncludeTax, taxMode: outlet.taxMode, serviceChargeBps: scBps, roundOff: outlet.roundOff,
-        discount: req.body.discount ? (req.body.discount.type === 'percent' ? { type: 'percent', bps: req.body.discount.bps } : { type: 'amount', paise: req.body.discount.paise }) : null,
-      });
-      const doc: DocumentType = outlet.taxMode === 'composition' ? 'bill_of_supply' : 'tax_invoice';
-      const issuedAt = new Date();
-      const { fy, seq, number } = await allocateNumber(trx, outlet, doc, issuedAt);
-      const mods = new Map(items.map((i) => [i.id, i]));
-      const inv = await trx.insertInto('invoices').values({
-        id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, orderId: order.id, documentType: doc, series: doc, fy, seq, number,
-        originalInvoiceId: null, pricesIncludeTax: outlet.pricesIncludeTax, grossPaise: calc.grossPaise, discountPaise: calc.discountPaise,
-        serviceChargePaise: calc.serviceChargePaise, taxablePaise: calc.taxablePaise, cgstPaise: calc.cgstPaise, sgstPaise: calc.sgstPaise,
-        roundOffPaise: calc.roundOffPaise, totalPaise: calc.totalPaise, customer: JSON.stringify(req.body.customer ?? {}),
-        seller: JSON.stringify({ name: outlet.name, address: outlet.address, phone: outlet.phone, gstin: outlet.gstin, fssaiNumber: outlet.fssaiNumber, stateCode: outlet.stateCode }),
-        lines: JSON.stringify(calc.lines.map((l) => ({ ...l, unit: mods.get(l.id)?.unit ?? 'pc', modifiers: mods.get(l.id)?.modifiers ?? [], vegType: mods.get(l.id)?.vegType }))),
-        taxBreakup: JSON.stringify({ slabs: calc.slabs, serviceChargeBps: scBps }), reason: null, issuedBy: req.auth.userId, issuedAt,
-      }).returningAll().executeTakeFirstOrThrow();
-
-      await trx.updateTable('orders').set({ status: 'billed' }).where('id', '=', order.id).execute();
-      await setTableStatus(trx, order.tableId, 'bill_printed');
-      // Selling takes tracked products out of stock (negative is allowed: shops rarely keep counts perfect).
-      for (const l of await trackedLines(trx, order.id)) await moveStock(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, itemId: l.itemId, kind: 'sale', qtyDelta: -l.qty, orderId: order.id, note: number, userId: req.auth.userId });
-      await recordEvent(trx, order, 'invoice_issued', req.auth.userId, { invoiceId: inv.id, number });
-      await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId, action: 'invoice.issued', entityType: 'invoice', entityId: inv.id,
-        data: { number, totalPaise: calc.totalPaise, discountPaise: calc.discountPaise } });
-      if (calc.totalPaise === 0) await settleOrder(trx, { ...order, status: 'billed' }, req.auth.userId);
-      return inv;
+      // The preset percentages (5-20%) can be given by anyone with a manager's approval. Anything else is a custom discount:
+      // only managers and owners may give it, and a manager confirms with their own PIN (an owner needs none).
+      const d = req.body.discount, custom = !!d && (d.type === 'amount' || !PRESET_BPS.includes(d.bps));
+      if (custom && !roleAtLeast(req.auth.role, 'manager')) throw forbidden('custom_discount_forbidden', 'Only a manager or owner can give a custom discount');
+      const approverId = d ? await resolveApprover(trx, req.auth, req.body.approval, { confirmSelf: custom }) : null;
+      return issueInvoice(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId, discount: req.body.discount, waiveServiceCharge: req.body.waiveServiceCharge, customer: req.body.customer });
     });
     return reply.code(201).send(invoice);
   });
@@ -213,40 +189,33 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       if (already) throw conflict('already_credited', 'This invoice already has a credit note');
       const approverId = await resolveApprover(trx, req.auth, req.body.approval);
 
-      const issuedAt = new Date();
-      const { fy, seq, number } = await allocateNumber(trx, outlet, 'credit_note', issuedAt);
-      const cn = await trx.insertInto('invoices').values({
-        id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, orderId: order.id, documentType: 'credit_note', series: 'credit_note', fy, seq, number,
-        originalInvoiceId: original.id, pricesIncludeTax: original.pricesIncludeTax, grossPaise: original.grossPaise, discountPaise: original.discountPaise,
-        serviceChargePaise: original.serviceChargePaise, taxablePaise: original.taxablePaise, cgstPaise: original.cgstPaise, sgstPaise: original.sgstPaise,
-        roundOffPaise: original.roundOffPaise, totalPaise: original.totalPaise, customer: JSON.stringify(original.customer), seller: JSON.stringify(original.seller),
-        lines: JSON.stringify(original.lines), taxBreakup: JSON.stringify(original.taxBreakup), reason: req.body.reason, issuedBy: req.auth.userId, issuedAt,
-      }).returningAll().executeTakeFirstOrThrow();
-
-      // Refund every captured payment so cash/UPI reconciliation stays truthful.
-      const captured = await trx.selectFrom('payments').selectAll().where('orderId', '=', order.id).where('kind', '=', 'payment').where('status', '=', 'captured').execute();
-      for (const p of captured) {
-        if (p.method === 'credit' && order.customerId) {
-          await trx.insertInto('ledgerEntries').values({
-            id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, customerId: order.customerId, kind: 'credit_reversal', amountPaise: -p.amountPaise,
-            orderId: order.id, method: 'credit', note: number, createdBy: req.auth.userId,
-          }).execute();
-        }
-        await trx.insertInto('payments').values({
-          id: uuidv7(), tenantId: req.auth.tenantId, outletId: outlet.id, orderId: order.id, invoiceId: cn.id, kind: 'refund', method: p.method,
-          amountPaise: p.amountPaise, tenderedPaise: null, status: 'captured', provider: null, providerRef: null,
-          payload: JSON.stringify({ refundOf: p.id }), createdBy: req.auth.userId, capturedAt: issuedAt,
-        }).execute();
-      }
-      await trx.updateTable('orders').set({ status: 'cancelled', closedAt: order.closedAt ?? issuedAt }).where('id', '=', order.id).execute();
-      for (const l of await trackedLines(trx, order.id)) await moveStock(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, itemId: l.itemId, kind: 'return', qtyDelta: l.qty, orderId: order.id, note: number, userId: req.auth.userId });
-      if (order.status === 'billed') await setTableStatus(trx, order.tableId, 'vacant');
-      await recordEvent(trx, order, 'credit_note_issued', req.auth.userId, { creditNoteId: cn.id, original: original.number });
-      await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId, action: 'invoice.credit_note_issued', entityType: 'invoice', entityId: cn.id,
-        data: { number, original: original.number, totalPaise: cn.totalPaise, reason: req.body.reason } });
-      return cn;
+      return issueCreditNote(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId, original, reason: req.body.reason });
     });
     return reply.code(201).send(note);
+  });
+
+  // Owner only: change the discount on a bill that is already issued but not yet paid. An issued invoice is never edited:
+  // the old bill is cancelled with a credit note and a replacement is issued, both numbered and audited.
+  app.post(`${orders}/rediscount`, {
+    preHandler: [outletAccess, requireRole('owner')],
+    schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ discount: Type.Optional(Type.Union([Discount, Type.Null()])), reason: Type.String({ minLength: 3, maxLength: 200 }) }) },
+  }, async (req, reply) => {
+    const outlet = req.outlet, d = req.body.discount ?? null;
+    const out = await withTenant(req.auth.tenantId, async (trx) => {
+      const order = await lockOrder(trx, outlet.id, req.params.orderId);
+      assertBilled(order);
+      const current = (await invoiceForOrder(trx, order.id))!;
+      if ((await paidPaise(trx, order.id)) > 0) throw conflict('already_paid', 'Payments were already recorded on this bill, so its discount can no longer be changed.');
+      const wanted = !d ? 0 : d.type === 'percent' ? Math.round(current.grossPaise * d.bps / 10000) : Math.min(d.paise, current.grossPaise);
+      if (wanted === current.discountPaise) return { invoice: current, creditNote: null }; // nothing to change
+      const scBps = ((current.taxBreakup as { serviceChargeBps?: number } | null)?.serviceChargeBps) ?? 0;
+      const creditNote = await issueCreditNote(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId: req.auth.userId, original: current, reason: `Discount changed: ${req.body.reason}`, rebill: true });
+      const invoice = await issueInvoice(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId: req.auth.userId, discount: d, serviceChargeBps: scBps, customer: current.customer as object, replaces: current.id });
+      await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId: req.auth.userId, action: 'invoice.discount_changed', entityType: 'invoice', entityId: invoice.id,
+        data: { from: current.number, to: invoice.number, discountFromPaise: current.discountPaise, discountToPaise: invoice.discountPaise, reason: req.body.reason } });
+      return { invoice, creditNote };
+    });
+    return reply.code(201).send(out);
   });
 
   // Convenience: full order + invoice + payments for the billing screen.

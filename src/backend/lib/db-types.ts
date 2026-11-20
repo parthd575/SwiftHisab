@@ -121,7 +121,7 @@ export interface InvoicesTable {
   number: string; originalInvoiceId: string | null; pricesIncludeTax: boolean; grossPaise: number;
   discountPaise: G<number>; serviceChargePaise: G<number>; taxablePaise: number; cgstPaise: G<number>;
   sgstPaise: G<number>; roundOffPaise: G<number>; totalPaise: number; customer: JsonOpt; seller: Json;
-  lines: Json; taxBreakup: Json; reason: string | null; issuedBy: string | null; issuedAt: G<Date>;
+  lines: Json; taxBreakup: Json; reason: string | null; issuedBy: string | null; issuedAt: G<Date>; replacesInvoiceId: G<string | null>;
 }
 
 export interface PaymentsTable {

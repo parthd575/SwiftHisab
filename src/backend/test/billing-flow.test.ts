@@ -426,3 +426,95 @@ test('closing an empty table cancels the order and frees the table straight to v
   const tables = (await api('GET', `${base}/tables`, { token: s.token })).json;
   assert.equal(tables.find((t: any) => t.id === s.tableIds[0]).status, 'vacant');
 });
+
+test('custom discounts: staff cannot give them; a manager must confirm with their own PIN; an owner needs none; presets keep working', async () => {
+  const s = await seedOutlet();
+  const cashier = await createStaff(s, 'cashier', 'K7', '1234');
+  const manager = await createStaff(s, 'manager', 'M7', '4321');
+  const bill = async (token: string, order: string, body: object) => api('POST', `/outlets/${s.outletId}/orders/${order}/invoice`, { token, body });
+  const fresh = async (table: number) => {
+    const id = await openOrder(s, table);
+    await api('POST', `/outlets/${s.outletId}/orders/${id}/items`, { token: s.token, body: { items: [{ menuItemId: s.coffeeId, qty: 2 }] } });
+    return id;
+  };
+  const custom = { discount: { type: 'amount', paise: 5000 } };
+
+  // staff: custom is refused outright, even with a manager's PIN
+  const a = await fresh(0);
+  const staff = await bill(cashier, a, { ...custom, approval: { staffCode: 'M7', pin: '4321' } });
+  assert.equal(staff.status, 403);
+  assert.equal(staff.json.code, 'custom_discount_forbidden');
+  assert.equal((await bill(cashier, a, { discount: { type: 'percent', bps: 1250 }, approval: { staffCode: 'M7', pin: '4321' } })).json.code, 'custom_discount_forbidden'); // 12.5% is custom too
+
+  // manager: needs their own PIN
+  assert.equal((await bill(manager, a, custom)).json.code, 'approval_required');
+  assert.equal((await bill(manager, a, { ...custom, approval: { staffCode: 'M7', pin: '0000' } })).json.code, 'approval_invalid');
+  const other = await createStaff(s, 'manager', 'M8', '5555');
+  void other;
+  assert.equal((await bill(manager, a, { ...custom, approval: { staffCode: 'M8', pin: '5555' } })).json.code, 'approval_invalid', "another manager's PIN does not count");
+  const ok = await bill(manager, a, { ...custom, approval: { staffCode: 'M7', pin: '4321' } });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.json.discountPaise, 5000);
+
+  // owner: nothing to enter
+  const b = await fresh(1);
+  const own = await bill(s.token, b, { discount: { type: 'percent', bps: 1250 } });
+  assert.equal(own.status, 201);
+  assert.equal(own.json.discountPaise, Math.round(own.json.grossPaise * 0.125));
+
+  // presets: cashier with a manager PIN as before; a manager approves themselves
+  const c = await fresh(2);
+  assert.equal((await bill(cashier, c, { discount: { type: 'percent', bps: 1000 } })).json.code, 'approval_required');
+  assert.equal((await bill(cashier, c, { discount: { type: 'percent', bps: 1000 }, approval: { staffCode: 'M7', pin: '4321' } })).status, 201);
+});
+
+test('billing again is a harmless retry, but asking for a different discount on an issued bill is refused', async () => {
+  const s = await seedOutlet();
+  const id = await openOrder(s, 0);
+  await api('POST', `/outlets/${s.outletId}/orders/${id}/items`, { token: s.token, body: { items: [{ menuItemId: s.coffeeId, qty: 2 }] } });
+  const url = `/outlets/${s.outletId}/orders/${id}/invoice`;
+  const first = await api('POST', url, { token: s.token, body: { discount: { type: 'percent', bps: 3000 } } });
+  assert.equal(first.status, 201);
+  assert.equal((await api('POST', url, { token: s.token, body: { discount: { type: 'percent', bps: 3000 } } })).json.id, first.json.id); // same request again
+  const other = await api('POST', url, { token: s.token, body: { discount: { type: 'amount', paise: 100000 } } });
+  assert.equal(other.status, 409);
+  assert.equal(other.json.code, 'already_billed');
+});
+
+test('owner can change the discount on an issued, unpaid bill: credit note + replacement; nobody else can; paid bills are locked', async () => {
+  const s = await seedOutlet();
+  const manager = await createStaff(s, 'manager', 'M5', '4321');
+  const id = await openOrder(s, 0);
+  await api('POST', `/outlets/${s.outletId}/orders/${id}/items`, { token: s.token, body: { items: [{ menuItemId: s.coffeeId, qty: 2 }] } });
+  const O = `/outlets/${s.outletId}`;
+  const first = (await api('POST', `${O}/orders/${id}/invoice`, { token: s.token, body: { discount: { type: 'percent', bps: 3000 } } })).json;
+  const redo = (token: string, body: object) => api('POST', `${O}/orders/${id}/rediscount`, { token, body });
+
+  assert.equal((await redo(manager, { discount: { type: 'amount', paise: 5000 }, reason: 'customer asked' })).status, 403, 'a manager cannot reopen an issued bill');
+  assert.equal((await redo(s.token, { discount: { type: 'amount', paise: 5000 } })).status, 400, 'a reason is required');
+  const noop = await redo(s.token, { discount: { type: 'percent', bps: 3000 }, reason: 'same as before' });
+  assert.equal(noop.json.invoice.id, first.id); assert.equal(noop.json.creditNote, null);
+
+  const done = await redo(s.token, { discount: { type: 'amount', paise: 5000 }, reason: 'Agreed a flat ₹50 off' });
+  assert.equal(done.status, 201);
+  assert.equal(done.json.invoice.discountPaise, 5000);
+  assert.notEqual(done.json.invoice.number, first.number);
+  assert.equal(done.json.creditNote.originalInvoiceId, first.id);
+  assert.equal(done.json.invoice.replacesInvoiceId, first.id);
+
+  const bill = (await api('GET', `${O}/orders/${id}/bill`, { token: s.token })).json;
+  assert.equal(bill.invoice.id, done.json.invoice.id, 'the bill that counts is the replacement');
+  assert.equal(bill.order.status, 'billed');
+  assert.equal(bill.balancePaise, done.json.invoice.totalPaise);
+  // sales show one bill, at the new amount
+  const day = new Date().toISOString().slice(0, 10);
+  const rep = (await api('GET', `${O}/reports/run/sales-summary?from=${day}&to=${day}`, { token: s.token })).json;
+  assert.equal(rep.totals.bills, 1); assert.equal(rep.totals.total, done.json.invoice.totalPaise);
+
+  // removing the discount altogether is a change too; paying locks the bill
+  const none = await redo(s.token, { discount: null, reason: 'no discount after all' });
+  assert.equal(none.json.invoice.discountPaise, 0);
+  assert.equal((await api('POST', `${O}/orders/${id}/payments`, { token: s.token, body: { method: 'cash', amountPaise: 1000 } })).status, 201);
+  const locked = await redo(s.token, { discount: { type: 'percent', bps: 1000 }, reason: 'too late' });
+  assert.equal(locked.status, 409); assert.equal(locked.json.code, 'already_paid');
+});
