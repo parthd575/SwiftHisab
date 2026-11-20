@@ -1,4 +1,4 @@
-import { Armchair, BookUser, Store, Boxes, CarFront, ClipboardList, Wrench, ChartNoAxesColumn, ChefHat, Ellipsis, Package, ReceiptText, ScanBarcode, UtensilsCrossed, Users } from 'lucide-vue-next';
+import { Armchair, BookUser, FileSpreadsheet, Store, Boxes, CarFront, ClipboardList, Wrench, ChartNoAxesColumn, ChefHat, Ellipsis, Package, ReceiptText, ScanBarcode, UtensilsCrossed, Users } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import { computed } from 'vue';
 import type { BusinessType, Role } from '@pos/shared';
@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
   { types: ['kirana'], to: '/sell', digit: '4', go: 'sc.go.sell', label: 'nav.sell', icon: ScanBarcode, group: 'operate', phone: true },
   { types: ['kirana'], to: '/customers', digit: '5', go: 'sc.go.customers', label: 'nav.customers', icon: BookUser, group: 'operate', min: 'cashier', phone: true },
   { to: '/dashboard', digit: '4', go: 'sc.go.dashboard', label: 'nav.dashboard', icon: ChartNoAxesColumn, group: 'insights', min: 'manager', phone: true },
+  { to: '/reports', digit: '4', go: 'sc.go.reports', label: 'nav.reports', icon: FileSpreadsheet, group: 'insights', min: 'manager' },
   { types: ['restaurant'], to: '/manage/menu', digit: '5', go: 'sc.go.menu', label: 'mg.menu', icon: UtensilsCrossed, group: 'manage', min: 'manager' },
   { types: ['kirana'], to: '/manage/products', digit: '5', go: 'sc.go.products', label: 'nav.products', icon: Package, group: 'manage', min: 'manager' },
   { types: ['garage'], to: '/manage/products', digit: '5', go: 'sc.go.services', label: 'nav.services', icon: Wrench, group: 'manage', min: 'manager' },

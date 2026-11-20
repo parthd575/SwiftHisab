@@ -32,7 +32,7 @@ export function useShell() {
     { keys: '/', label: 'sc.search.open', group: 'sc.g.global', run: () => { paletteOpen.value = true; }, when: live },
     { keys: '?', label: 'sc.help', group: 'sc.g.global', run: () => { helpOpen.value = true; }, when: live },
     // Registered once for the maximum number of items; `when` hides the ones this business type does not have.
-    ...Array.from({ length: 8 }, (_, i): Shortcut => ({ keys: `alt+${i + 1}`, get label() { return navItems.value[i]?.go ?? 'sc.go.settings'; }, group: 'sc.g.global', run: () => { router.push(navItems.value[i] ? navItems.value[i]!.to : '/settings'); }, when: () => live() && (i < navItems.value.length ? can(navItems.value[i]!.min) : i === navItems.value.length) })),
+    ...Array.from({ length: 9 }, (_, i): Shortcut => ({ keys: `alt+${i + 1}`, get label() { return navItems.value[i]?.go ?? 'sc.go.settings'; }, group: 'sc.g.global', run: () => { router.push(navItems.value[i] ? navItems.value[i]!.to : '/settings'); }, when: () => live() && (i < navItems.value.length ? can(navItems.value[i]!.min) : i === navItems.value.length) })),
   ];
   useShortcuts(shortcuts);
 

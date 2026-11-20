@@ -16,12 +16,12 @@ describe('business type profile', () => {
     as('garage'); expect(homePath()).toBe('/jobs');
   });
   it('restaurants keep tables and kitchen; shops and garages never see them', () => {
-    as('restaurant'); expect(paths()).toEqual(['/floor', '/counter', '/kitchen', '/dashboard', '/manage/menu', '/vendors', '/manage/staff']);
-    as('kirana'); expect(paths()).toEqual(['/sell', '/customers', '/dashboard', '/manage/products', '/stock', '/vendors', '/manage/staff']);
-    as('garage'); expect(paths()).toEqual(['/jobs', '/vehicles', '/dashboard', '/manage/products', '/stock', '/vendors', '/manage/staff']);
+    as('restaurant'); expect(paths()).toEqual(['/floor', '/counter', '/kitchen', '/dashboard', '/reports', '/manage/menu', '/vendors', '/manage/staff']);
+    as('kirana'); expect(paths()).toEqual(['/sell', '/customers', '/dashboard', '/reports', '/manage/products', '/stock', '/vendors', '/manage/staff']);
+    as('garage'); expect(paths()).toEqual(['/jobs', '/vehicles', '/dashboard', '/reports', '/manage/products', '/stock', '/vendors', '/manage/staff']);
   });
   it('Alt+number always matches what is on screen: 1..n in order, settings next', () => {
-    as('garage'); expect(navItems.value.map((n) => n.digit)).toEqual(['1', '2', '3', '4', '5', '6', '7']); expect(settingsDigit.value).toBe('8');
+    as('garage'); expect(navItems.value.map((n) => n.digit)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']); expect(settingsDigit.value).toBe('9');
   });
 });
 

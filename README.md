@@ -105,6 +105,17 @@ One platform, three kinds of business. The **platform admin** sets each client's
 
 All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); stock may go negative on a sale and is flagged.
 
+**Reports** (Reports in the sidebar, managers and owners) are defined once on the server and shown for the business's own type, each with a date range, totals and CSV download:
+
+| | Reports |
+|---|---|
+| All types | Sales summary, payment methods, sales by staff, GST summary by HSN, invoice register (for the accountant), discounts given, cancelled bills |
+| Restaurant | Item and category sales, sales by channel, table performance (guests, spend per guest, time at table), kitchen speed by station, voided items |
+| Kirana | Item and category sales, item-wise profit, stock summary, reorder list with last vendor and price, slow-moving stock, customer dues (khata), sales by customer, purchases by vendor |
+| Garage | Labour vs parts margin, service-wise sales, parts used, job list with turnaround, open jobs (late ones flagged), service due (vehicles to call back), sales by customer, purchases by vendor |
+
+Profit is only shown for items that have a buying price; nothing is guessed. Adding a report is one entry in `src/backend/modules/reports/catalog.ts` (columns plus a query).
+
 **Admin** lives at `/admin` (linked from the login page as "SwiftHisab team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, owner, plan, trial) and hands over a temporary owner password once, extends or activates subscriptions, suspends a business, resets the owner password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
 
 ```bash
