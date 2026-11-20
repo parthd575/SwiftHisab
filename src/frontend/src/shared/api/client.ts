@@ -1,4 +1,4 @@
-import { clearSession, session, setTokens } from '../lib/session.ts';
+import { clearSession, session, sessionExpired, setTokens } from '../lib/session.ts';
 
 export class ApiError extends Error {
   status: number; code: string;
@@ -40,7 +40,7 @@ export async function api<T = unknown>(method: string, path: string, opts: { bod
   let res = await raw(method, path, opts.body, opts.key);
   if (res.status === 401 && session.refreshToken && !path.startsWith('/auth/')) {
     if (await refresh()) res = await raw(method, path, opts.body, opts.key);
-    else { clearSession(); throw new ApiError(401, 'session_expired', 'Session expired'); }
+    else { clearSession(); sessionExpired.value = true; throw new ApiError(401, 'session_expired', 'Session expired'); }
   }
   const type = res.headers.get('content-type') ?? '';
   const data = res.status === 204 ? null : type.includes('json') ? await res.json() : await res.text();

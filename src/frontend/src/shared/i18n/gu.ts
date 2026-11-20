@@ -36,7 +36,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'dash.empty': 'આ સમયગાળામાં હજી વેચાણ નથી', 'dash.emptyHint': 'તમે બનાવેલા બિલ થોડી સેકન્ડમાં અહીં દેખાશે.', 'dash.previous': 'પાછલો સમયગાળો', 'dash.thisPeriod': 'આ સમયગાળો', 'dash.sofar': 'અત્યાર સુધીનું વેચાણ',
   'dash.sold': '{n} વેચાઈ', 'dash.audit': 'ઓડિટ ચકાસાયું', 'dash.auditBad': 'ઓડિટ તૂટ્યું', 'dash.noData': 'બતાવવા કંઈ નથી', 'ch.dine_in': 'ડાઇન-ઇન', 'ch.takeaway': 'ટેકઅવે', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',
   'login.title': 'સાઇન ઇન', 'login.outlet': 'આઉટલેટ કોડ', 'login.staff': 'સ્ટાફ કોડ', 'login.pin': 'તમારો પિન દાખલ કરો',
-  'login.owner': 'માલિક લૉગિન', 'login.missing': 'પહેલાં આઉટલેટ કોડ અને સ્ટાફ કોડ દાખલ કરો.', 'login.staffMode': 'સ્ટાફ પિન લૉગિન', 'login.email': 'ઇમેઇલ', 'login.password': 'પાસવર્ડ', 'login.submit': 'સાઇન ઇન',
+  'login.owner': 'માલિક લૉગિન', 'login.staffMode': 'સ્ટાફ પિન લૉગિન', 'login.email': 'ઇમેઇલ', 'login.password': 'પાસવર્ડ', 'login.submit': 'સાઇન ઇન',
   'floor.empty': 'હજી કોઈ ટેબલ નથી', 'floor.emptyHint': 'સેટઅપમાં ફ્લોર અને ટેબલ ઉમેરો.', 'floor.guests': 'કેટલા મહેમાન?', 'floor.open': 'ટેબલ ખોલો',
   'floor.ready': 'તૈયાર', 'floor.seats': '{n} બેઠક', 'floor.mine': 'બધા ટેબલ',
   'status.vacant': 'ખાલી', 'status.occupied': 'ભરેલું', 'status.bill_printed': 'બિલ થયું', 'status.cleaning': 'સફાઈ',
@@ -91,4 +91,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'sub.banner.soon': '{text}. વિક્ષેપ વિના ચાલુ રાખવા SwiftKOT સપોર્ટનો સંપર્ક કરો.', 'sub.banner.grace': 'તમારું સબ્સ્ક્રિપ્શન પૂરું થયું છે. પૂરો એક્સેસ: {days}. ત્યારપછી SwiftKOT ફક્ત જોવા માટે થઈ જશે.',
   'sub.banner.readOnly': 'ફક્ત જોવા માટે: તમારું સબ્સ્ક્રિપ્શન પૂરું થયું છે. તમે ટેબલ, ઓર્ડર અને રિપોર્ટ જોઈ શકો છો પણ કંઈ બદલી શકતા નથી. ફરી શરૂ કરવા SwiftKOT સપોર્ટનો સંપર્ક કરો.',
   'err.subscription_read_only': 'સબ્સ્ક્રિપ્શન પૂરું થયું છે, એટલે SwiftKOT ફક્ત જોવા માટે છે. ફરી શરૂ કરવા SwiftKOT સપોર્ટનો સંપર્ક કરો.',
+  'login.sub': 'તમારા આઉટલેટમાં સાઇન ઇન કરો', 'login.ownerSub': 'માલિકના ઇમેઇલ અને પાસવર્ડથી સાઇન ઇન કરો.', 'login.needOutlet': 'આઉટલેટ કોડ દાખલ કરો.', 'login.needStaff': 'તમારો સ્ટાફ કોડ દાખલ કરો.',
+  'login.signingIn': 'સાઇન ઇન થઈ રહ્યું છે…', 'login.sessionExpired': 'તમારું સેશન પૂરું થયું. કૃપા કરીને ફરી સાઇન ઇન કરો.', 'pin.entered': '{n} અંક દાખલ થયા', 'pin.backspace': 'છેલ્લો અંક કાઢો',
+  'login.headline': 'તમારા રેસ્ટોરન્ટનું સંચાલન. તમારા કાબૂમાં.', 'login.f1': 'દરેક બિલ, વોઇડ અને ડિસ્કાઉન્ટ, રેકોર્ડ પર.', 'login.f2': 'રસોડાની ટિકિટ ક્યારેય ચૂકાતી નથી.', 'login.f3': 'GST-તૈયાર બિલિંગ અને સચોટ રિપોર્ટ.', 'login.built': 'ગુજરાતના કાફે અને રેસ્ટોરન્ટ માટે બનાવ્યું.',
 };

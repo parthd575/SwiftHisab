@@ -34,7 +34,7 @@ export const en = {
   'dash.empty': 'No sales in this period yet', 'dash.emptyHint': 'Bills you generate will show up here within seconds.', 'dash.previous': 'Previous period', 'dash.thisPeriod': 'This period', 'dash.sofar': 'Sales so far',
   'dash.sold': '{n} sold', 'dash.audit': 'Audit verified', 'dash.auditBad': 'Audit broken', 'dash.noData': 'Nothing to show', 'ch.dine_in': 'Dine-in', 'ch.takeaway': 'Takeaway', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',
   'login.title': 'Sign in', 'login.outlet': 'Outlet code', 'login.staff': 'Staff code', 'login.pin': 'Enter your PIN',
-  'login.owner': 'Owner login', 'login.missing': 'Enter the outlet code and your staff code first.', 'login.staffMode': 'Staff PIN login', 'login.email': 'Email', 'login.password': 'Password', 'login.submit': 'Sign in',
+  'login.owner': 'Owner login', 'login.staffMode': 'Staff PIN login', 'login.email': 'Email', 'login.password': 'Password', 'login.submit': 'Sign in',
   'floor.empty': 'No tables yet', 'floor.emptyHint': 'Add floors and tables in Setup.', 'floor.guests': 'How many guests?', 'floor.open': 'Open table',
   'floor.ready': 'Mark ready', 'floor.seats': '{n} seats', 'floor.mine': 'All tables',
   'status.vacant': 'Free', 'status.occupied': 'Occupied', 'status.bill_printed': 'Billed', 'status.cleaning': 'Cleaning',
@@ -89,4 +89,7 @@ export const en = {
   'sub.banner.soon': '{text}. Contact SwiftKOT support to continue without a break.', 'sub.banner.grace': 'Your subscription has ended. Full access: {days}. After that SwiftKOT becomes view-only.',
   'sub.banner.readOnly': 'View-only: your subscription has ended. You can look at tables, orders and reports but cannot change anything. Contact SwiftKOT support to start it again.',
   'err.subscription_read_only': 'The subscription has ended, so SwiftKOT is view-only. Contact SwiftKOT support to start it again.',
+  'login.sub': 'Sign in to your outlet', 'login.ownerSub': 'Sign in with your owner email and password.', 'login.needOutlet': 'Enter the outlet code.', 'login.needStaff': 'Enter your staff code.',
+  'login.signingIn': 'Signing in…', 'login.sessionExpired': 'Your session ended. Please sign in again.', 'pin.entered': '{n} digits entered', 'pin.backspace': 'Delete last digit',
+  'login.headline': 'Your restaurant operations. Under control.', 'login.f1': 'Every bill, void and discount, on the record.', 'login.f2': 'Kitchen tickets that never get missed.', 'login.f3': 'GST-ready billing with accurate reports.', 'login.built': 'Built for cafes and restaurants in Gujarat.',
 } as const;

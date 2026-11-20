@@ -36,7 +36,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'dash.empty': 'इस अवधि में अभी कोई बिक्री नहीं', 'dash.emptyHint': 'आप जो बिल बनाएंगे वे कुछ ही सेकंड में यहाँ दिखेंगे।', 'dash.previous': 'पिछली अवधि', 'dash.thisPeriod': 'यह अवधि', 'dash.sofar': 'अब तक की बिक्री',
   'dash.sold': '{n} बिके', 'dash.audit': 'ऑडिट सही', 'dash.auditBad': 'ऑडिट में गड़बड़', 'dash.noData': 'दिखाने को कुछ नहीं', 'ch.dine_in': 'डाइन-इन', 'ch.takeaway': 'टेकअवे', 'ch.zomato': 'ज़ोमैटो', 'ch.swiggy': 'स्विगी',
   'login.title': 'साइन इन', 'login.outlet': 'आउटलेट कोड', 'login.staff': 'स्टाफ कोड', 'login.pin': 'अपना पिन दर्ज करें',
-  'login.owner': 'ओनर लॉगिन', 'login.missing': 'पहले आउटलेट कोड और अपना स्टाफ कोड डालें।', 'login.staffMode': 'स्टाफ पिन लॉगिन', 'login.email': 'ईमेल', 'login.password': 'पासवर्ड', 'login.submit': 'साइन इन',
+  'login.owner': 'ओनर लॉगिन', 'login.staffMode': 'स्टाफ पिन लॉगिन', 'login.email': 'ईमेल', 'login.password': 'पासवर्ड', 'login.submit': 'साइन इन',
   'floor.empty': 'अभी कोई टेबल नहीं', 'floor.emptyHint': 'सेटअप में फ्लोर और टेबल जोड़ें।', 'floor.guests': 'कितने मेहमान?', 'floor.open': 'टेबल खोलें',
   'floor.ready': 'तैयार करें', 'floor.seats': '{n} सीटें', 'floor.mine': 'सभी टेबल',
   'status.vacant': 'खाली', 'status.occupied': 'भरी', 'status.bill_printed': 'बिल बना', 'status.cleaning': 'सफाई',
@@ -91,4 +91,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'sub.banner.soon': '{text}। बिना रुकावट जारी रखने के लिए SwiftKOT सपोर्ट से संपर्क करें।', 'sub.banner.grace': 'आपका सब्सक्रिप्शन समाप्त हो गया है। पूरा एक्सेस: {days}। उसके बाद SwiftKOT सिर्फ़ देखने के लिए हो जाएगा।',
   'sub.banner.readOnly': 'सिर्फ़ देखने के लिए: आपका सब्सक्रिप्शन समाप्त हो गया है। आप टेबल, ऑर्डर और रिपोर्ट देख सकते हैं पर कुछ बदल नहीं सकते। फिर शुरू करने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
   'err.subscription_read_only': 'सब्सक्रिप्शन समाप्त हो गया है, इसलिए SwiftKOT सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftKOT सपोर्ट से संपर्क करें।',
+  'login.sub': 'अपने आउटलेट में साइन इन करें', 'login.ownerSub': 'मालिक के ईमेल और पासवर्ड से साइन इन करें।', 'login.needOutlet': 'आउटलेट कोड डालें।', 'login.needStaff': 'अपना स्टाफ कोड डालें।',
+  'login.signingIn': 'साइन इन हो रहा है…', 'login.sessionExpired': 'आपका सेशन समाप्त हो गया। कृपया फिर से साइन इन करें।', 'pin.entered': '{n} अंक डाले गए', 'pin.backspace': 'आख़िरी अंक हटाएँ',
+  'login.headline': 'आपके रेस्टोरेंट का संचालन। आपके नियंत्रण में।', 'login.f1': 'हर बिल, वॉइड और डिस्काउंट, रिकॉर्ड पर।', 'login.f2': 'किचन टिकट कभी नहीं छूटते।', 'login.f3': 'GST-तैयार बिलिंग और सटीक रिपोर्ट।', 'login.built': 'गुजरात के कैफ़े और रेस्टोरेंट के लिए बनाया गया।',
 };

@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import type { Me, Role } from '../api/types.ts';
 
 /** Per-device settings survive logout so a shared tablet remembers the outlet; credentials do not. */
@@ -30,6 +30,9 @@ export function setMe(me: Me) {
   if (!me.outlets.some((o) => o.id === device.outletId)) device.outletId = me.outlets[0]?.id ?? '';
   saveDevice();
 }
+/** True when the server ended the session (refresh refused), so the login screen can say why instead of just appearing. */
+export const sessionExpired = ref(false);
+
 export function clearSession() {
   session.accessToken = session.refreshToken = null; session.me = null;
   for (const k of ['pos.at', 'pos.rt', 'pos.me']) localStorage.removeItem(k);

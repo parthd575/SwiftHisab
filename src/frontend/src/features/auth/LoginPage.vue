@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { ChefHat, Hash, KeyRound, Loader2, Percent, ReceiptText, TriangleAlert } from 'lucide-vue-next';
 import PinPad from '../../shared/ui/PinPad.vue';
 import BrandMark from '../../shared/ui/BrandMark.vue';
 import Btn from '../../shared/ui/Btn.vue';
+import Segmented from '../../shared/ui/Segmented.vue';
 import { lang, setLang, t, type Lang } from '../../shared/i18n/index.ts';
 import { errorMessage } from '../../shared/api/action.ts';
-import { device } from '../../shared/lib/session.ts';
+import { device, sessionExpired } from '../../shared/lib/session.ts';
 import { ownerLogin, pinLogin } from './api.ts';
 
 const router = useRouter();
@@ -17,56 +19,81 @@ const error = ref('');
 const errCount = ref(0);
 const email = ref('');
 const password = ref('');
-const LANGS: [Lang, string][] = [['en', 'EN'], ['gu', 'ગુ'], ['hi', 'हि']];
+const bad = reactive<{ slug?: string; code?: string }>({});   // inline, next to the field that needs fixing
+const slugEl = ref<HTMLInputElement>();
+const codeEl = ref<HTMLInputElement>();
+const LANGS: { value: Lang; label: string }[] = [{ value: 'en', label: 'EN' }, { value: 'gu', label: 'ગુ' }, { value: 'hi', label: 'हि' }];
+const FEATURES = [[ReceiptText, 'login.f1'], [ChefHat, 'login.f2'], [Percent, 'login.f3']] as const;
 
 async function run(fn: () => Promise<void>) {
   busy.value = true; error.value = '';
-  try { await fn(); await router.replace((route.query.next as string) || '/floor'); }
+  try { await fn(); sessionExpired.value = false; await router.replace((route.query.next as string) || '/floor'); }
   catch (e) { error.value = errorMessage(e); errCount.value++; }
   finally { busy.value = false; }
 }
 function submitPin(pin: string) {
-  if (!device.tenantSlug.trim() || !device.staffCode.trim()) { error.value = t('login.missing'); errCount.value++; return; }
+  bad.slug = device.tenantSlug.trim() ? undefined : t('login.needOutlet');
+  bad.code = device.staffCode.trim() ? undefined : t('login.needStaff');
+  if (bad.slug || bad.code) { (bad.slug ? slugEl : codeEl).value?.focus(); errCount.value++; return; } // errCount clears the PIN, the entered codes stay
   return run(() => pinLogin(device.tenantSlug.trim().toLowerCase(), device.staffCode.trim(), pin));
 }
+function toggleMode() { owner.value = !owner.value; error.value = ''; }
 </script>
 
 <template>
-  <div class="min-h-dvh lg:grid lg:grid-cols-[1.15fr_1fr]">
-    <section class="hidden flex-col justify-between bg-[var(--panel)] p-12 text-[var(--on-panel)] lg:flex" aria-hidden="true">
+  <div class="min-h-dvh lg:grid lg:grid-cols-[1.18fr_1fr]">
+    <section class="relative hidden flex-col justify-between overflow-hidden bg-[var(--panel)] p-12 text-[var(--on-panel)] lg:flex" aria-hidden="true"
+      style="background-image: radial-gradient(48rem 34rem at 15% 8%, color-mix(in srgb, var(--accent-on-panel) 16%, transparent), transparent 65%)">
       <BrandMark size="lg" invert />
-      <div class="max-w-md space-y-6">
-        <h2 class="text-4xl font-bold leading-tight tracking-tight">Every bill, void and discount, on the record.</h2>
-        <ul class="space-y-3 text-lg opacity-80"><li>Jain-safe kitchen tickets, impossible to miss</li><li>GST-ready bills with gap-free numbering</li><li>Gujarati · हिन्दी · English, for every screen</li></ul>
+      <div class="max-w-lg space-y-8">
+        <h2 class="text-5xl font-bold leading-[1.1] tracking-tight">{{ t('login.headline') }}</h2>
+        <ul class="space-y-4">
+          <li v-for="[icon, key] in FEATURES" :key="key" class="flex items-center gap-4 text-lg opacity-85">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"><component :is="icon" class="size-5 text-[var(--accent-on-panel)]" /></span>{{ t(key) }}
+          </li>
+        </ul>
       </div>
-      <p class="text-sm opacity-60">Built for cafes and restaurants in Gujarat.</p>
+      <p class="text-sm opacity-60">{{ t('login.built') }}</p>
     </section>
-  <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-8 lg:min-h-0 lg:py-0 lg:my-auto">
-    <BrandMark class="lg:hidden" />
-    <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold">{{ t('login.title') }}</h1>
-      <div class="flex gap-1" role="group" aria-label="Language">
-        <button v-for="[code, label] in LANGS" :key="code" class="btn !min-h-11 !px-3" :class="lang === code ? 'btn-primary' : 'btn-ghost'" @click="setLang(code)">{{ label }}</button>
+
+    <main class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-4 py-8 lg:my-auto lg:min-h-0 lg:max-w-md lg:py-0">
+      <BrandMark class="lg:hidden" />
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">{{ owner ? t('login.owner') : t('login.title') }}</h1>
+          <p class="mt-1 text-ink-2">{{ owner ? t('login.ownerSub') : t('login.sub') }}</p>
+        </div>
+        <div class="w-40 shrink-0"><Segmented :model-value="lang" :options="LANGS" label="Language" @update:model-value="setLang" /></div>
       </div>
-    </div>
 
-    <form v-if="!owner" class="space-y-5" @submit.prevent>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="label" for="slug">{{ t('login.outlet') }}</label><input id="slug" v-model="device.tenantSlug" class="field" autocapitalize="none" autocomplete="off" /></div>
-        <div><label class="label" for="code">{{ t('login.staff') }}</label><input id="code" v-model="device.staffCode" class="field" autocapitalize="characters" autocomplete="off" /></div>
-      </div>
-      <p class="text-center text-ink-2">{{ t('login.pin') }}</p>
-      <PinPad :busy="busy" :error="errCount" @complete="submitPin" />
-    </form>
+      <p v-if="sessionExpired" class="flex items-center gap-2 rounded-ctl bg-info-soft p-3 text-info" role="status"><TriangleAlert class="size-5 shrink-0" aria-hidden="true" />{{ t('login.sessionExpired') }}</p>
 
-    <form v-else class="space-y-4" @submit.prevent="run(() => ownerLogin(email, password))">
-      <div><label class="label" for="email">{{ t('login.email') }}</label><input id="email" v-model="email" type="email" class="field" autocomplete="username" required /></div>
-      <div><label class="label" for="pw">{{ t('login.password') }}</label><input id="pw" v-model="password" type="password" class="field" autocomplete="current-password" required /></div>
-      <Btn type="submit" variant="primary" lg class="w-full" :loading="busy">{{ t('login.submit') }}</Btn>
-    </form>
+      <form v-if="!owner" class="space-y-5" novalidate @submit.prevent>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="label" for="slug">{{ t('login.outlet') }}</label>
+            <input id="slug" ref="slugEl" v-model="device.tenantSlug" class="field" :class="bad.slug ? '!border-danger' : ''" autocapitalize="none" autocomplete="off" :aria-invalid="!!bad.slug" aria-describedby="slug-err" @focus="($event.target as HTMLInputElement).select()" @input="bad.slug = undefined" />
+            <p id="slug-err" class="mt-1 min-h-5 text-sm text-danger" role="alert">{{ bad.slug }}</p>
+          </div>
+          <div>
+            <label class="label" for="code">{{ t('login.staff') }}</label>
+            <input id="code" ref="codeEl" v-model="device.staffCode" class="field" :class="bad.code ? '!border-danger' : ''" autocapitalize="characters" autocomplete="off" :aria-invalid="!!bad.code" aria-describedby="code-err" @focus="($event.target as HTMLInputElement).select()" @input="bad.code = undefined" />
+            <p id="code-err" class="mt-1 min-h-5 text-sm text-danger" role="alert">{{ bad.code }}</p>
+          </div>
+        </div>
+        <p class="-mt-2 text-center text-ink-2">{{ t('login.pin') }}</p>
+        <PinPad :busy="busy" :error="errCount" @complete="submitPin" />
+        <p v-if="busy" class="flex items-center justify-center gap-2 text-ink-2" role="status"><Loader2 class="size-5 animate-spin" aria-hidden="true" />{{ t('login.signingIn') }}</p>
+      </form>
 
-    <p v-if="error" class="rounded-ctl bg-danger-soft p-3 text-center text-danger" role="alert">{{ error }}</p>
-    <Btn variant="ghost" @click="owner = !owner; error = ''">{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
-  </main>
+      <form v-else class="space-y-4" @submit.prevent="run(() => ownerLogin(email, password))">
+        <div><label class="label" for="email">{{ t('login.email') }}</label><input id="email" v-model="email" type="email" class="field" autocomplete="username" required /></div>
+        <div><label class="label" for="pw">{{ t('login.password') }}</label><input id="pw" v-model="password" type="password" class="field" autocomplete="current-password" required /></div>
+        <Btn type="submit" variant="primary" lg class="w-full" :loading="busy">{{ t('login.submit') }}</Btn>
+      </form>
+
+      <p v-if="error" class="flex items-start gap-2 rounded-ctl bg-danger-soft p-3 text-danger" role="alert"><TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ error }}</p>
+      <Btn class="w-full" :disabled="busy" @click="toggleMode"><component :is="owner ? Hash : KeyRound" class="size-5" aria-hidden="true" />{{ owner ? t('login.staffMode') : t('login.owner') }}</Btn>
+    </main>
   </div>
 </template>
