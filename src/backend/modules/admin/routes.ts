@@ -4,6 +4,7 @@ import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import type { FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { BUSINESS_TYPES, uuidv7 } from '@pos/shared';
+import { invalidate } from '../../lib/cache.ts';
 import { config } from '../../lib/config.ts';
 import { db } from '../../lib/db.ts';
 import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
@@ -43,6 +44,8 @@ async function mustClient(id: string): Promise<ClientRow> {
   if (!c) throw notFound('Client');
   return c;
 }
+
+const IMPERSONATION_MINUTES = 60;
 
 declare module 'fastify' { interface FastifyRequest { admin: { id: string; name: string } } }
 
@@ -144,8 +147,22 @@ export const adminRoutes: FastifyPluginAsyncTypebox = async (app) => {
         next.subscriptionEndsAt = new Date(base + extendDays * 86_400_000).toISOString();
       }
       if (Object.keys(next).length) await sql`select admin_set_client(${req.params.id}::uuid, ${JSON.stringify(next)}::jsonb)`.execute(db);
+      await invalidate(before.id, 'me', 'sub', 'outlet', 'catalog', 'vendors');   // type, plan or suspension changed: drop everything cached for them
       await record(req, before.id, 'client.updated', { changes: { ...next, ...(force ? { force } : {}) }, ...(extendDays ? { extendDays } : {}) });
       return shape(await mustClient(before.id));
+    });
+
+    // Super admin full access: a short-lived token that acts as the client's admin (owner). It cannot be refreshed, is
+    // stamped with the platform admin's id, and every change made with it is written to the platform audit log.
+    scope.post('/clients/:id/impersonate', {
+      schema: { tags: tag, params: IdParam, body: Type.Object({ reason: Type.Optional(Type.String({ maxLength: 200 })) }) },
+    }, async (req) => {
+      const c = await mustClient(req.params.id);
+      const ownerId = (await sql<{ id: string | null }>`select admin_owner_id(${c.id}::uuid) as id`.execute(db)).rows[0]?.id;
+      if (!ownerId) throw notFound('Owner');
+      const accessToken = app.jwt.sign({ sub: ownerId, tid: c.id, role: 'owner', imp: req.admin.id }, { expiresIn: `${IMPERSONATION_MINUTES}m` });
+      await record(req, c.id, 'client.impersonated', { reason: req.body.reason ?? null, minutes: IMPERSONATION_MINUTES });
+      return { accessToken, expiresIn: IMPERSONATION_MINUTES * 60, client: { id: c.id, name: c.name, businessType: c.businessType } };
     });
 
     scope.post('/clients/:id/reset-owner-password', { schema: { tags: tag, params: IdParam } }, async (req) => {

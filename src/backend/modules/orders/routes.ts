@@ -10,7 +10,7 @@ import { conflict, notFound, unprocessable } from '../../lib/errors.ts';
 import { assertInOutlet } from '../../lib/guards.ts';
 import { Approval, clean, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess } from '../../plugins/auth.ts';
-import { assertQty } from '../stock/service.ts';
+import { assertInStock, assertQty } from '../stock/service.ts';
 import { assertOpen, lockOrder, orderDetail, recordEvent, setTableStatus } from './service.ts';
 
 const Channel = Type.Union(['dine_in', 'takeaway', 'zomato', 'swiggy', 'counter', 'job'].map((c) => Type.Literal(c)));
@@ -94,6 +94,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const groups = groupIds.length ? await trx.selectFrom('modifierGroups').selectAll().where('id', 'in', groupIds).where('archivedAt', 'is', null).execute() : [];
       const mods = groupIds.length ? await trx.selectFrom('modifiers').selectAll().where('groupId', 'in', groupIds).execute() : [];
 
+      await assertInStock(trx, { tenantId: req.auth.tenantId, outlet: req.outlet, orderId: order.id, wants: req.body.items.map((l) => { const m = menu.find((x) => x.id === l.menuItemId)!; return { id: m.id, name: m.name, unit: m.unit, trackStock: m.trackStock, stockQty: m.stockQty, qty: l.qty }; }) });
       const ids: string[] = [];
       for (const line of req.body.items) {
         const item = menu.find((m) => m.id === line.menuItemId)!;
@@ -138,7 +139,11 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const item = await trx.selectFrom('orderItems').selectAll().where('id', '=', req.params.itemId).where('orderId', '=', order.id).executeTakeFirst();
     if (!item) throw notFound('Order item');
     if (item.status !== 'pending') throw conflict('item_already_fired', 'Fired items cannot be edited; void and re-add instead');
-    if (req.body.qty !== undefined) assertQty(item.unit, req.body.qty, item.name);
+    if (req.body.qty !== undefined) {
+      assertQty(item.unit, req.body.qty, item.name);
+      const m = await trx.selectFrom('menuItems').select(['id', 'name', 'unit', 'trackStock', 'stockQty']).where('id', '=', item.menuItemId).executeTakeFirst();
+      if (m) await assertInStock(trx, { tenantId: req.auth.tenantId, outlet: req.outlet, orderId: order.id, excludeLineId: item.id, wants: [{ ...m, qty: req.body.qty }] });
+    }
     const row = await trx.updateTable('orderItems').set({ qty: req.body.qty ?? item.qty, note: req.body.note ?? item.note, course: req.body.course ?? item.course })
       .where('id', '=', item.id).returningAll().executeTakeFirstOrThrow();
     await recordEvent(trx, order, 'item_edited', req.auth.userId, { itemId: item.id, ...req.body });

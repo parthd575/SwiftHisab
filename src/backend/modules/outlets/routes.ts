@@ -5,6 +5,7 @@ import { audit } from '../../lib/audit.ts';
 import { withTenant } from '../../lib/db.ts';
 import { forbidden } from '../../lib/errors.ts';
 import { clean, OutletParams, Uuid } from '../../lib/schemas.ts';
+import { cachedReply } from '../../lib/cache.ts';
 import { outletAccess, requireRole } from '../../plugins/auth.ts';
 
 const Gstin = Type.String({ pattern: '^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$' });
@@ -23,12 +24,12 @@ const SettingsPatch = Type.Object({
 });
 
 export const outletRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  app.get('/outlets', { schema: { tags: ['outlets'] } }, async (req) =>
-    withTenant(req.auth.tenantId, async (trx) => {
+  app.get('/outlets', { schema: { tags: ['outlets'] } }, async (req, reply) =>
+    cachedReply(req, reply, 'outlet', `list:${req.auth.role === 'owner' ? 'owner' : req.auth.userId}`, 300, () => withTenant(req.auth.tenantId, async (trx) => {
       const q = trx.selectFrom('outlets').selectAll().orderBy('createdAt');
       if (req.auth.role === 'owner') return q.execute();
       return q.where('id', 'in', trx.selectFrom('userOutlets').select('outletId').where('userId', '=', req.auth.userId)).execute();
-    }));
+    })));
 
   app.post('/outlets', {
     preHandler: requireRole('owner'),
@@ -79,13 +80,14 @@ export const outletRoutes: FastifyPluginAsyncTypebox = async (app) => {
         settings: Type.Optional(SettingsPatch),
         defaultGstBps: Type.Optional(Type.Union([0, 250, 500, 1200, 1800, 2800].map((r) => Type.Literal(r)))),
         roundOff: Type.Optional(Type.Boolean()),
+        allowNegativeStock: Type.Optional(Type.Boolean()),
         serviceChargeEnabled: Type.Optional(Type.Boolean()),
         serviceChargeBps: Type.Optional(Type.Integer({ minimum: 0, maximum: 2000 })),
       }),
     },
   }, async (req) => {
     const b = req.body;
-    const fiscal = ['gstin', 'fssaiNumber', 'invoicePrefix', 'taxMode', 'pricesIncludeTax', 'serviceChargeEnabled', 'serviceChargeBps', 'defaultGstBps', 'roundOff'];
+    const fiscal = ['gstin', 'fssaiNumber', 'invoicePrefix', 'taxMode', 'pricesIncludeTax', 'serviceChargeEnabled', 'serviceChargeBps', 'defaultGstBps', 'roundOff', 'allowNegativeStock'];
     if (req.auth.role !== 'owner' && fiscal.some((k) => k in b)) {
       throw forbidden('owner_required', 'Only the owner can change tax and billing settings');
     }

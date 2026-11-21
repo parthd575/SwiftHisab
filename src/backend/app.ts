@@ -7,6 +7,9 @@ import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { config } from './lib/config.ts';
+import { uuidv7 } from '@pos/shared';
+import { cacheGroupsFor } from './lib/cache-rules.ts';
+import { invalidate } from './lib/cache.ts';
 import { db } from './lib/db.ts';
 import { AppError } from './lib/errors.ts';
 import { authenticate } from './plugins/auth.ts';
@@ -22,6 +25,10 @@ import { garageRoutes } from './modules/garage/routes.ts';
 import { vendorRoutes } from './modules/vendors/routes.ts';
 import { customerRoutes } from './modules/customers/routes.ts';
 import { catalogRoutes } from './modules/catalog/routes.ts';
+import { historyRoutes } from './modules/history/routes.ts';
+import { documentRoutes } from './modules/documents/routes.ts';
+import { purchasingRoutes } from './modules/purchasing/routes.ts';
+import { translateRoutes } from './modules/translate/routes.ts';
 import { orderRoutes } from './modules/orders/routes.ts';
 import { kotRoutes } from './modules/orders/kots.ts';
 import { billingRoutes } from './modules/billing/routes.ts';
@@ -110,13 +117,32 @@ export async function buildApp(): Promise<App> {
     scope.addHook('preHandler', assertWritable); // view-only once the subscription and its grace period have ended
     scope.addHook('preHandler', idempotencyStart);
     scope.addHook('onSend', idempotencyFinish);
+    // Everything a super admin changes while acting as a client's admin is kept in the platform audit log.
+    // A successful change drops the cached reads it could affect (see lib/cache.ts). It runs before the reply is sent, so the
+    // person who made the change (and anyone after them) never reads the old value. Reads never come here.
+    scope.addHook('onSend', async (req, reply, payload) => {
+      if (req.auth && reply.statusCode < 400 && req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+        const groups = cacheGroupsFor(req.method, req.url.split('?')[0]!);
+        if (groups.length) await invalidate(req.auth.tenantId, ...groups);
+      }
+      return payload;
+    });
+    scope.addHook('onResponse', async (req, reply) => {
+      if (!req.auth?.imp || req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
+      await db.insertInto('platformAudit').values({ id: uuidv7(), adminId: req.auth.imp, clientId: req.auth.tenantId, action: 'impersonation.write',
+        detail: JSON.stringify({ method: req.method, route: req.routeOptions.url ?? req.url, status: reply.statusCode }) }).execute().catch((e) => req.log.error(e, 'impersonation audit failed'));
+    });
     await scope.register(userRoutes);
     await scope.register(outletRoutes);
     await scope.register(setupRoutes);
     await scope.register(catalogRoutes);
+    await scope.register(translateRoutes);
+    await scope.register(documentRoutes);
+    await scope.register(historyRoutes);
     await scope.register(stockRoutes);
     await scope.register(customerRoutes);
     await scope.register(vendorRoutes);
+    await scope.register(purchasingRoutes);
     await scope.register(garageRoutes);
     await scope.register(orderRoutes);
     await scope.register(kotRoutes);

@@ -2,7 +2,7 @@ import { isDecimalUnit, uuidv7 } from '@pos/shared';
 import { sql } from 'kysely';
 import type { Trx } from '../../lib/db.ts';
 import type { StockMovementsTable } from '../../lib/db-types.ts';
-import { unprocessable } from '../../lib/errors.ts';
+import { conflict, unprocessable } from '../../lib/errors.ts';
 
 export function assertQty(unit: string, qty: number, name: string): void {
   if (!(qty > 0)) throw unprocessable('invalid_quantity', `${name}: quantity must be more than zero`);
@@ -28,4 +28,31 @@ export async function trackedLines(trx: Trx, orderId: string) {
     .select(['i.menuItemId as itemId', sql<number>`sum(i.qty)`.as('qty')])
     .where('i.orderId', '=', orderId).where('i.status', '!=', 'voided').where('m.trackStock', '=', true).groupBy('i.menuItemId').execute();
   return rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) }));
+}
+
+/**
+ * A kirana store sells only what is on the shelf, unless the owner allows selling below zero.
+ * Called before lines are added to (or enlarged in) a bill; `wants` is what is being added, `excludeLineId` the line being resized.
+ */
+export async function isKirana(trx: Trx, tenantId: string): Promise<boolean> {
+  return (await trx.selectFrom('tenants').select('businessType').where('id', '=', tenantId).executeTakeFirst())?.businessType === 'kirana';
+}
+
+export async function assertInStock(trx: Trx, a: { tenantId: string; outlet: { allowNegativeStock: boolean }; orderId: string; wants: { id: string; name: string; unit: string; trackStock: boolean; stockQty: number; qty: number }[]; excludeLineId?: string }) {
+  if (a.outlet.allowNegativeStock) return;
+  const tracked = a.wants.filter((w) => w.trackStock);
+  if (!tracked.length) return;
+  if (!(await isKirana(trx, a.tenantId))) return;
+  const inBill = await trx.selectFrom('orderItems').select(['menuItemId', sql<number>`sum(qty)`.as('qty')])
+    .where('orderId', '=', a.orderId).where('status', '!=', 'voided').where('menuItemId', 'in', tracked.map((w) => w.id))
+    .$if(!!a.excludeLineId, (q) => q.where('id', '!=', a.excludeLineId!)).groupBy('menuItemId').execute();
+  const have = new Map(inBill.map((r) => [r.menuItemId, Number(r.qty)]));
+  const asked = new Map<string, number>();
+  for (const w of tracked) asked.set(w.id, (asked.get(w.id) ?? 0) + w.qty);
+  for (const w of tracked) {
+    if ((have.get(w.id) ?? 0) + (asked.get(w.id) ?? 0) > w.stockQty + 1e-9) {
+      const left = Math.max(0, w.stockQty);
+      throw conflict('out_of_stock', `${w.name}: only ${left} ${w.unit} in stock`);
+    }
+  }
 }

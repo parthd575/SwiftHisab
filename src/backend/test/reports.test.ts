@@ -70,6 +70,7 @@ test('kirana reports: profit uses the buying price, stock value, reorder list wi
   const salt = (await api('POST', `${O}/items`, { token: t.token, body: { name: 'Salt', kind: 'product', unit: 'pc', basePricePaise: 2000, gstRateBps: 0, hsnSac: '2501' } })).json;
   const vendor = (await api('POST', `${O}/vendors`, { token: t.token, body: { name: 'Anaj Traders' } })).json;
   await api('POST', `${O}/stock/movements`, { token: t.token, body: { itemId: rice.id, kind: 'purchase', qty: 10, unitCostPaise: 7000, vendorId: vendor.id } });
+  await api('POST', `${O}/stock/movements`, { token: t.token, body: { itemId: salt.id, kind: 'opening', qty: 2 } });
   const cust = (await api('POST', `${O}/customers`, { token: t.token, body: { name: 'Meena Ben', phone: '9876500001' } })).json;
   const o = (await api('POST', `${O}/orders`, { token: t.token, body: { channel: 'counter', customerId: cust.id } })).json;
   await api('POST', `${O}/orders/${o.id}/items`, { token: t.token, body: { items: [{ menuItemId: rice.id, qty: 6 }, { menuItemId: salt.id, qty: 2 }] } });
@@ -84,7 +85,8 @@ test('kirana reports: profit uses the buying price, stock value, reorder list wi
   assert.equal(stock.rows[0].qty, 4);
   assert.equal(stock.rows[0].costValue, 28000);
   const reorder = (await run(t, 'reorder-list')).rows;
-  assert.equal(reorder[0].name, 'Rice'); assert.equal(reorder[0].vendor, 'Anaj Traders'); assert.equal(reorder[0].lastCost, 7000);
+  const rr = reorder.find((x: any) => x.name === 'Rice');
+  assert.equal(rr.vendor, 'Anaj Traders'); assert.equal(rr.lastCost, 7000);
   const dues = (await run(t, 'khata-dues')).rows;
   assert.equal(dues[0].name, 'Meena Ben'); assert.equal(dues[0].balance, inv.totalPaise);
   assert.equal((await run(t, 'customer-sales')).rows[0].name, 'Meena Ben');

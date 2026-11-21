@@ -22,7 +22,7 @@ export interface OutletsTable {
   gstin: string | null; fssaiNumber: string | null; taxMode: G<'regular' | 'composition'>;
   pricesIncludeTax: G<boolean>; serviceChargeEnabled: G<boolean>; serviceChargeBps: G<number>;
   invoicePrefix: G<string>; upiVpa: string | null; timezone: G<string>; createdAt: G<Date>;
-  phone: string | null; logo: string | null; defaultGstBps: G<number>; roundOff: G<boolean>; settings: JsonOpt;
+  phone: string | null; logo: string | null; defaultGstBps: G<number>; roundOff: G<boolean>; settings: JsonOpt; allowNegativeStock: G<boolean>;
 }
 
 export interface UsersTable {
@@ -72,6 +72,13 @@ export interface MenuItemsTable {
 
 type Unit = import('@pos/shared').Unit;
 
+export interface OutletDocumentsTable { id: string; tenantId: string; outletId: string; kind: 'gst' | 'fssai'; filename: string; mime: string; sizeBytes: number; data: Buffer; uploadedBy: string | null; uploadedAt: G<Date> }
+export type PoStatus = 'draft' | 'ordered' | 'partial' | 'received' | 'cancelled';
+export interface PurchaseOrdersTable { id: string; tenantId: string; outletId: string; vendorId: string; poNo: number; status: G<PoStatus>; expectedOn: string | null; note: string | null; orderedAt: Date | null; closedAt: Date | null; createdBy: string | null; createdAt: G<Date>; updatedAt: G<Date> }
+export interface PurchaseOrderLinesTable { id: string; tenantId: string; poId: string; itemId: string; name: string; unit: string; qty: number; unitCostPaise: number; receivedQty: G<number>; sort: G<number> }
+export interface PurchaseReceiptsTable { id: string; tenantId: string; outletId: string; poId: string | null; vendorId: string; billNo: string | null; billDate: string | null; amountPaise: number; note: string | null; receivedAt: G<Date>; createdBy: string | null }
+export interface PurchaseReceiptLinesTable { id: string; tenantId: string; receiptId: string; poLineId: string | null; itemId: string; name: string; unit: string; qty: number; unitCostPaise: number }
+export interface VendorPaymentsTable { id: string; tenantId: string; outletId: string; vendorId: string; receiptId: string | null; amountPaise: number; method: 'cash' | 'upi' | 'card' | 'bank' | 'other'; ref: string | null; note: string | null; paidAt: G<Date>; createdBy: string | null }
 export interface VendorsTable { id: string; tenantId: string; name: string; phone: string | null; contactPerson: string | null; category: string | null; gstin: string | null; address: string | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
 export interface CustomersTable { id: string; tenantId: string; name: string; phone: string | null; gstin: string | null; address: string | null; notes: string | null; archivedAt: G<Date | null>; createdAt: G<Date> }
 export interface LedgerEntriesTable {
@@ -157,5 +164,6 @@ export interface DB {
   modifiers: ModifiersTable; menuItems: MenuItemsTable; itemModifierGroups: ItemModifierGroupsTable;
   orders: OrdersTable; kots: KotsTable; orderItems: OrderItemsTable; counters: CountersTable;
   invoices: InvoicesTable; payments: PaymentsTable; orderEvents: OrderEventsTable;
-  vendors: VendorsTable; vehicles: VehiclesTable; jobCards: JobCardsTable; customers: CustomersTable; ledgerEntries: LedgerEntriesTable; stockMovements: StockMovementsTable; platformAudit: PlatformAuditTable; auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
+  purchaseOrders: PurchaseOrdersTable; purchaseOrderLines: PurchaseOrderLinesTable; purchaseReceipts: PurchaseReceiptsTable; purchaseReceiptLines: PurchaseReceiptLinesTable; vendorPayments: VendorPaymentsTable;
+  outletDocuments: OutletDocumentsTable; vendors: VendorsTable; vehicles: VehiclesTable; jobCards: JobCardsTable; customers: CustomersTable; ledgerEntries: LedgerEntriesTable; stockMovements: StockMovementsTable; platformAudit: PlatformAuditTable; auditHeads: AuditHeadsTable; auditLog: AuditLogTable; idempotencyKeys: IdempotencyKeysTable;
 }

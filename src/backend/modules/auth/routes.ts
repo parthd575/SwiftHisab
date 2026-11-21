@@ -8,6 +8,7 @@ import { db, withTenant, type Trx } from '../../lib/db.ts';
 import { subscriptionOf } from '../../lib/subscription.ts';
 import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
 import { hashSecret, sha256, verifySecret } from '../../lib/password.ts';
+import { cachedReply } from '../../lib/cache.ts';
 import { authenticate } from '../../plugins/auth.ts';
 import { issueTokens } from './tokens.ts';
 import { createBusiness } from './provision.ts';
@@ -150,12 +151,12 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   // Plan, status and days remaining.
-  app.get('/subscription', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
+  app.get('/subscription', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req, reply) => cachedReply(req, reply, 'sub', 'status', 30, () => withTenant(req.auth.tenantId, async (trx) => {
     return subscriptionOf(await trx.selectFrom('tenants').select(['plan', 'subscriptionStatus', 'subscriptionEndsAt']).where('id', '=', req.auth.tenantId).executeTakeFirstOrThrow());
-  }));
+  })));
 
-  app.get('/me', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req) => {
-    return withTenant(req.auth.tenantId, async (trx) => {
+  app.get('/me', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req, reply) => {
+    return cachedReply(req, reply, 'me', `${req.auth.userId}:${req.auth.imp ? 'imp' : 'user'}`, 120, () => withTenant(req.auth.tenantId, async (trx) => {
       const user = await trx.selectFrom('users').select(['id', 'name', 'email', 'staffCode', 'role', 'active'])
         .where('id', '=', req.auth.userId).executeTakeFirst();
       if (!user) throw notFound('User');
@@ -164,7 +165,7 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
         : await trx.selectFrom('outlets').innerJoin('userOutlets', 'userOutlets.outletId', 'outlets.id')
             .select(['outlets.id', 'outlets.name']).where('userOutlets.userId', '=', user.id).execute();
       const tenant = await trx.selectFrom('tenants').select(['slug', 'businessType']).where('id', '=', req.auth.tenantId).executeTakeFirst();
-      return { ...user, tenantId: req.auth.tenantId, tenantSlug: tenant?.slug ?? null, businessType: tenant?.businessType ?? 'restaurant', outlets };
-    });
+      return { ...user, tenantId: req.auth.tenantId, tenantSlug: tenant?.slug ?? null, businessType: tenant?.businessType ?? 'restaurant', outlets, impersonating: !!req.auth.imp };
+    }));
   });
 };

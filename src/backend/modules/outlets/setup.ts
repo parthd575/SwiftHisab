@@ -7,6 +7,7 @@ import { forbidden, notFound } from '../../lib/errors.ts';
 import { assertInOutlet } from '../../lib/guards.ts';
 import { clean, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess, requireRole } from '../../plugins/auth.ts';
+import { cachedReply } from '../../lib/cache.ts';
 
 const TableStatus = Type.Union(['vacant', 'occupied', 'bill_printed', 'cleaning'].map((s) => Type.Literal(s)));
 
@@ -16,8 +17,8 @@ export const setupRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const base = '/outlets/:outletId';
 
   // ---- floors (Indoor / Garden / Rooftop ... configurable per outlet)
-  app.get(`${base}/floors`, { preHandler: read, schema: { tags: ['setup'], params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, (trx) => trx.selectFrom('floors').selectAll().where('outletId', '=', req.outlet.id).orderBy('sort').orderBy('name').execute()));
+  app.get(`${base}/floors`, { preHandler: read, schema: { tags: ['setup'], params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'catalog', `floors:${req.outlet.id}`, 300, () => withTenant(req.auth.tenantId, (trx) => trx.selectFrom('floors').selectAll().where('outletId', '=', req.outlet.id).orderBy('sort').orderBy('name').execute())));
 
   app.post(`${base}/floors`, {
     preHandler: write,
@@ -41,8 +42,8 @@ export const setupRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   // ---- stations (kitchen, barista, ...)
-  app.get(`${base}/stations`, { preHandler: read, schema: { tags: ['setup'], params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, (trx) => trx.selectFrom('stations').selectAll().where('outletId', '=', req.outlet.id).orderBy('name').execute()));
+  app.get(`${base}/stations`, { preHandler: read, schema: { tags: ['setup'], params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'catalog', `stations:${req.outlet.id}`, 300, () => withTenant(req.auth.tenantId, (trx) => trx.selectFrom('stations').selectAll().where('outletId', '=', req.outlet.id).orderBy('name').execute())));
 
   app.post(`${base}/stations`, {
     preHandler: write,

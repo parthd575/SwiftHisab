@@ -8,6 +8,8 @@ import { notFound } from '../../lib/errors.ts';
 import { assertInOutlet } from '../../lib/guards.ts';
 import { clean, Names, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess, requireRole } from '../../plugins/auth.ts';
+import { cachedReply } from '../../lib/cache.ts';
+import { isKirana } from '../stock/service.ts';
 
 const GST_RATES = [0, 250, 500, 1200, 1800, 2800].map((r) => Type.Literal(r));
 const VegType = Type.Union(['veg', 'non_veg', 'egg', 'jain'].map((v) => Type.Literal(v)));
@@ -41,9 +43,9 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const base = '/outlets/:outletId';
 
   // ------------------------------------------------------------ categories
-  app.get(`${base}/categories`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, (trx) => trx.selectFrom('categories').selectAll()
-      .where('outletId', '=', req.outlet.id).where('archivedAt', 'is', null).orderBy('sort').orderBy('name').execute()));
+  app.get(`${base}/categories`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'catalog', `categories:${req.outlet.id}`, 300, () => withTenant(req.auth.tenantId, (trx) => trx.selectFrom('categories').selectAll()
+      .where('outletId', '=', req.outlet.id).where('archivedAt', 'is', null).orderBy('sort').orderBy('name').execute())));
 
   app.post(`${base}/categories`, {
     preHandler: write,
@@ -84,8 +86,8 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return groups.map((g) => ({ ...g, modifiers: mods.filter((m) => m.groupId === g.id) }));
     });
 
-  app.get(`${base}/modifier-groups`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, (trx) => listGroups(trx, req.outlet.id)));
+  app.get(`${base}/modifier-groups`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'catalog', `groups:${req.outlet.id}`, 300, () => withTenant(req.auth.tenantId, (trx) => listGroups(trx, req.outlet.id))));
 
   app.post(`${base}/modifier-groups`, {
     preHandler: write,
@@ -193,14 +195,14 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get(`${base}/items`, {
     preHandler: read,
     schema: { tags: ['catalog'], params: OutletParams, querystring: Type.Object({ categoryId: Type.Optional(Uuid), includeArchived: Type.Optional(Type.Boolean()) }) },
-  }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
+  }, async (req, reply) => cachedReply(req, reply, 'catalog', `items:${req.outlet.id}:${req.query.categoryId ?? ''}:${req.query.includeArchived ? 1 : 0}`, 120, () => withTenant(req.auth.tenantId, async (trx) => {
     let q = trx.selectFrom('menuItems').selectAll().where('outletId', '=', req.outlet.id).orderBy('sort').orderBy('name');
     if (!req.query.includeArchived) q = q.where('archivedAt', 'is', null);
     if (req.query.categoryId) q = q.where('categoryId', '=', req.query.categoryId);
     const items = await q.execute();
     const links = items.length ? await trx.selectFrom('itemModifierGroups').select(['itemId', 'groupId']).where('itemId', 'in', items.map((i) => i.id)).execute() : [];
     return items.map((i) => ({ ...i, modifierGroupIds: links.filter((l) => l.itemId === i.id).map((l) => l.groupId) }));
-  }));
+  })));
 
   app.post(`${base}/items`, {
     preHandler: write,
@@ -216,7 +218,7 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
         name: b.name, names: j(b.names), description: b.description ?? null, basePricePaise: b.basePricePaise,
         gstRateBps: b.gstRateBps ?? 500, hsnSac: b.hsnSac ?? '9963', vegType: b.vegType ?? 'veg', sort: b.sort ?? 0, isFavourite: b.isFavourite ?? false, archivedAt: null,
         kind: b.kind ?? 'dish', unit: b.unit ?? 'pc', barcode: b.barcode ?? null, mrpPaise: b.mrpPaise ?? null, purchasePricePaise: b.purchasePricePaise ?? null,
-        trackStock: b.trackStock ?? false, reorderLevel: b.reorderLevel ?? null,
+        trackStock: (b.kind === 'product' && await isKirana(trx, req.auth.tenantId)) || (b.trackStock ?? false), reorderLevel: b.reorderLevel ?? null,
       }).returningAll().executeTakeFirstOrThrow();
       await setItemGroups(trx, req.auth.tenantId, req.outlet.id, id, b.modifierGroupIds ?? []);
       return { ...row, modifierGroupIds: b.modifierGroupIds ?? [] };
@@ -252,6 +254,8 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { modifierGroupIds, names, ...rest } = req.body;
     if (rest.categoryId) await assertInOutlet(trx, 'categories', [rest.categoryId], req.outlet.id);
     if (rest.stationId) await assertInOutlet(trx, 'stations', [rest.stationId], req.outlet.id);
+    const cur = await trx.selectFrom('menuItems').select('kind').where('id', '=', req.params.itemId).executeTakeFirst();
+    if (cur?.kind === 'product' && rest.trackStock === false && await isKirana(trx, req.auth.tenantId)) rest.trackStock = true;   // a kirana store always tracks stock
     const row = await trx.updateTable('menuItems').set(clean({ ...rest, names: names ? j(names) : undefined }))
       .where('id', '=', req.params.itemId).where('outletId', '=', req.outlet.id).returningAll().executeTakeFirst();
     if (!row) throw notFound('Item');
@@ -278,8 +282,8 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   // ------------------------------------------------------------ full menu (single payload for client caching)
-  app.get(`${base}/menu`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, async (trx) => {
+  app.get(`${base}/menu`, { preHandler: read, schema: { tags: ['catalog'], params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'catalog', `menu:${req.outlet.id}`, 60, () => withTenant(req.auth.tenantId, async (trx) => {
       // Most-ordered dishes of the last 30 days feed Quick picks after the owner's pinned ones; computed here so one cached payload serves the screen.
       const popular = await sql<{ id: string }>`select menu_item_id as id from order_items where outlet_id = ${req.outlet.id} and status <> 'voided' and created_at > now() - interval '30 days' group by menu_item_id order by sum(qty) desc limit 8`.execute(trx);
       const [categories, items, groups, links, stations] = await Promise.all([
@@ -300,5 +304,5 @@ export const catalogRoutes: FastifyPluginAsyncTypebox = async (app) => {
         categories: categories.map((c) => ({ ...c, items: items.filter((i) => i.categoryId === c.id).map(withGroups) })),
         uncategorized: items.filter((i) => !i.categoryId).map(withGroups),
       };
-    }));
+    })));
 };

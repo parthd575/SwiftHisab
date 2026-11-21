@@ -217,6 +217,20 @@ export const REPORTS: Def[] = [
       select coalesce(v.name, 'No vendor') as vendor, count(*)::int as receipts, count(distinct s.item_id)::int as products, coalesce(round(sum(s.qty_delta * s.unit_cost_paise)), 0)::int as spent
       from stock_movements s left join vendors v on v.id = s.vendor_id
       where s.outlet_id = ${c.outletId} and s.kind = 'purchase' and ${between('s.created_at', c)} group by 1 order by spent desc`) },
+  { key: 'vendor-payables', group: 'purchases', asOf: true, types: ALL, columns: [{ key: 'vendor', kind: 'text' }, money('billed'), money('paid'), money('balance'), { key: 'lastBill', kind: 'date' }],
+    run: (trx, c) => rows(trx, sql`
+      select v.name as vendor, coalesce(r.billed, 0)::int as billed, coalesce(x.paid, 0)::int as paid, (coalesce(r.billed, 0) - coalesce(x.paid, 0))::int as balance, r.last::text as "lastBill"
+      from vendors v
+      left join (select vendor_id, sum(amount_paise) as billed, max((received_at at time zone ${c.tz})::date) as last from purchase_receipts where outlet_id = ${c.outletId} group by 1) r on r.vendor_id = v.id
+      left join (select vendor_id, sum(amount_paise) as paid from vendor_payments where outlet_id = ${c.outletId} group by 1) x on x.vendor_id = v.id
+      where r.billed is not null or x.paid is not null order by (coalesce(r.billed, 0) - coalesce(x.paid, 0)) desc, v.name`) },
+  { key: 'purchase-orders', group: 'purchases', types: ALL, columns: [{ key: 'poNo', kind: 'int' }, { key: 'date', kind: 'date' }, { key: 'vendor', kind: 'text' }, { key: 'status', kind: 'text' }, { key: 'expected', kind: 'date' }, money('ordered'), { key: 'receivedPct', kind: 'pct' }],
+    run: (trx, c) => rows(trx, sql`
+      select p.po_no as "poNo", (p.created_at at time zone ${c.tz})::date::text as date, v.name as vendor, p.status, p.expected_on::text as expected,
+        (select coalesce(sum(round(l.qty * l.unit_cost_paise)), 0)::int from purchase_order_lines l where l.po_id = p.id) as ordered,
+        (select round(coalesce(sum(least(l.received_qty, l.qty)) / nullif(sum(l.qty), 0), 0) * 100, 1)::float8 from purchase_order_lines l where l.po_id = p.id) as "receivedPct"
+      from purchase_orders p join vendors v on v.id = p.vendor_id
+      where p.outlet_id = ${c.outletId} and p.status <> 'draft' and ${between('p.created_at', c)} order by p.po_no desc`) },
 ];
 
 export const reportFor = (type: BusinessType, key: string) => REPORTS.find((r) => r.key === key && r.types.includes(type));

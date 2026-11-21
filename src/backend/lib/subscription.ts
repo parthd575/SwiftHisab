@@ -29,6 +29,7 @@ const columns = ['plan', 'subscriptionStatus', 'subscriptionEndsAt'] as const;
 
 /** Writes are refused once the grace period is over. Reads, printing past bills and signing in/out keep working. */
 export async function assertWritable(req: FastifyRequest): Promise<void> {
+  if (req.auth.imp) return;   // a super admin can always fix things, even on an expired account
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' || req.url.split('?')[0]!.endsWith('/reprint')) return;
   const t = await withTenant(req.auth.tenantId, (trx) => trx.selectFrom('tenants').select(columns).where('id', '=', req.auth.tenantId).executeTakeFirstOrThrow());
   if (subscriptionOf(t).readOnly) throw new AppError(402, 'subscription_read_only', 'The subscription has ended, so SwiftHisab is view-only. Contact SwiftHisab support to start it again.');

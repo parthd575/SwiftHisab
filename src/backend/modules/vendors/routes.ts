@@ -6,6 +6,7 @@ import { withTenant } from '../../lib/db.ts';
 import { notFound } from '../../lib/errors.ts';
 import { clean, OutletIdParams, OutletParams } from '../../lib/schemas.ts';
 import { outletAccess, requireRole } from '../../plugins/auth.ts';
+import { cachedReply } from '../../lib/cache.ts';
 
 const Opt = (max: number) => Type.Optional(Type.Union([Type.String({ maxLength: max }), Type.Null()]));
 const Fields = {
@@ -20,9 +21,12 @@ export const vendorRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const read = [outletAccess, requireRole('cashier')], write = [outletAccess, requireRole('manager')];
   const base = '/outlets/:outletId/vendors', tag = ['vendors'];
 
-  app.get(base, { preHandler: read, schema: { tags: tag, params: OutletParams } }, async (req) =>
-    withTenant(req.auth.tenantId, (trx) => trx.selectFrom('vendors').select(['id', 'name', 'phone', 'contactPerson', 'category', 'gstin'])
-      .where('archivedAt', 'is', null).orderBy(sql`lower(name)`).limit(500).execute()));
+  app.get(base, { preHandler: read, schema: { tags: tag, params: OutletParams } }, async (req, reply) =>
+    cachedReply(req, reply, 'vendors', `list:${req.outlet.id}`, 120, () => withTenant(req.auth.tenantId, (trx) => trx.selectFrom('vendors').select(['id', 'name', 'phone', 'contactPerson', 'category', 'gstin'])
+      // What we owe them (billed less paid) and how many orders are still open with them.
+      .select(sql<number>`(coalesce((select sum(amount_paise) from purchase_receipts r where r.vendor_id = vendors.id), 0) - coalesce((select sum(amount_paise) from vendor_payments x where x.vendor_id = vendors.id), 0))::int`.as('payablePaise'))
+      .select(sql<number>`(select count(*) from purchase_orders p where p.vendor_id = vendors.id and p.status in ('ordered', 'partial'))::int`.as('openOrders'))
+      .where('archivedAt', 'is', null).orderBy(sql`lower(name)`).limit(500).execute())));
 
   app.post(base, { preHandler: write, schema: { tags: tag, params: OutletParams, body: Type.Object({ id: Type.Optional(Type.String({ format: 'uuid' })), ...Fields }) } }, async (req, reply) => {
     const b = req.body;

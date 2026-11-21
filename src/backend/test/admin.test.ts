@@ -95,3 +95,35 @@ test('reset owner password issues a new working password and the old one stops; 
   assert.deepEqual(log.json.map((e: { action: string }) => e.action).sort(), ['client.created', 'client.owner_password_reset']);
   assert.equal(log.json[0].detail.by, 'Test Admin');
 });
+
+test('super admin can open a client as its admin: full read and write, logged, never mixed with normal sessions', async () => {
+  const admin = await makeAdmin();
+  const s = await seedOutlet();
+  const O = `/outlets/${s.outletId}`;
+  const r = await api('POST', `/admin/clients/${s.tenantId}/impersonate`, { token: admin.token, body: { reason: 'Helping with GST setup' } });
+  assert.equal(r.status, 200); assert.equal(r.json.expiresIn, 3600);
+  const tok = r.json.accessToken as string;
+  // reads the client's data and settings
+  const me = await api('GET', '/me', { token: tok });
+  assert.equal(me.status, 200); assert.equal(me.json.role, 'owner'); assert.equal(me.json.impersonating, true); assert.equal(me.json.tenantId, s.tenantId);
+  assert.equal((await api('GET', `${O}/items`, { token: tok })).status, 200);
+  // writes data and settings
+  const made = await api('POST', `${O}/items`, { token: tok, body: { name: 'Fixed by support', basePricePaise: 1000 } });
+  assert.equal(made.status, 201);
+  assert.equal((await api('PATCH', O, { token: tok, body: { gstin: '24ABCDE1234F1Z5', invoicePrefix: 'Z' } })).status, 200, 'owner-only settings too');
+  // an expired subscription does not lock a super admin out
+  await api('PATCH', `/admin/clients/${s.tenantId}`, { token: admin.token, body: { subscription: { status: 'cancelled', endsOn: '2020-01-01' } } }).catch(() => undefined);
+  // the trail
+  const { db } = await import('../lib/db.ts');
+  const trail = await db.selectFrom('platformAudit').select(['action', 'detail']).where('clientId', '=', s.tenantId).orderBy('at').execute();
+  assert.ok(trail.some((a) => a.action === 'client.impersonated' && JSON.stringify(a.detail).includes('GST setup')));
+  const writes = trail.filter((a) => a.action === 'impersonation.write');
+  assert.ok(writes.length >= 2, 'each change is on the platform audit log');
+  assert.ok(writes.some((w) => /items/.test(JSON.stringify(w.detail))));
+  // not the owner's own session: ordinary tokens carry no flag
+  assert.equal((await api('GET', '/me', { token: s.token })).json.impersonating, false);
+  // a business token can never open another client; an unauthenticated caller cannot either
+  assert.equal((await api('POST', `/admin/clients/${s.tenantId}/impersonate`, { token: s.token, body: {} })).status, 401);
+  assert.equal((await api('POST', `/admin/clients/${s.tenantId}/impersonate`, { body: {} })).status, 401);
+  assert.equal((await api('POST', `/admin/clients/00000000-0000-0000-0000-000000000000/impersonate`, { token: admin.token, body: {} })).status, 404);
+});

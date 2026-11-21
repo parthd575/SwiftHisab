@@ -118,6 +118,9 @@ async function backdate(tenantId: string, interval: string, status = 'trial') {
   await admin.connect();
   await admin.query(`update tenants set subscription_ends_at = now() + interval '${interval}', subscription_status = $2 where id = $1`, [tenantId, status]);
   await admin.end();
+  // In the product this is an admin change, which drops the cached subscription and profile; the shortcut here must do the same.
+  const { invalidate } = await import('../lib/cache.ts');
+  await invalidate(tenantId, 'sub', 'me');
 }
 
 test('subscription: starts as a 14-day trial, then 7 days of full-access grace, then view-only', async () => {

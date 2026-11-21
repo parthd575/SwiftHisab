@@ -90,11 +90,12 @@ export const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       if (!target) throw notFound('User');
       assertCanGrant(req.auth.role, target.role);
       if (b.role) assertCanGrant(req.auth.role, b.role);
-      await trx.updateTable('users').set(clean({
+      const fields = clean({
         name: b.name, role: b.role, active: b.active,
         pinHash: b.pin ? await hashSecret(b.pin) : undefined,
         ...(b.pin ? { failedAttempts: 0, lockedUntil: null } : {}),
-      })).where('id', '=', target.id).execute();
+      });
+      if (Object.keys(fields).length) await trx.updateTable('users').set(fields).where('id', '=', target.id).execute();   // an outlets-only change has nothing to set
       if (b.outletIds) await setOutlets(trx, req.auth.tenantId, target.id, b.outletIds);
       if (b.active === false) {
         await trx.updateTable('refreshTokens').set({ revokedAt: new Date() }).where('userId', '=', target.id).where('revokedAt', 'is', null).execute();

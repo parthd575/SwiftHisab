@@ -7,12 +7,15 @@ export async function getApp(): Promise<App> {
   await instance.ready();
   return instance;
 }
-export async function closeApp() { await instance?.close(); const { db } = await import('../lib/db.ts'); await db.destroy(); instance = undefined; }
+export async function closeApp() {
+  await instance?.close(); const { db } = await import('../lib/db.ts'); await db.destroy(); instance = undefined;
+  const { closeCache } = await import('../lib/cache.ts'); await closeCache();   // an open Redis connection would keep the test process alive
+}
 
 export interface Res<T = any> { status: number; json: T; headers: Record<string, any> }
 
 export async function api<T = any>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string,
   opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<Res<T>> {
   const app = await getApp();
