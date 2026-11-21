@@ -13,6 +13,7 @@ import CommandPalette from './CommandPalette.vue';
 import ShortcutsSheet from './ShortcutsSheet.vue';
 import ExpiryNotice from './ExpiryNotice.vue';
 import SubscriptionBanner from './SubscriptionBanner.vue';
+import ImpersonationBanner from './ImpersonationBanner.vue';
 import Kbd from '../shared/ui/Kbd.vue';
 import { useShell } from './useShell.ts';
 import { announcement, paletteOpen } from '../shared/lib/shortcuts.ts';
@@ -39,6 +40,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
     <Sidebar />
     <div class="min-w-0 flex-1">
       <div class="sticky top-0 z-30">
+      <ImpersonationBanner />
       <SubscriptionBanner />
       <header class="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:px-8">
         <span class="flex min-w-0 items-center gap-2 lg:hidden"><span class="truncate font-semibold" :title="session.me?.outlets[0]?.name">{{ session.me?.outlets[0]?.name }}</span><SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact /></span>
@@ -48,14 +50,14 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
           <button type="button" class="btn btn-secondary !min-h-11 gap-2 !px-3" :aria-label="t('sc.searchLabel')" :title="t('sc.search.open')" @click="paletteOpen = true">
             <Search class="size-5" aria-hidden="true" /><span class="hidden font-normal text-ink-2 lg:inline">{{ t('sc.searchLabel') }}</span><Kbd keys="/" />
           </button>
-          <RouterLink to="/settings" class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="t('set.title')" :title="`${t('set.title')} (Alt+${settingsDigit})`" active-class="!bg-accent-soft !text-accent-strong"><Settings class="size-5" aria-hidden="true" /></RouterLink>
+          <RouterLink to="/settings" class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="t('set.title')" :title="settingsDigit ? `${t('set.title')} (Alt+${settingsDigit})` : t('set.title')" active-class="!bg-accent-soft !text-accent-strong"><Settings class="size-5" aria-hidden="true" /></RouterLink>
         </div>
       </header>
       </div>
       <RouterView />
     </div>
   </div>
-  <template v-else><SubscriptionBanner v-if="session.me" /><RouterView /></template>
+  <template v-else><ImpersonationBanner /><SubscriptionBanner v-if="session.me" /><RouterView /></template>
   <nav v-if="showShell" class="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" :style="{ gridTemplateColumns: `repeat(${phoneItems.length}, 1fr)` }" aria-label="Main">
     <RouterLink v-for="n in phoneItems" :key="n.to" :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm text-ink-2" active-class="!text-accent-strong font-semibold">
       <component :is="n.icon" class="size-6" aria-hidden="true" />{{ t(n.label) }}

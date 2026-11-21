@@ -37,7 +37,7 @@ export function useShell() {
   useShortcuts(shortcuts);
 
   usePaletteSource((): PaletteItem[] => !live() ? [] : [
-    ...pages.value.map((n) => ({ id: `go:${n.to}`, label: t(n.label), group: 'cp.go' as const, hint: `@alt+${n.digit}`, icon: n.icon, keywords: n.to, run: () => { router.push(n.to); } })),
+    ...pages.value.map((n) => ({ id: `go:${n.to}`, label: t(n.label), group: 'cp.go' as const, ...(n.digit ? { hint: `@alt+${n.digit}` } : {}), icon: n.icon, keywords: n.to, run: () => { router.push(n.to); } })),
     ...SETTINGS.filter(([id]) => id === 'appearance' || can('manager')).map(([id, k]) => ({ id: `set:${id}`, label: t(k), group: 'cp.settings' as const, icon: Settings, keywords: 'settings', run: () => { router.push(`/settings/${id}`); } })),
     ...(can('cashier') ? [{ id: 'act:takeaway', label: t('cp.takeaway'), group: 'cp.actions' as const, icon: Plus, keywords: 'counter new order', run: () => newTakeaway.mutate() }] : []),
     { id: 'act:theme', label: t('cp.theme'), group: 'cp.actions', icon: Moon, keywords: 'dark light mode theme', run: toggle },

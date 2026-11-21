@@ -7,7 +7,8 @@ import Btn from '../../shared/ui/Btn.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
 import { cell, downloadCsv, reportTitle, tr, useReport } from './reports.ts';
 import { printReport } from '../../shared/print/print.ts';
-import { addDays, localDate, shortDate } from '../../shared/lib/dates.ts';
+import { shortDate } from '../../shared/lib/dates.ts';
+import { useDateRange } from '../../shared/lib/dateRange.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t } from '../../shared/i18n/index.ts';
@@ -17,26 +18,7 @@ import Kbd from '../../shared/ui/Kbd.vue';
 const props = defineProps<{ key2: string }>();
 const router = useRouter();
 const { outlet } = useOutletRecord();
-type Preset = 'today' | 'yesterday' | '7' | '30' | 'month' | 'last' | 'custom';
-const preset = ref<Preset>((localStorage.getItem('pos.repRange') as Preset) || '7');
-watch(preset, (p) => localStorage.setItem('pos.repRange', p));
-const custom = ref({ from: '', to: '' });
-const PRESETS = computed(() => (['today', 'yesterday', '7', '30', 'month', 'last', 'custom'] as Preset[]).map((p) => ({ value: p, label: t(`rep.r.${p}` as never) })));
-
-// Dates are worked out in the outlet's own time zone, never the device's.
-const range = computed(() => {
-  const tz = outlet.value?.timezone; if (!tz) return null;
-  const today = localDate(Date.now(), tz), first = `${today.slice(0, 8)}01`;
-  switch (preset.value) {
-    case 'today': return { from: today, to: today };
-    case 'yesterday': return { from: addDays(today, -1), to: addDays(today, -1) };
-    case '7': return { from: addDays(today, -6), to: today };
-    case '30': return { from: addDays(today, -29), to: today };
-    case 'month': return { from: first, to: today };
-    case 'last': { const end = addDays(first, -1); return { from: `${end.slice(0, 8)}01`, to: end }; }
-    default: return custom.value.from && custom.value.to && custom.value.from <= custom.value.to ? { ...custom.value } : null;
-  }
-});
+const { preset, custom, range, PRESETS } = useDateRange('pos.repRange', '7');
 const daysParam = ref<number | undefined>();
 const key = computed(() => props.key2);
 const q = useReport(() => key.value, () => range.value, () => daysParam.value);

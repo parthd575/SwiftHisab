@@ -52,7 +52,7 @@ function closeCreds() { creds.value = null; if (openAfter.value) router.push(`/a
     <div class="flex flex-wrap items-center gap-3">
       <label class="relative min-w-0 flex-1 basis-64"><span class="sr-only">Search clients</span>
         <Search class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-2" aria-hidden="true" />
-        <input v-model="search" class="field !pl-10" type="search" placeholder="Search name, code, city, owner, phone" autocomplete="off" />
+        <input v-model="search" class="field !pl-10" type="search" placeholder="Search name, code, city, admin, phone" autocomplete="off" />
       </label>
       <div class="w-full sm:w-[30rem]"><Segmented v-model="type" :options="typeOptions" label="Business type" /></div>
       <Btn :variant="attention ? 'primary' : 'secondary'" :aria-pressed="attention" @click="attention = !attention">Needs attention</Btn>
@@ -75,6 +75,6 @@ function closeCreds() { creds.value = null; if (openAfter.value) router.push(`/a
     </AsyncState>
 
     <ClientSheet :open="creating" @close="creating = false" @created="created" />
-    <CredentialsSheet :creds="creds" title="Owner login created" @close="closeCreds" />
+    <CredentialsSheet :creds="creds" title="Admin login created" @close="closeCreds" />
   </AdminLayout>
 </template>

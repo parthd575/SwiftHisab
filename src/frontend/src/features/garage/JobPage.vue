@@ -23,6 +23,8 @@ const step = computed(() => (job.value ? stepOf(job.value.status) : -1));
 const next = computed(() => FLOW[step.value + 1]);
 const prev = computed(() => (step.value > 0 ? FLOW[step.value - 1] : undefined));
 const open = computed(() => step.value >= 0);
+// A delivered or cancelled job is history: show it read-only instead of the editable card (which would offer to bill it again).
+watch(() => q.data.value?.job.status, (st) => { if (st === 'delivered' || st === 'cancelled') void router.replace(`/history/jobs/${props.id}`); }, { immediate: true });
 
 const editing = ref(false), f = reactive({ km: '', complaint: '', readyBy: '' });
 watch(editing, (e) => {

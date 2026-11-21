@@ -11,11 +11,12 @@ import { businessType } from '../../shared/lib/profile.ts';
 import type { Category, ItemRow } from '../../shared/api/types.ts';
 
 /** Add or edit a product. Same sheet shape as the restaurant's ItemSheet; the fields are the ones a shop counter needs. */
-const props = defineProps<{ open: boolean; item: ItemRow | null; categories: Category[]; defaultGst?: number; busy?: boolean }>();
+const props = defineProps<{ open: boolean; item: ItemRow | null; categories: Category[]; defaultGst?: number; defaultCategory?: string; busy?: boolean }>();
 const emit = defineEmits<{ close: []; save: [body: Record<string, unknown>, openingQty: number]; remove: [] }>();
 
 // A garage sells labour (services) and parts; a shop sells products. Same sheet, fewer fields for services.
 const garage = businessType() === 'garage';
+const always = businessType() === 'kirana';   // a kirana store always tracks stock before it sells
 const f = reactive({ kind: (garage ? 'service' : 'product') as 'product' | 'service' | 'part', name: '', names: {} as Record<string, string>, price: '', mrp: '', unit: 'pc' as Unit, categoryId: '', gstRateBps: 500, hsn: '9999', barcode: '', track: false, opening: '', reorder: '', cost: '' });
 const errors = ref<Record<string, string>>({});
 watch(() => props.open, (o) => {
@@ -23,7 +24,7 @@ watch(() => props.open, (o) => {
   const i = props.item;
   Object.assign(f, {
     kind: i ? (i.kind === 'dish' ? 'product' : i.kind) : garage ? 'service' : 'product', name: i?.name ?? '', names: { ...i?.names }, price: i ? rupeesText(i.basePricePaise) : '', mrp: i?.mrpPaise != null ? rupeesText(i.mrpPaise) : '', unit: i?.unit ?? 'pc',
-    categoryId: i?.categoryId ?? '', gstRateBps: i?.gstRateBps ?? (garage ? 1800 : props.defaultGst ?? 500), hsn: i?.hsnSac ?? (garage ? '9987' : '9999'), barcode: i?.barcode ?? '', track: i?.trackStock ?? false,
+    categoryId: i?.categoryId ?? (i ? '' : props.defaultCategory ?? ''), gstRateBps: i?.gstRateBps ?? (garage ? 1800 : props.defaultGst ?? 500), hsn: i?.hsnSac ?? (garage ? '9987' : '9999'), barcode: i?.barcode ?? '', track: always || (i?.trackStock ?? false),
     opening: '', reorder: i?.reorderLevel != null ? String(i.reorderLevel) : '', cost: i?.purchasePricePaise != null ? rupeesText(i.purchasePricePaise) : '',
   });
   errors.value = {};
@@ -44,8 +45,8 @@ function submit() {
   if (Object.keys(e).length) return;
   emit('save', {
     name: f.name.trim(), names: f.names, kind: f.kind, unit: f.unit, basePricePaise: price, mrpPaise: mrp, categoryId: f.categoryId || null, gstRateBps: f.gstRateBps, hsnSac: f.hsn,
-    barcode: f.barcode.trim() || null, trackStock: f.kind !== 'service' && f.track, reorderLevel: f.kind !== 'service' && f.track && f.reorder ? Number(f.reorder) : null, purchasePricePaise: cost, stationId: null, vegType: 'veg',
-  }, f.kind !== 'service' && f.track && !props.item ? Number(f.opening) || 0 : 0);
+    barcode: f.barcode.trim() || null, trackStock: f.kind !== 'service' && (always || f.track), reorderLevel: f.kind !== 'service' && (always || f.track) && f.reorder ? Number(f.reorder) : null, purchasePricePaise: cost, stationId: null, vegType: 'veg',
+  }, f.kind !== 'service' && (always || f.track) && !props.item ? Number(f.opening) || 0 : 0);
 }
 </script>
 
@@ -53,7 +54,7 @@ function submit() {
   <FormSheet :open="open" :title="item ? t(garage ? 'svc.edit' : 'prod.edit') : t(garage ? 'svc.new' : 'prod.new')" :busy="busy" :remove-label="item ? t('common.remove') : undefined" @close="emit('close')" @submit="submit" @remove="emit('remove')">
     <Field v-if="garage" :label="t('svc.kind')"><Segmented v-model="f.kind" :options="[{ value: 'service', label: t('svc.service') }, { value: 'part', label: t('svc.part') }]" :label="t('svc.kind')" /></Field>
     <Field :label="t('common.name')" required :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="120" autocomplete="off" /></Field>
-    <NamesFields v-model="f.names" />
+    <NamesFields v-model="f.names" :source="f.name" />
     <Field v-if="f.kind !== 'service'" :label="t('prod.barcode')" :error="errors.barcode" :hint="t('prod.barcodeHint')" v-slot="{ id }"><input :id="id" v-model="f.barcode" class="field num" inputmode="numeric" maxlength="40" autocomplete="off" /></Field>
     <div class="grid grid-cols-2 gap-3">
       <Field :label="`${t('prod.price')} (₹)`" required :error="errors.price" v-slot="{ id }"><input :id="id" v-model="f.price" class="field num" inputmode="decimal" autocomplete="off" /></Field>
@@ -63,8 +64,9 @@ function submit() {
     </div>
     <Field :label="t('mg.gst')"><Segmented v-model="f.gstRateBps" :options="GST" :label="t('mg.gst')" /></Field>
     <Field :label="t('prod.hsn')" required :error="errors.hsn" :hint="t('prod.hsnHint')" v-slot="{ id }"><input :id="id" v-model="f.hsn" class="field num" inputmode="numeric" maxlength="8" autocomplete="off" /></Field>
-    <Switch v-if="f.kind !== 'service'" v-model="f.track"><span class="block font-medium">{{ t('prod.track') }}</span><span class="block text-sm font-normal text-ink-2">{{ t('prod.trackHint') }}</span></Switch>
-    <template v-if="f.kind !== 'service' && f.track">
+    <Switch v-if="f.kind !== 'service' && !always" v-model="f.track"><span class="block font-medium">{{ t('prod.track') }}</span><span class="block text-sm font-normal text-ink-2">{{ t('prod.trackHint') }}</span></Switch>
+    <p v-if="always && f.kind !== 'service'" class="-mb-1 text-sm text-ink-2">{{ t('prod.alwaysTracked') }}</p>
+    <template v-if="f.kind !== 'service' && (always || f.track)">
       <div class="grid grid-cols-2 gap-3">
         <Field v-if="!item" :label="`${t('prod.opening')} (${f.unit})`" v-slot="{ id }"><input :id="id" v-model="f.opening" class="field num" inputmode="decimal" autocomplete="off" /></Field>
         <Field :label="`${t('prod.reorder')} (${f.unit})`" v-slot="{ id }"><input :id="id" v-model="f.reorder" class="field num" inputmode="decimal" autocomplete="off" /></Field>

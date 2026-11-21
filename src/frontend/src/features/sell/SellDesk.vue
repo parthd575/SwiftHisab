@@ -36,10 +36,11 @@ const search = ref(''), searchEl = ref<HTMLInputElement>(), fine = useMedia('(po
 const qtyFor = ref<{ item: MenuItem; line?: OrderItem } | null>(null), pickCustomer = ref(false), billOpen = ref(false), cartOpen = ref(false);
 
 const products = computed(() => [...(menu.data.value?.categories.flatMap((c) => c.items) ?? []), ...(menu.data.value?.uncategorized ?? [])].filter((i) => i.isAvailable));
+// With no search typed, every product is shown: pinned and most-sold ones first, then the rest in menu order.
 const quick = computed(() => {
   const pop = menu.data.value?.popular ?? [];
   const ranked = [...products.value.filter((i) => i.isFavourite), ...pop.map((id) => products.value.find((i) => i.id === id)).filter((i): i is MenuItem => !!i)];
-  return [...new Map(ranked.map((i) => [i.id, i])).values()].slice(0, 12).concat(ranked.length ? [] : products.value.slice(0, 12));
+  return [...new Map([...ranked, ...products.value].map((i) => [i.id, i])).values()];
 });
 const results = computed(() => rank(products.value, search.value, (i) => `${allNames(i)} ${i.barcode ?? ''}`).slice(0, 40));
 const shown = computed(() => (search.value.trim() ? results.value : quick.value));
@@ -49,6 +50,8 @@ const count = computed(() => lines.value.length);
 const BADGES = ['bg-accent-soft text-accent-strong', 'bg-info-soft text-info', 'bg-teal-soft text-teal', 'bg-ok-soft text-ok'];
 const badge = (name: string) => BADGES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % BADGES.length]!;
 /** How full the shelf is: the bar reaches the right edge at three times the warning level. */
+/** On-hand quantity of each tracked product, so the cart can warn when a line goes past it (only possible when the owner allows selling below zero). */
+const onHand = computed(() => new Map(products.value.filter((i) => i.trackStock).map((i) => [i.id, i.stockQty])));
 const fill = (i: MenuItem) => (i.trackStock && i.reorderLevel ? Math.max(0, Math.min(1, i.stockQty / (i.reorderLevel * 3))) : null);
 const stockTone = (i: MenuItem) => (!i.trackStock ? null : i.stockQty <= 0 ? 'out' : i.reorderLevel !== null && i.stockQty <= i.reorderLevel ? 'low' : null);
 
@@ -129,10 +132,10 @@ usePaletteSource(() => [
     </div>
 
     <div class="min-h-0 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto" data-menu>
-      <p v-if="!search.trim() && quick.length" class="eyebrow mb-2">{{ t('sell.quick') }}</p>
+      <p v-if="!search.trim() && quick.length" class="eyebrow mb-2">{{ t('sell.all') }}</p>
       <ul class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
         <li v-for="i in shown" :key="i.id">
-          <button type="button" data-nav class="card flex min-h-24 w-full flex-col items-start justify-between gap-1 p-3 text-left transition active:scale-[.98]" @click="tap(i); refocus()">
+          <button type="button" data-nav class="card flex min-h-24 w-full flex-col items-start justify-between gap-1 p-3 text-left transition active:scale-[.98]" :class="stockTone(i) === 'out' ? '!border-danger/40 !bg-danger-soft' : ''" @click="tap(i); refocus()">
             <span class="flex w-full items-start gap-2"><span class="grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold" :class="badge(i.name)" aria-hidden="true">{{ [...localName(i)][0] }}</span><span class="line-clamp-2 font-medium leading-snug">{{ localName(i) }}</span></span>
             <span class="flex w-full items-end justify-between gap-1">
               <span class="num text-sm text-ink-2"><Money :paise="i.basePricePaise" />/{{ i.unit }}</span>
@@ -147,7 +150,7 @@ usePaletteSource(() => [
     </div>
 
     <aside class="card hidden min-h-0 flex-col p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :charge-label="mode === 'job' ? t('job.bill') : undefined"
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
     </aside>
 
@@ -155,7 +158,7 @@ usePaletteSource(() => [
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner"
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand"
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
     </Sheet>
 

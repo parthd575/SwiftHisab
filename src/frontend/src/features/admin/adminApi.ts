@@ -25,5 +25,7 @@ export const useCreateClient = () => useAction((body: object) => api<{ client: A
 export const useEditClient = (id: () => string) => useAction((body: object) => api<AdminClient>('PATCH', `/admin/clients/${id()}`, { body }), { invalidate: refresh });
 export const useResetOwner = (id: () => string) => useAction(() => api<Credentials>('POST', `/admin/clients/${id()}/reset-owner-password`), { invalidate: refresh });
 
+export const useImpersonate = (id: () => string) => useAction((reason: string) => api<{ accessToken: string; expiresIn: number; client: { id: string; name: string } }>('POST', `/admin/clients/${id()}/impersonate`, { body: reason ? { reason } : {} }));
+
 export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 export const fmtDateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Never');

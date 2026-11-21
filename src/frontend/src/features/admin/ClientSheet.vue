@@ -38,7 +38,7 @@ function submit() {
     <Field label="Business name" required :error="errors.name" v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="100" autocomplete="off" /></Field>
     <Field label="Business code" required :error="errors.slug" hint="Staff type this to sign in. It cannot be changed later." v-slot="{ id }"><input :id="id" v-model="f.slug" class="field" autocapitalize="none" autocomplete="off" @input="slugTouched = true" /></Field>
     <Field label="Owner name" required :error="errors.ownerName" v-slot="{ id }"><input :id="id" v-model="f.ownerName" class="field" autocomplete="off" /></Field>
-    <Field label="Owner email" required :error="errors.email" v-slot="{ id }"><input :id="id" v-model="f.email" type="email" class="field" autocomplete="off" /></Field>
+    <Field label="Admin email" required :error="errors.email" v-slot="{ id }"><input :id="id" v-model="f.email" type="email" class="field" autocomplete="off" /></Field>
     <div class="grid grid-cols-2 gap-3">
       <Field label="Phone" v-slot="{ id }"><input :id="id" v-model="f.phone" class="field num" inputmode="tel" maxlength="20" autocomplete="off" /></Field>
       <Field label="City" v-slot="{ id }"><input :id="id" v-model="f.city" class="field" autocomplete="off" /></Field>

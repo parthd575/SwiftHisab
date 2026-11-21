@@ -33,14 +33,14 @@ async function signOut() { await logout(); router.replace('/login'); }
         <p class="eyebrow mb-1.5 px-3">{{ t(`nav.${grp.g}` as Key) }}</p>
         <RouterLink v-for="n in grp.items" :key="n.to" :to="n.to" class="group relative flex min-h-11 items-center gap-3 rounded-ctl px-3 text-[15px] font-medium text-ink-2 transition hover:bg-sunk hover:text-ink"
           active-class="!bg-accent-soft !text-accent-strong">
-          <component :is="n.icon" class="size-5 shrink-0" aria-hidden="true" /><span class="flex-1">{{ t(n.label) }}</span><Kbd :keys="`alt+${n.digit}`" />
+          <component :is="n.icon" class="size-5 shrink-0" aria-hidden="true" /><span class="flex-1">{{ t(n.label) }}</span><Kbd v-if="n.digit" :keys="`alt+${n.digit}`" />
         </RouterLink>
       </div>
     </nav>
     <div class="mt-4 space-y-3 border-t border-line pt-4">
       <div class="flex items-center gap-3 rounded-ctl bg-sunk p-2">
         <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-bold text-accent-strong" aria-hidden="true">{{ initials }}</span>
-        <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">{{ session.me?.name }}</p><p class="text-xs capitalize text-ink-2">{{ session.me?.role }}</p></div>
+        <div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold">{{ session.me?.name }}</p><p class="text-xs text-ink-2">{{ session.me ? t(`mg.role.${session.me.role}`) : "" }}</p></div>
         <button type="button" class="btn btn-ghost !min-h-9 !px-2" :aria-label="t('more.signout')" @click="signOut"><LogOut class="size-5" aria-hidden="true" /></button>
       </div>
     </div>

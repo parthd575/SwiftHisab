@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { ArrowLeft, Ban, KeyRound, Play } from 'lucide-vue-next';
+import { ArrowLeft, Ban, ExternalLink, KeyRound, Play } from 'lucide-vue-next';
 import type { BusinessType } from '@pos/shared';
 import AdminLayout from './AdminLayout.vue';
 import CredentialsSheet from './CredentialsSheet.vue';
@@ -16,7 +16,8 @@ import { subView } from '../settings/subscription.ts';
 import { TYPE_META } from '../../shared/lib/profile.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t } from '../../shared/i18n/index.ts';
-import { fmtDate, fmtDateTime, useActivity, useClient, useEditClient, useResetOwner, type Credentials } from './adminApi.ts';
+import { fmtDate, fmtDateTime, useActivity, useClient, useEditClient, useImpersonate, useResetOwner, type Credentials } from './adminApi.ts';
+import FormSheet from '../../shared/ui/FormSheet.vue';
 
 const props = defineProps<{ id: string }>();
 const q = useClient(() => props.id), activity = useActivity(() => props.id);
@@ -26,6 +27,16 @@ const f = reactive({ name: '', contactPhone: '', city: '', notes: '' });
 watch(() => q.data.value, (c) => { if (c) Object.assign(f, { name: c.name, contactPhone: c.contactPhone ?? '', city: c.city ?? '', notes: c.notes ?? '' }); }, { immediate: true });
 const saveProfile = () => edit.mutate({ name: f.name.trim(), contactPhone: f.contactPhone.trim() || null, city: f.city.trim() || null, notes: f.notes.trim() || null }, { onSuccess: () => toast('Saved') });
 
+const impersonate = useImpersonate(() => props.id);
+const opening = ref(false), reason = ref('');
+// Open the borrowed session in its own tab. The tab is opened first (a click allows it), then pointed at the app with the token in the URL fragment, which is never sent to a server.
+function openAsAdmin() {
+  const win = window.open('', '_blank');
+  impersonate.mutate(reason.value.trim(), {
+    onSuccess: (r) => { if (win) win.location.href = `/impersonate#${r.accessToken}`; else toast('Allow pop-ups to open the client'); opening.value = false; reason.value = ''; activity.refetch(); },
+    onError: () => win?.close(),
+  });
+}
 const confirm = ref<null | 'suspend' | 'resume' | 'reset' | 'type'>(null), pendingType = ref<BusinessType | null>(null), creds = ref<Credentials | null>(null);
 const done = (msg: string) => ({ onSuccess: () => { confirm.value = null; toast(msg); } });
 
@@ -36,7 +47,7 @@ const setType = (b: BusinessType, c: { businessType: BusinessType; invoiceCount:
   if (c.invoiceCount > 0) confirm.value = 'type'; else edit.mutate({ businessType: b }, { onSuccess: () => toast('Business type changed') });
 };
 const typeLabel = computed(() => (pendingType.value ? t(TYPE_META[pendingType.value].label) : ''));
-const ACTIONS: Record<string, string> = { 'client.created': 'Client created', 'client.updated': 'Details changed', 'client.owner_password_reset': 'Owner password reset' };
+const ACTIONS: Record<string, string> = { 'client.created': 'Client created', 'client.updated': 'Details changed', 'client.owner_password_reset': 'Admin password reset', 'client.impersonated': 'Opened as admin', 'impersonation.write': 'Change made while viewing as admin' };
 const statusOptions = [{ value: 'trial', label: 'Trial' }, { value: 'active', label: 'Active' }, { value: 'past_due', label: 'Past due' }, { value: 'cancelled', label: 'Cancelled' }] as const;
 </script>
 
@@ -83,17 +94,19 @@ const statusOptions = [{ value: 'trial', label: 'Trial' }, { value: 'active', la
 
           <FormCard title="Access" :hint="`Owner: ${c.ownerName ?? '-'} · ${c.ownerEmail ?? '-'}`" no-save>
             <div class="flex flex-wrap gap-2">
-              <Btn @click="confirm = 'reset'"><KeyRound class="size-5" aria-hidden="true" />Reset owner password</Btn>
+              <Btn variant="primary" @click="opening = true"><ExternalLink class="size-5" aria-hidden="true" />Open as admin</Btn>
+              <Btn @click="confirm = 'reset'"><KeyRound class="size-5" aria-hidden="true" />Reset admin password</Btn>
               <Btn v-if="!c.suspended" variant="danger" @click="confirm = 'suspend'"><Ban class="size-5" aria-hidden="true" />Suspend</Btn>
               <Btn v-else variant="primary" @click="confirm = 'resume'"><Play class="size-5" aria-hidden="true" />Resume</Btn>
             </div>
+            <p class="text-sm text-ink-2">Open as admin gives you full read and write access to this business's data and settings, in a new tab, for one hour. Everything you change is recorded in the activity log below.</p>
             <p class="text-sm text-ink-2">Suspending blocks every sign-in for this business (staff included). It is for abuse or a stopped account; an expired plan only turns the app view-only.</p>
           </FormCard>
         </div>
 
         <section class="card p-4 lg:p-6" aria-labelledby="act">
           <h2 id="act" class="mb-3 text-lg font-semibold">Activity</h2>
-          <AsyncState :q="activity" :is-empty="(d) => d.length === 0" empty="No admin activity yet.">
+          <AsyncState :q="activity" :is-empty="(d) => d.length === 0" empty="No super admin activity yet.">
             <template #default="{ data: rows }">
               <ul class="divide-y divide-line">
                 <li v-for="r in rows" :key="r.id" class="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
@@ -108,10 +121,14 @@ const statusOptions = [{ value: 'trial', label: 'Trial' }, { value: 'active', la
 
         <ConfirmSheet :open="confirm === 'suspend'" title="Suspend this business?" :message="`Nobody at ${c.name} will be able to sign in until you resume it.`" confirm-label="Suspend" :busy="edit.isPending.value" @close="confirm = null" @confirm="edit.mutate({ suspended: true }, done('Suspended'))" />
         <ConfirmSheet :open="confirm === 'resume'" title="Resume this business?" :message="`${c.name} will be able to sign in again.`" confirm-label="Resume" :busy="edit.isPending.value" @close="confirm = null" @confirm="edit.mutate({ suspended: false }, done('Resumed'))" />
-        <ConfirmSheet :open="confirm === 'reset'" title="Reset the owner's password?" message="The current password stops working immediately. You get a new temporary password to hand over." confirm-label="Reset password" :busy="reset.isPending.value" @close="confirm = null" @confirm="reset.mutate(undefined, { onSuccess: (r) => { confirm = null; creds = r; } })" />
+        <ConfirmSheet :open="confirm === 'reset'" title="Reset the admin's password?" message="The current password stops working immediately. You get a new temporary password to hand over." confirm-label="Reset password" :busy="reset.isPending.value" @close="confirm = null" @confirm="reset.mutate(undefined, { onSuccess: (r) => { confirm = null; creds = r; } })" />
         <ConfirmSheet :open="confirm === 'type'" :title="`Change to ${typeLabel}?`" :message="`${c.name} already has ${c.invoiceCount} invoice(s). Their screens, tax defaults and menu structure follow the type, so only do this to correct a mistake.`" confirm-label="Change type" :busy="edit.isPending.value" @close="confirm = null; pendingType = null" @confirm="edit.mutate({ businessType: pendingType, force: true }, done('Business type changed'))" />
       </template>
     </AsyncState>
+    <FormSheet :open="opening" title="Open as admin" :busy="impersonate.isPending.value" submit-label="Open in new tab" @close="opening = false" @submit="openAsAdmin">
+      <p class="rounded-ctl bg-info-soft p-3 text-info">You will see and can change everything this business's admin can, including bills and settings. Changes are real and are logged against your name.</p>
+      <Field label="Why are you opening it? (kept in the log)" v-slot="{ id }"><input :id="id" v-model="reason" class="field" maxlength="200" autocomplete="off" /></Field>
+    </FormSheet>
     <CredentialsSheet :creds="creds" title="New temporary password" @close="creds = null" />
   </AdminLayout>
 </template>

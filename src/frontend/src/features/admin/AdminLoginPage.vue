@@ -25,7 +25,7 @@ async function submit() {
 <template>
   <div class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-4 py-8">
     <BrandMark size="lg" />
-    <div><h1 class="text-3xl font-bold tracking-tight">Admin sign in</h1><p class="mt-1 text-ink-2">For the SwiftHisab team. Businesses sign in on the main page.</p></div>
+    <div><h1 class="text-3xl font-bold tracking-tight">Super admin sign in</h1><p class="mt-1 text-ink-2">For the SwiftHisab team. Businesses sign in on the main page.</p></div>
     <form class="space-y-4" @submit.prevent="submit">
       <Field label="Email" required v-slot="{ id }"><input :id="id" v-model="email" type="email" class="field" autocomplete="username" required /></Field>
       <Field label="Password" required v-slot="{ id }"><input :id="id" v-model="password" type="password" class="field" autocomplete="current-password" required /></Field>

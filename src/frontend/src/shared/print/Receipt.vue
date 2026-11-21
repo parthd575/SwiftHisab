@@ -31,9 +31,9 @@ const taxLines = computed(() => props.invoice.taxBreakup.slabs.filter((s) => s.r
     <p v-if="invoice.customer.name || invoice.customer.phone">Cust: {{ [invoice.customer.name, invoice.customer.phone].filter(Boolean).join(' · ') }}</p>
     <p v-if="invoice.customer.gstin">Cust GSTIN: {{ invoice.customer.gstin }}</p>
     <hr class="my-1 border-t border-dashed border-black" />
-    <div class="grid grid-cols-[1fr_auto_auto] gap-x-2 font-bold"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Amt</span></div>
+    <div class="grid grid-cols-[minmax(0,1fr)_6ch_9ch] gap-x-2 font-bold"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Amt</span></div>
     <template v-for="(l, i) in invoice.lines" :key="i">
-      <div class="grid grid-cols-[1fr_auto_auto] gap-x-2"><span>{{ l.name }}<template v-if="print.showHsn"> ({{ l.hsnSac }})</template></span><span class="text-right">{{ l.qty }}</span><span class="text-right">{{ money(l.grossPaise) }}</span></div>
+      <div class="grid grid-cols-[minmax(0,1fr)_6ch_9ch] gap-x-2"><span class="min-w-0 break-words">{{ l.name }}<template v-if="print.showHsn"> ({{ l.hsnSac }})</template></span><span class="text-right">{{ l.qty }}</span><span class="text-right">{{ money(l.grossPaise) }}</span></div>
       <p v-if="l.modifiers?.length" class="pl-2 text-[.9em]">{{ l.modifiers.map((m) => m.name).join(', ') }}</p>
     </template>
     <hr class="my-1 border-t border-dashed border-black" />

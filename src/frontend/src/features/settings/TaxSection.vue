@@ -18,15 +18,15 @@ import { changed } from '../manage/diff.ts';
 import { useOutletPatch } from './useOutletPatch.ts';
 
 // The same patterns the server enforces, so mistakes are caught next to the field.
-const RULES = { gstin: /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$/, fssaiNumber: /^[0-9]{14}$/, invoicePrefix: /^[A-Z0-9]{1,3}$/ } as const;
+const RULES = { invoicePrefix: /^[A-Z0-9]{1,3}$/ } as const;
 const GST = [0, 2.5, 5, 12, 18, 28].map((p) => ({ value: Math.round(p * 100), label: `${p}%` }));
 const { outlet } = useOutletRecord();
 const save = useOutletPatch();
 const isOwner = computed(() => role() === 'owner');
-const f = reactive({ gstin: '', fssaiNumber: '', invoicePrefix: 'A', taxMode: 'regular' as Outlet['taxMode'], defaultGstBps: 500, pricesIncludeTax: false, roundOff: true, serviceChargeEnabled: false, scPct: '10' });
+const f = reactive({ invoicePrefix: 'A', taxMode: 'regular' as Outlet['taxMode'], defaultGstBps: 500, pricesIncludeTax: false, roundOff: true, serviceChargeEnabled: false, scPct: '10' });
 const errors = ref<Record<string, string>>({});
 watch(outlet, (o) => {
-  if (o) Object.assign(f, { gstin: o.gstin ?? '', fssaiNumber: o.fssaiNumber ?? '', invoicePrefix: o.invoicePrefix, taxMode: o.taxMode, defaultGstBps: o.defaultGstBps, pricesIncludeTax: o.pricesIncludeTax,
+  if (o) Object.assign(f, { invoicePrefix: o.invoicePrefix, taxMode: o.taxMode, defaultGstBps: o.defaultGstBps, pricesIncludeTax: o.pricesIncludeTax,
     roundOff: o.roundOff, serviceChargeEnabled: o.serviceChargeEnabled, scPct: String((o.serviceChargeBps || 1000) / 100) });
 }, { immediate: true });
 
@@ -37,7 +37,7 @@ function submit() {
   if (f.serviceChargeEnabled && !(pct >= 0 && pct <= 20)) e.scPct = t('err.validation_failed');
   errors.value = e;
   if (Object.keys(e).length) return;
-  const body = changed({ gstin: f.gstin.trim().toUpperCase(), fssaiNumber: f.fssaiNumber.trim(), invoicePrefix: f.invoicePrefix.trim().toUpperCase(), taxMode: f.taxMode, defaultGstBps: f.defaultGstBps,
+  const body = changed({ invoicePrefix: f.invoicePrefix.trim().toUpperCase(), taxMode: f.taxMode, defaultGstBps: f.defaultGstBps,
     pricesIncludeTax: f.pricesIncludeTax, roundOff: f.roundOff, serviceChargeEnabled: f.serviceChargeEnabled, serviceChargeBps: Math.round(pct * 100) }, outlet.value as unknown as Record<string, unknown>);
   if (!f.serviceChargeEnabled) delete body.serviceChargeBps;
   if (Object.keys(body).length) save.mutate(body);
@@ -58,12 +58,8 @@ const MODES = [{ value: 'regular' as const, label: t('mg.regular') }, { value: '
     <FormCard :title="t('set.tax')" :hint="t('set.taxHint')" :busy="save.isPending.value" @submit="submit">
       <p v-if="!isOwner" class="rounded-ctl bg-info-soft p-3 text-info">{{ t('mg.ownerOnly') }}</p>
       <fieldset :disabled="!isOwner" class="space-y-4 disabled:opacity-60">
-        <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-          <Field :label="t('mg.gstin')" :error="errors.gstin" v-slot="{ id }"><input :id="id" v-model="f.gstin" class="field" autocapitalize="characters" maxlength="15" autocomplete="off" /></Field>
-          <Field :label="t('mg.prefix')" :error="errors.invoicePrefix" v-slot="{ id }"><input :id="id" v-model="f.invoicePrefix" class="field" autocapitalize="characters" maxlength="3" autocomplete="off" /></Field>
-        </div>
+        <Field class="max-w-40" :label="t('mg.prefix')" :error="errors.invoicePrefix" v-slot="{ id }"><input :id="id" v-model="f.invoicePrefix" class="field" autocapitalize="characters" maxlength="3" autocomplete="off" /></Field>
         <p class="-mt-2 text-sm text-ink-2">{{ t('mg.prefixHint') }}</p>
-        <Field :label="t('mg.fssai')" :error="errors.fssaiNumber" :hint="t('mg.fssaiHint')" v-slot="{ id }"><input :id="id" v-model="f.fssaiNumber" class="field num" inputmode="numeric" maxlength="14" autocomplete="off" /></Field>
         <Field :label="t('mg.taxMode')" :hint="f.taxMode === 'composition' ? t('mg.compositionHint') : undefined"><Segmented v-model="f.taxMode" :options="MODES" :label="t('mg.taxMode')" /></Field>
         <Field :label="t('set.defaultGst')"><Segmented v-model="f.defaultGstBps" :options="GST" :label="t('set.defaultGst')" /></Field>
         <Switch v-model="f.pricesIncludeTax">{{ t('mg.inclusive') }}</Switch>

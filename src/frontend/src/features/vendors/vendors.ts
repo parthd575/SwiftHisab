@@ -2,7 +2,7 @@ import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 
-export interface Vendor { id: string; name: string; phone: string | null; contactPerson: string | null; category: string | null; gstin: string | null }
+export interface Vendor { id: string; name: string; phone: string | null; contactPerson: string | null; category: string | null; gstin: string | null; payablePaise: number; openOrders: number }
 export interface VendorDetail extends Vendor { address: string | null; notes: string | null; spentPaise: number; purchases: { id: string; itemName: string; unit: string; qty: number; unitCostPaise: number | null; createdAt: string }[] }
 
 export const useVendors = () => useOutletQuery<Vendor[]>(() => '/vendors', { stale: 30_000 });

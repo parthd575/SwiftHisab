@@ -7,11 +7,11 @@ export type VegType = 'veg' | 'non_veg' | 'egg' | 'jain';
 export type KotStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
 export type PayMethod = 'cash' | 'upi' | 'card' | 'other' | 'credit';
 
-export interface Me { businessType: BusinessType; id: string; name: string; staffCode?: string | null; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
+export interface Me { impersonating?: boolean; businessType: BusinessType; id: string; name: string; staffCode?: string | null; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
 export interface Outlet {
   id: string; name: string; address: string | null; gstin: string | null; fssaiNumber: string | null; taxMode: 'regular' | 'composition';
   pricesIncludeTax: boolean; serviceChargeEnabled: boolean; serviceChargeBps: number; invoicePrefix: string; upiVpa: string | null; timezone: string;
-  phone: string | null; logo: string | null; defaultGstBps: number; roundOff: boolean; settings: unknown;
+  phone: string | null; logo: string | null; defaultGstBps: number; roundOff: boolean; settings: unknown; allowNegativeStock: boolean;
 }
 /** Everything here is computed by the server (Indian time): the device never works dates out from its own clock. */
 export interface Subscription {
@@ -51,7 +51,7 @@ export interface Menu { stations: { id: string; name: string }[]; modifierGroups
 export interface PickedModifier { id: string; groupId: string; group: string; kind: string; name: string; priceDeltaPaise: number }
 export interface OrderItem {
   id: string; orderId: string; menuItemId: string; name: string; qty: number; unitPricePaise: number; modifiers: PickedModifier[];
-  unit: Unit; modifierTotalPaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; course: number; status: 'pending' | 'fired' | 'voided'; kotId: string | null; note: string | null; stationId: string | null;
+  unit: Unit; kind?: string; modifierTotalPaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; course: number; status: 'pending' | 'fired' | 'voided'; kotId: string | null; note: string | null; stationId: string | null;
 }
 export interface Payment { id: string; kind: 'payment' | 'refund'; method: PayMethod; amountPaise: number; status: 'pending' | 'captured' | 'failed'; createdAt: string }
 export interface Order {
@@ -92,3 +92,5 @@ export interface InvoiceFull {
   lines: { name: string; qty: number; unitPricePaise: number; grossPaise: number; hsnSac: string; gstRateBps: number; modifiers?: { name: string }[] }[];
   taxBreakup: { slabs: { rateBps: number; taxablePaise: number; cgstPaise: number; sgstPaise: number }[] };
 }
+
+export interface OutletDocument { kind: 'gst' | 'fssai'; filename: string; mime: string; sizeBytes: number; uploadedAt: string }

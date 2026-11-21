@@ -2,8 +2,14 @@ import { reactive, ref } from 'vue';
 import type { Me, Role } from '../api/types.ts';
 
 /** Per-device settings survive logout so a shared tablet remembers the outlet; credentials do not. */
-const read = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T; } catch { return d; } };
-const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+/**
+ * A super admin "opening" a client runs in its own tab: that tab keeps the borrowed session in sessionStorage (flagged with
+ * pos.imp), so it never touches the saved sign-in of whoever else uses this browser.
+ */
+export const IMPERSONATION = 'impersonation';
+const store = (): Storage => { try { return sessionStorage.getItem('pos.imp') ? sessionStorage : localStorage; } catch { return localStorage; } };
+const read = <T>(k: string, d: T): T => { try { return JSON.parse(store().getItem(k) ?? '') as T; } catch { return d; } };
+const write = (k: string, v: unknown) => { try { store().setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
 export const device = reactive({
   tenantSlug: read('pos.tenantSlug', ''), staffCode: read('pos.staffCode', ''), outletId: read('pos.outletId', ''),
@@ -35,7 +41,7 @@ export const sessionExpired = ref(false);
 
 export function clearSession() {
   session.accessToken = session.refreshToken = null; session.me = null;
-  for (const k of ['pos.at', 'pos.rt', 'pos.me']) localStorage.removeItem(k);
+  for (const k of ['pos.at', 'pos.rt', 'pos.me']) store().removeItem(k);
 }
 
 /** SwiftHisab staff sign in separately from any business: their own token, never mixed with a business session. */
@@ -43,3 +49,15 @@ export const adminSession = reactive({ token: read<string | null>('pos.admin', n
 export const isAdmin = () => !!adminSession.token;
 export function setAdmin(token: string, name: string) { adminSession.token = token; adminSession.name = name; write('pos.admin', token); write('pos.adminName', name); }
 export function clearAdmin() { adminSession.token = null; adminSession.name = ''; for (const k of ['pos.admin', 'pos.adminName']) localStorage.removeItem(k); }
+
+/** Start a borrowed (super admin) session in this tab. The caller then reloads into the app. */
+export function startImpersonation(accessToken: string) {
+  sessionStorage.setItem('pos.imp', '1');
+  session.accessToken = accessToken; session.refreshToken = IMPERSONATION; write('pos.at', accessToken); write('pos.rt', IMPERSONATION);
+}
+export const isImpersonating = () => session.refreshToken === IMPERSONATION;
+/** Leave the borrowed session: forget it and close the tab (or go back to the admin screens if the browser will not close it). */
+export function endImpersonation() {
+  clearSession(); try { sessionStorage.removeItem('pos.imp'); } catch { /* nothing to remove */ }
+  window.close(); window.location.replace('/admin');
+}

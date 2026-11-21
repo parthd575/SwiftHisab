@@ -10,7 +10,7 @@ import { currentInvoice } from '../../shared/lib/invoice.ts';
 import type { OrderItem, Order } from '../../shared/api/types.ts';
 
 /** The bill being built: lines, totals, customer and the Charge button. Rendered beside the products (desktop) or in a sheet (phone). */
-const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; charging: boolean; chargeLabel?: string; billed?: boolean; owner?: boolean }>();
+const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; charging: boolean; chargeLabel?: string; billed?: boolean; owner?: boolean; onHand?: Map<string, number> }>();
 defineEmits<{ qty: [l: OrderItem, n: number]; edit: [l: OrderItem]; remove: [l: OrderItem]; customer: []; charge: []; discount: [] }>();
 // Once the bill is issued the cart shows the bill itself (its discount, tax and total), not a fresh estimate.
 const invoice = computed(() => (props.billed ? currentInvoice(props.order.invoices) : undefined));
@@ -26,7 +26,7 @@ const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalP
       <Chip v-if="order.customer && order.customer.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="order.customer.balancePaise" /></Chip>
     </button>
     <ul v-if="lines.length" class="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-      <CartLine v-for="l in lines" :key="l.id" :line="l" :locked="billed" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
+      <CartLine v-for="l in lines" :key="l.id" :line="l" :locked="billed" :left="onHand?.get(l.menuItemId)" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
     </ul>
     <p v-else class="flex-1 p-6 text-center text-ink-2">{{ t('sell.empty') }}</p>
     <p v-if="billed" class="rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">{{ owner ? t('sell.billedOwner') : t('sell.billed') }}</p>

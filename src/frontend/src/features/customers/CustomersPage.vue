@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { BookUser as EmptyBookUser } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
-import { HandCoins, Plus } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { HandCoins, History, Plus } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
@@ -20,6 +21,7 @@ import { useShortcuts } from '../../shared/lib/shortcuts.ts';
 import Kbd from '../../shared/ui/Kbd.vue';
 import { useCustomer, useCustomers, useReceivePayment } from './customers.ts';
 
+const router = useRouter();
 const list = useCustomers();
 const q = ref(''), owing = ref<'all' | 'owing'>('all'), adding = ref(false), openId = ref<string | null>(null), receiving = ref(false);
 const detail = useCustomer(() => openId.value);
@@ -74,6 +76,7 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
               <p v-if="c.phone" class="num mt-1 text-ink-2">{{ c.phone }}</p>
             </div>
             <Btn v-if="c.balancePaise > 0" variant="primary" lg class="w-full" @click="receiving = true"><HandCoins class="size-5" aria-hidden="true" />{{ t('cust.receive') }}</Btn>
+            <Btn lg class="w-full" @click="router.push(`/customers/${c.id}`)"><History class="size-5" aria-hidden="true" />{{ t('hist.fullHistory') }}</Btn>
             <h3 class="font-semibold">{{ t('cust.history') }}</h3>
             <ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto">
               <li v-for="e in c.ledger" :key="e.id" class="flex items-center justify-between gap-3 py-2">
