@@ -95,7 +95,7 @@ It is a Progressive Web App (Vue 3) on a modular Node.js API (Fastify 5) with Po
 
 ## Business types and the admin
 
-One platform, three kinds of business. The **platform admin** sets each client's type (`restaurant`, `garage` or `kirana`); everyone signs in on the same page, and the type returned by `/me` decides which screens load (home screen, navigation, labels, dashboard tiles). Restaurant-only URLs bounce to the right home for other types.
+One platform, three kinds of business. The **super admin** (the SwiftHisab team) sets each client's type (`restaurant`, `garage` or `kirana`); everyone signs in on the same page, and the type returned by `/me` decides which screens load (home screen, navigation, labels, dashboard tiles). Restaurant-only URLs bounce to the right home for other types.
 
 | | Restaurant | Kirana store | Garage |
 |---|---|---|---|
@@ -103,7 +103,7 @@ One platform, three kinds of business. The **platform admin** sets each client's
 | Core flow | Table order, KOT, kitchen, bill | Scan or search, weigh, charge, cash/UPI/credit | Check-in, job card, estimate, approval, labour and parts, bill |
 | Also | Counter, kitchen display, guest count, table transfer/merge | Products with barcode and MRP, stock ledger and low-stock alerts, customers with khata (credit) | Vehicles and service history, job board by stage, parts stock |
 
-All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); stock may go negative on a sale and is flagged.
+All three share the same engine underneath: orders, GST invoicing and credit notes, payments (cash, UPI, card, credit), audit log, stock ledger, customers, staff roles, subscription and printing. Quantities can be fractional for measured units (kg, litre, hour); a kirana store sells only what the shelf holds unless its admin turns on *Allow selling below zero stock* in Settings (then the bill shows a warning); stock is always tracked for kirana products.
 
 **Reports** (Reports in the sidebar, managers and owners) are defined once on the server and shown for the business's own type, each with a date range, totals, CSV download and A4 printing:
 
@@ -114,9 +114,22 @@ All three share the same engine underneath: orders, GST invoicing and credit not
 | Kirana | Item and category sales, item-wise profit, stock summary, reorder list with last vendor and price, slow-moving stock, customer dues (khata), sales by customer, purchases by vendor |
 | Garage | Labour vs parts margin, service-wise sales, parts used, job list with turnaround, open jobs (late ones flagged), service due (vehicles to call back), sales by customer, purchases by vendor |
 
+Vendor payables (what you owe each vendor) and purchase orders are reports too.
 Profit is only shown for items that have a buying price; nothing is guessed. Adding a report is one entry in `src/backend/modules/reports/catalog.ts` (columns plus a query).
 
-**Admin** lives at `/admin` (linked from the login page as "SwiftHisab team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, owner, plan, trial) and hands over a temporary owner password once, extends or activates subscriptions, suspends a business, resets the owner password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
+**Roles.** Each business has an **admin** (the business's top role; `owner` in the database), managers, cashiers and captains. The **super admin** is the SwiftHisab team.
+
+**Super admin** lives at `/admin` (linked from the login page as "SwiftHisab team") with its own sign-in and token that never works on business routes. It lists clients with search and filters, creates a client (type, admin, plan, trial) and hands over a temporary password once, extends or activates subscriptions, suspends a business, resets the admin password, and keeps an activity log. A client's type can be changed freely until its first invoice, after which it needs an explicit, audited override.
+
+**Open as admin.** From a client's page the super admin can open that business as its admin, in a new tab, with full read and write access to its data and settings for one hour. The borrowed session lives in that tab only (it never touches anyone's saved sign-in), cannot be refreshed, shows a red banner on every screen, ignores an expired subscription, and every change made with it is written to the platform audit log with the super admin's name.
+
+**History** (Reports' neighbour in the sidebar) lists every bill, and for a garage every job, with date ranges, search, payment-status, payment-method and amount filters, and a read-only view of any bill (lines, GST, payments, credit notes, who replaced whom) or job (stages, work done, bill). Vehicles and customers have their own history pages with visits, lifetime spend and average bill.
+
+**Vendor orders** (Vendors, kirana and garage and restaurant): place an order with a vendor (or let *Add low-stock items* fill it), receive goods in parts against it (stock goes up, the buying price updates), record the vendor's bill, and pay it in parts; the vendor page shows what you owe. Receipts and payments are append-only: a mistake is a new entry.
+
+**Licences.** Settings has the GST and FSSAI numbers and an upload for each certificate (image or PDF up to 2 MB, kept in the database).
+
+**Auto-translate.** Typing a product, category or service name suggests the Gujarati and Hindi names with the Claude API (set `ANTHROPIC_API_KEY`); the person can edit them.
 
 ```bash
 npm run admin:create -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1   # first admin (run once)
@@ -189,7 +202,7 @@ flowchart LR
 ├── docs/                   market blueprint, PRD, interview guide, screenshots
 ├── design-system/          design tokens and rules
 ├── .github/workflows/      CI
-└── docker-compose.yml      local PostgreSQL 17
+└── docker-compose.yml      PostgreSQL 17 and Redis (credentials from .env)
 ```
 
 ## Getting started
@@ -201,9 +214,10 @@ flowchart LR
 nvm use
 npm install
 
-# 2. Start PostgreSQL (port 5433) and configure the API
+# 2. Start PostgreSQL (5433) and Redis (6380), and configure the API
+cp .env.example .env                              # database + Redis credentials for docker compose; choose your own
 npm run db:up
-cp src/backend/.env.example src/backend/.env      # then set JWT_SECRET to a long random value
+cp src/backend/.env.example src/backend/.env      # then set JWT_SECRET, and REDIS_URL to match REDIS_PASSWORD above
 
 # 3. Create the schema
 npm run db:migrate
@@ -221,7 +235,7 @@ Open <http://localhost:5173> and sign in with the seeded demo accounts:
 
 | Role | Sign in with |
 | --- | --- |
-| Owner | email `demo@pos.local`, password `demo-password-1` |
+| Admin | email `demo@pos.local`, password `demo-password-1` |
 | Manager | outlet code `demo`, staff code `M1`, PIN `2222` |
 | Cashier | outlet code `demo`, staff code `K1`, PIN `3333` |
 | Captain | outlet code `demo`, staff code `C1`, PIN `1111` |
@@ -244,9 +258,13 @@ Copy `src/backend/.env.example` to `src/backend/.env`.
 | `CORS_ORIGIN` | Comma-separated allowed origins | `http://localhost:5173` |
 | `PORT` / `HOST` | Listen address | `3000` / `0.0.0.0` |
 | `LOG_LEVEL` | pino level (`silent` to disable) | `info` |
+| `REDIS_URL` | Optional response cache. Empty means no cache. Menu, items, categories, settings, vendors and `/me` are cached and dropped the moment something changes; if Redis is down the API serves from the database | `redis://:…@localhost:6380/0` |
+| `ANTHROPIC_API_KEY` / `TRANSLATE_MODEL` | Optional: Gujarati/Hindi name suggestions (Claude API) | empty / `claude-haiku-5-5` |
 | `AUTH_RATE_LIMIT_MAX` | Login/refresh attempts per minute per client | `20` |
 
 The frontend proxies `/v1` to the API in development. For a separate API origin set `VITE_API_URL` at build time.
+
+`docker-compose.yml` runs PostgreSQL and Redis; every credential and port in it comes from the repo-root `.env` (copy `.env.example`), none is written in the file. The same compose file works on a server: set strong values in its `.env`, and point `DATABASE_URL`/`REDIS_URL` at those services. Redis is a cache only (no persistence, least-recently-used eviction).
 
 In production, use real secrets, a managed PostgreSQL, TLS, and a migration role that is not shared with the runtime role.
 
@@ -280,7 +298,7 @@ What is covered: tenant isolation, role and approval rules, order and KOT flows,
 
 REST under `/v1`, documented as OpenAPI. Conventions:
 
-- **Auth:** short-lived JWT access tokens (15 min) and rotating refresh tokens; staff sign in with outlet code, staff code and PIN, owners with email and password.
+- **Auth:** short-lived JWT access tokens (15 min) and rotating refresh tokens; staff sign in with outlet code, staff code and PIN, admins with email and password.
 - **Errors:** RFC 9457 `application/problem+json` with a stable `code` the UI maps to plain language.
 - **Retries:** send an `Idempotency-Key` header on writes; replays return the stored response.
 - **Ids:** UUIDv7, generated client-side so offline creation can never collide.

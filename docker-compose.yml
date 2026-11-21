@@ -1,19 +1,41 @@
+# Local (and server) services: PostgreSQL and Redis. Every credential and port comes from the .env file next to this one
+# (copy .env.example to .env and set your own values); nothing secret is written in this file.
+#   docker compose up -d            start both
+#   docker compose up -d postgres   start only the database
 services:
   postgres:
     image: postgres:17-alpine
     container_name: pos-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: pos
-      POSTGRES_PASSWORD: pos_dev_password
-      POSTGRES_DB: pos
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
     ports:
-      - "5433:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pos_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pos -d pos"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # A cache only: nothing here is the source of truth, so no persistence. It evicts the least recently used keys when full.
+  redis:
+    image: redis:7-alpine
+    container_name: pos-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no --maxmemory ${REDIS_MAXMEMORY:-128mb} --maxmemory-policy allkeys-lru"]
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
 volumes:
   pos_pgdata:

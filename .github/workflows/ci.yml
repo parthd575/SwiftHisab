@@ -22,6 +22,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6380:6379"]          # same port docker-compose.yml publishes
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +41,8 @@ jobs:
         run: |
           cp src/backend/.env.example src/backend/.env
           cp src/backend/.env.test.example src/backend/.env.test
+          # the CI Redis has no password (the example URL carries the local docker one)
+          sed -i 's#^REDIS_URL=.*#REDIS_URL=redis://localhost:6380/1#' src/backend/.env src/backend/.env.test
       - run: npm run typecheck
       - name: Migrate test database
         run: npm run db:migrate:test
