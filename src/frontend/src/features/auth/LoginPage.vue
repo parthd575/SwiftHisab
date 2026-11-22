@@ -11,6 +11,7 @@ import { errorMessage } from '../../shared/api/action.ts';
 import { device, sessionExpired } from '../../shared/lib/session.ts';
 import { homePath, TYPE_META } from '../../shared/lib/profile.ts';
 import { config } from '../../shared/config.ts';
+import illustrationLight from '../../assets/login-illustration.svg';
 import { ownerLogin, pinLogin } from './api.ts';
 
 const router = useRouter();
@@ -55,13 +56,15 @@ function toggleMode() { owner.value = !owner.value; error.value = ''; }
           </li>
         </ul>
       </div>
-      <!-- Quiet backdrop: the three kinds of business this serves. -->
-      <div class="pointer-events-none absolute -bottom-12 -right-8 flex items-end gap-2 opacity-[.07]"><component :is="f.icon" v-for="(f, n) in FEATURES" :key="n" class="size-56" :class="n === 1 ? '-mb-6 -rotate-12' : n === 2 ? 'rotate-6' : ''" /></div>
+      <!-- Original colours straight on the panel, no backdrop. A hairline light edge keeps the dark hair and laptop readable.
+           It plays because it is loaded as an image (SMIL runs inside <img>). -->
+      <img :src="illustrationLight" alt="" class="pointer-events-none mx-auto mt-2 h-[38vh] min-h-48 w-full max-w-2xl object-contain" style="filter: drop-shadow(0 0 1.5px rgba(243, 238, 230, .9)) drop-shadow(0 0 14px rgba(144, 0, 230, .25))" />
       <p class="text-sm opacity-60">{{ t('login.built') }}</p>
     </section>
 
     <main class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-4 py-8 lg:my-auto lg:min-h-0 lg:max-w-md lg:py-0">
       <BrandMark class="lg:hidden" />
+      <img :src="illustrationLight" alt="" class="pointer-events-none -mb-2 h-40 w-full object-contain lg:hidden" style="filter: drop-shadow(0 0 1.5px rgba(243, 238, 230, .9))" />
       <div class="flex items-start justify-between gap-3">
         <div>
           <h1 class="text-3xl font-bold tracking-tight">{{ owner ? t('login.owner') : t('login.title') }}</h1>
