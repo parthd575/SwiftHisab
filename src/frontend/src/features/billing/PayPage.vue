@@ -5,6 +5,7 @@ import { homePath } from '../../shared/lib/profile.ts';
 import { ArrowLeft, CircleCheck, HandCoins, Percent, Printer, Ban } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
+import Segmented from '../../shared/ui/Segmented.vue';
 import Kbd from '../../shared/ui/Kbd.vue';
 import Money from '../../shared/ui/Money.vue';
 const QrCode = defineAsyncComponent(() => import('../../shared/ui/QrCode.vue')); // QR lib loads only when a QR is shown
@@ -22,14 +23,14 @@ import { role } from '../../shared/lib/session.ts';
 import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import CustomerSheet from '../customers/CustomerSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
-import ReasonSheet from '../order/ReasonSheet.vue';
+import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import type { Outlet } from '../../shared/api/types.ts';
 import { useSetOrderCustomer } from '../customers/customers.ts';
 import { businessType } from '../../shared/lib/profile.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const pickCustomer = ref(false), changing = ref(false), cancelling = ref(false);
+const pickCustomer = ref(false), changing = ref(false), confirming = ref(false);
 const outletRec = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
 // Owner only, and only while nothing has been paid: the bill is cancelled with a credit note and re-issued with the new discount.
 const canChangeDiscount = computed(() => role() === 'owner' && (bill.data.value?.paidPaise ?? 1) === 0 && bill.data.value?.order.status === 'billed');
@@ -63,10 +64,10 @@ const canCancel = computed(() => !!bill.data.value?.invoice && (bill.data.value?
 const cancelBill = useAction((i: { reason: string; approval?: Awaited<ReturnType<typeof askApproval>> }, key) =>
   api<{ number: string }>('POST', outletPath(`/invoices/${bill.data.value!.invoice!.id}/credit-note`), { key, body: { reason: i.reason, approval: i.approval ?? undefined } }),
   { invalidate: refresh, onSuccess: () => { toast(t('pay.cancelled', { number: bill.data.value?.invoice?.number ?? '' })); router.replace(homePath()); } });
-async function doCancel(reason: string) {
-  cancelling.value = false;
-  const approval = await askApproval(); if (approval === null) return;
-  cancelBill.mutate({ reason, approval });
+async function doCancel() {
+  confirming.value = false;
+  const approval = await askApproval(); if (approval === null) return;   // staff need a manager's PIN; an admin or manager goes straight through
+  cancelBill.mutate({ reason: 'Cancelled at the payment screen', approval });
 }
 
 const showQr = useAction((_: void, key) => api<{ paymentId: string; upiIntent: string }>('POST', outletPath(`/orders/${props.id}/payments/upi-qr`), { body: { amountPaise: applied.value }, key }),
@@ -133,11 +134,13 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
             <p v-if="data.paidPaise" class="num mt-1 text-ok">{{ t('bill.paid') }} <Money :paise="data.paidPaise" /> / <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           </section>
 
-          <Btn v-if="canChangeDiscount" variant="ghost" class="w-full" @click="changing = true"><Percent class="size-5" aria-hidden="true" />{{ t('bill.changeTitle') }}</Btn>
-          <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
-          <div v-if="canCollect" class="grid gap-2" :class="METHODS.length > 4 ? 'grid-cols-5' : 'grid-cols-4'" role="tablist">
-            <Btn v-for="[m, k] in METHODS" :key="m" role="tab" :aria-selected="method === m" :variant="method === m ? 'primary' : 'secondary'" @click="pick(m)">{{ t(k) }}<Kbd :keys="String(METHODS.findIndex((x) => x[0] === m) + 1)" /></Btn>
+          <!-- Secondary actions live in one quiet toolbar so the only filled buttons on screen are the ones that move money. -->
+          <div class="card grid grid-flow-col auto-cols-fr divide-x divide-line overflow-hidden text-sm font-medium" role="toolbar" :aria-label="t('pay.actions')">
+            <button type="button" class="flex min-h-12 items-center justify-center gap-2 px-2 hover:bg-sunk disabled:opacity-60" :disabled="printing" :title="`${t('print.bill')} (Alt+P)`" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}</button>
+            <button v-if="canChangeDiscount" type="button" class="flex min-h-12 items-center justify-center gap-2 px-2 hover:bg-sunk" @click="changing = true"><Percent class="size-5" aria-hidden="true" />{{ t('bill.discount') }}</button>
           </div>
+          <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
+          <Segmented v-if="canCollect" :model-value="method" :options="METHODS.map(([m, k]) => ({ value: m, label: t(k) }))" :label="t('pay.method')" @update:model-value="pick" />
 
           <section v-if="canCollect && method === 'upi' && qr" class="card space-y-3 p-4 text-center">
             <QrCode :value="qr.upiIntent" :label="t('pay.scan')" />
@@ -156,21 +159,19 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
             </div>
             <label class="label" for="amt">{{ method === 'cash' ? t('pay.received') : t('pay.amount') }} (₹)</label>
             <input id="amt" ref="amt" v-model="entered" class="field num text-2xl" inputmode="decimal" :placeholder="String(balance / 100)" @keydown.enter.prevent="submit" @keydown.esc.stop="amt?.blur()" />
-            <div v-if="method === 'cash'" class="flex flex-wrap gap-2">
-              <Btn v-for="c in chips" :key="c" @click="entered = String(c / 100)">{{ c === balance ? t('pay.exact') : formatMoney(c) }}</Btn>
+            <div v-if="method === 'cash'" class="grid grid-cols-4 gap-2">
+              <Btn v-for="c in chips" :key="c" class="!px-1" @click="entered = String(c / 100)">{{ c === balance ? t('pay.exact') : formatMoney(c) }}</Btn>
             </div>
             <p v-if="change" class="rounded-ctl bg-accent-soft p-3 text-center text-accent-strong">{{ t('pay.change') }}: <span class="text-2xl font-bold"><Money :paise="change" /></span></p>
-            <div class="flex gap-2">
-              <Btn lg class="shrink-0 !px-4" :loading="printing" :aria-label="t('print.bill')" :title="`${t('print.bill')} (Alt+P)`" @click="printIt(data)"><Printer class="size-6" aria-hidden="true" /></Btn>
-              <Btn v-if="method === 'upi'" variant="primary" lg class="min-w-0 flex-1" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
-              <Btn v-else variant="primary" lg class="min-w-0 flex-1" :loading="record.isPending.value"   :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
-            </div>
-            <Btn v-if="canCancel" variant="danger" lg class="w-full" :loading="cancelBill.isPending.value" @click="cancelling = true"><Ban class="size-5" aria-hidden="true" />{{ t('pay.cancelBill') }}</Btn>
+            <Btn v-if="method === 'upi'" variant="primary" lg class="w-full" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
+            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value" :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
           </section>
+
+          <Btn v-if="canCancel" lg class="w-full !border-danger text-danger" :loading="cancelBill.isPending.value" @click="confirming = true"><Ban class="size-5" aria-hidden="true" />{{ t('pay.cancelBill') }}</Btn>
         </template>
       </template>
     </AsyncState>
-    <ReasonSheet :open="cancelling" :title="t('pay.cancelBill')" @close="cancelling = false" @pick="doCancel" />
+    <ConfirmSheet :open="confirming" :title="t('pay.cancelAsk', { number: bill.data.value?.invoice?.number ?? '' })" :message="t('pay.cancelBody')" :confirm-label="t('pay.cancelYes')" @close="confirming = false" :busy="cancelBill.isPending.value" @confirm="doCancel" />
     <BillSheet v-if="bill.data.value && outletRec.data.value" :open="changing" :order="bill.data.value.order" :outlet="outletRec.data.value" :unsent="0" :loading="rediscount.isPending.value" change :current-discount-paise="bill.data.value.invoice?.discountPaise"
       @close="changing = false" @confirm="(v) => rediscount.mutate({ discountBps: v.discountBps, discountPaise: v.discountPaise, reason: v.reason ?? '' })" />
     <CustomerSheet :open="pickCustomer" :current="bill.data.value?.order.customerId" @close="pickCustomer = false" @pick="(c) => setCustomer.mutate(c?.id ?? null, { onSuccess: () => (pickCustomer = false) })" />

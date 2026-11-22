@@ -57,7 +57,7 @@ export interface Payment { id: string; kind: 'payment' | 'refund'; method: PayMe
 export interface Order {
   id: string; status: 'open' | 'billed' | 'settled' | 'cancelled'; channel: string; tableId: string | null; table: { id: string; name: string } | null;
   pax: number | null; customerId: string | null; customer: { id: string; name: string; phone: string | null; balancePaise: number } | null; openedAt: string; items: OrderItem[]; payments: Payment[];
-  invoices: { id: string; documentType: string; originalInvoiceId: string | null; number: string; totalPaise: number; discountPaise: number; cgstPaise: number; sgstPaise: number }[];
+  invoices: { id: string; documentType: string; originalInvoiceId: string | null; number: string; totalPaise: number; discountPaise: number; taxablePaise: number; cgstPaise: number; sgstPaise: number }[];
   estimate: { grossPaise: number; serviceChargePaise: number; taxPaise: number; totalPaise: number };
 }
 export interface Invoice { id: string; number: string; totalPaise: number; discountPaise: number; serviceChargePaise: number; taxablePaise: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number }

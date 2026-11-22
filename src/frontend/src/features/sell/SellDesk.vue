@@ -150,7 +150,7 @@ usePaletteSource(() => [
     </div>
 
     <aside class="card hidden min-h-0 flex-col p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
     </aside>
 
@@ -158,7 +158,7 @@ usePaletteSource(() => [
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand"
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand"
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
     </Sheet>
 

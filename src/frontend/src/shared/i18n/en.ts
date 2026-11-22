@@ -614,4 +614,10 @@ export const en = {
   'oo.job': 'Job {n}',
   'pay.cancelBill': 'Cancel bill',
   'pay.cancelled': 'Bill {number} cancelled',
+  'pay.actions': 'Bill actions',
+  'pay.cancelAsk': 'Cancel bill {number}?',
+  'pay.cancelBody': 'The bill is cancelled with a credit note, the items go back to stock and this cannot be undone.',
+  'pay.cancelYes': 'Yes, cancel bill',
+  'bill.taxable': 'Taxable value',
+  'bill.included': 'included',
 } as const;
