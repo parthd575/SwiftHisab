@@ -54,7 +54,7 @@ export const overviewRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const ex = await sql<{ action: string; n: number; amount: number }>`
         select action, count(*)::int as n, coalesce(sum((data->>'amountPaise')::int) filter (where action = 'order.item_voided'), 0)::int as amount
         from audit_log where outlet_id = ${id} and (created_at at time zone ${tz})::date between ${from}::date and ${to}::date and action = any(${WATCHED}) group by action`.execute(trx);
-      const open = await sql<{ n: number }>`select count(*)::int as n from orders where outlet_id = ${id} and status in ('open', 'billed')`.execute(trx);
+      const open = await sql<{ n: number }>`select count(*)::int as n from orders o where o.outlet_id = ${id} and o.status in ('open', 'billed') and not (o.channel = 'counter' and o.status = 'open' and not exists (select 1 from order_items i where i.order_id = o.id and i.status <> 'voided'))`.execute(trx);
 
       const byDate = new Map(daily.rows.map((r) => [r.d, r]));
       const at = (d: string) => byDate.get(d) ?? { d, net: 0, bills: 0, discount: 0, tax: 0 };

@@ -40,7 +40,8 @@ export const reportRoutes: FastifyPluginAsyncTypebox = async (app) => {
         .groupBy('action').execute();
       const voidValue = await trx.selectFrom('auditLog').select(sql<number>`coalesce(sum((data->>'amountPaise')::int),0)::int`.as('v'))
         .where('outletId', '=', req.outlet.id).where(day('created_at')).where('action', '=', 'order.item_voided').executeTakeFirstOrThrow();
-      const open = await trx.selectFrom('orders').select(sql<number>`count(*)::int`.as('n')).where('outletId', '=', req.outlet.id).where('status', 'in', ['open', 'billed']).executeTakeFirstOrThrow();
+      const open = await trx.selectFrom('orders').select(sql<number>`count(*)::int`.as('n')).where('outletId', '=', req.outlet.id).where('status', 'in', ['open', 'billed'])
+        .where(sql<boolean>`not (channel = 'counter' and status = 'open' and not exists (select 1 from order_items i where i.order_id = orders.id and i.status <> 'voided'))`).executeTakeFirstOrThrow();
 
       const sales = docs.filter((d) => d.documentType !== 'credit_note');
       const credits = docs.find((d) => d.documentType === 'credit_note');

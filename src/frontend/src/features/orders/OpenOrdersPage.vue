@@ -14,11 +14,12 @@ interface Row { id: string; channel: string; status: 'open' | 'billed'; tableNam
 const router = useRouter();
 const orders = useOutletQuery<Row[]>(() => '/orders', { live: 8000 });
 // Waiting-for-payment bills first, then the newest.
-const rows = computed(() => [...(orders.data.value ?? [])].sort((a, b) => (a.status === b.status ? +new Date(b.openedAt) - +new Date(a.openedAt) : a.status === 'billed' ? -1 : 1)));
+// A counter bill nobody has added anything to is not an order: the sell screen opens one in advance and the server clears it later.
+const rows = computed(() => (orders.data.value ?? []).filter((r) => !(r.channel === 'counter' && r.status === 'open' && r.subtotalPaise === 0)).sort((a, b) => (a.status === b.status ? +new Date(b.openedAt) - +new Date(a.openedAt) : a.status === 'billed' ? -1 : 1)));
 
 function title(r: Row) {
   if (r.channel === 'job') return t('oo.job', { n: r.jobNo ?? '' });
-  if (r.channel === 'counter') return r.subtotalPaise ? t('oo.counter') : t('oo.emptyBill');
+  if (r.channel === 'counter') return t('oo.counter');
   return r.tableName ?? t('order.takeaway');
 }
 function ago(iso: string) {

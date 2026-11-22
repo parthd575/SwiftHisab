@@ -5,7 +5,7 @@ import { uuidv7 } from '@pos/shared';
 import { audit } from '../../lib/audit.ts';
 import { resolveApprover } from '../../lib/approval.ts';
 import { localDate, nextCounter } from '../../lib/counters.ts';
-import { withTenant } from '../../lib/db.ts';
+import { withTenant, type Trx } from '../../lib/db.ts';
 import { conflict, notFound, unprocessable } from '../../lib/errors.ts';
 import { assertInOutlet } from '../../lib/guards.ts';
 import { Approval, clean, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
@@ -15,6 +15,18 @@ import { assertOpen, lockOrder, orderDetail, recordEvent, setTableStatus } from 
 
 const Channel = Type.Union(['dine_in', 'takeaway', 'zomato', 'swiggy', 'counter', 'job'].map((c) => Type.Literal(c)));
 const Reason = Type.String({ minLength: 3, maxLength: 200 });
+
+/** The sell screen opens a counter bill in advance. One that nobody has put anything on for half an hour is thrown away, leaving no record. */
+const EMPTY_BILL_MINUTES = 30;
+async function purgeEmptyCounterBills(trx: Trx, outletId: string) {
+  const stale = sql`o.outlet_id = ${outletId} and o.channel = 'counter' and o.status = 'open' and o.opened_at < now() - make_interval(mins => ${EMPTY_BILL_MINUTES})
+    and not exists (select 1 from payments p where p.order_id = o.id) and not exists (select 1 from invoices v where v.order_id = o.id) and not exists (select 1 from kots k where k.order_id = o.id)`;
+  // Never had an item: nothing happened, so nothing is kept.
+  await sql`delete from orders o where ${stale} and not exists (select 1 from order_items i where i.order_id = o.id)`.execute(trx);
+  // Items were added and then all removed: that did happen (the removals are on record), so the bill is closed as cancelled rather than deleted.
+  await sql`update orders o set status = 'cancelled', closed_at = now(), note = 'Abandoned empty bill' where ${stale}
+    and exists (select 1 from order_items i where i.order_id = o.id) and not exists (select 1 from order_items i where i.order_id = o.id and i.status <> 'voided')`.execute(trx);
+}
 
 export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const guard = [outletAccess];
@@ -59,6 +71,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
       tableId: Type.Optional(Uuid), limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, default: 50 })),
     }) },
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
+    await purgeEmptyCounterBills(trx, req.outlet.id);
     let q = trx.selectFrom('orders as o').leftJoin('diningTables as t', 't.id', 'o.tableId')
       .leftJoin('customers as cu', 'cu.id', 'o.customerId').leftJoin('jobCards as j', 'j.orderId', 'o.id')
       .select(['o.id', 'o.channel', 'o.status', 'o.tableId', 't.name as tableName', 'cu.name as customerName', 'j.id as jobId', 'j.jobNo', 'o.pax', 'o.openedAt', 'o.closedAt', 'o.captainId'])

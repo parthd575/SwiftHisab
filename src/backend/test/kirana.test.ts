@@ -120,3 +120,48 @@ test('a counter sale needs no table and no kitchen: item then invoice then cash 
   const paid = await pay(t, id, 'cash', inv.json.totalPaise);
   assert.equal(paid.json.settled, true);
 });
+
+test('an empty counter bill is not an open order and is thrown away, without a trace, once it goes stale', async () => {
+  const t = await registerTenant();
+  const soap = await product(t, { name: 'Soap', basePricePaise: 3500, unit: 'pc' });
+  const open = (id?: string) => api('POST', `/outlets/${t.outletId}/orders`, { token: t.token, body: { channel: 'counter', ...(id ? { id } : {}) } });
+  const empty = (await open()).json.id as string;
+  const used = await sale(t, [{ id: soap.id, qty: 1 }]);
+  const close = async () => (await api('GET', `/outlets/${t.outletId}/reports/daily-close`, { token: t.token })).json;
+  assert.equal((await close()).openOrders, 1, 'only the bill with items counts');
+  assert.equal((await api('GET', `/outlets/${t.outletId}/orders`, { token: t.token })).json.length, 2, 'the sell screen still sees its own empty bill');
+
+  // 31 minutes later (the runtime role cannot rewrite history; use the admin connection like the subscription tests do)
+  const { default: pg } = await import('pg');
+  const admin = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await admin.connect();
+  await admin.query(`update orders set opened_at = now() - interval '31 minutes' where id = any($1)`, [[empty, used]]);
+  const list = (await api('GET', `/outlets/${t.outletId}/orders`, { token: t.token })).json;
+  assert.deepEqual(list.map((o: any) => o.id), [used], 'the stale empty bill is gone, the one with items stays');
+  assert.equal((await api('GET', `/outlets/${t.outletId}/orders/${empty}`, { token: t.token })).status, 404);
+  assert.equal((await admin.query('select count(*)::int as n from order_events where order_id = $1', [empty])).rows[0].n, 0, 'no event left behind');
+  assert.ok((await admin.query('select count(*)::int as n from order_events where order_id = $1', [used])).rows[0].n > 0, 'real orders keep their history');
+  // order events are still append-only for everyone else
+  await assert.rejects(admin.query('delete from order_events where order_id = $1', [used]), /append-only/);
+  await admin.end();
+});
+
+test('a bill whose items were all removed is not an open order either, and a stale one is closed as cancelled', async () => {
+  const t = await registerTenant();
+  const soap = await product(t, { name: 'Soap', basePricePaise: 3500, unit: 'pc' });
+  const id = await sale(t, [{ id: soap.id, qty: 1 }]);
+  const close = async () => (await api('GET', `/outlets/${t.outletId}/reports/daily-close`, { token: t.token })).json.openOrders;
+  assert.equal(await close(), 1);
+  const item = (await api('GET', `/outlets/${t.outletId}/orders/${id}`, { token: t.token })).json.items[0];
+  assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/items/${item.id}/void`, { token: t.token, body: { reason: 'customer changed mind' } })).status, 200);
+  assert.equal(await close(), 0, 'nothing left on it, so it is not counted');
+
+  const { default: pg } = await import('pg');
+  const admin = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await admin.connect();
+  await admin.query(`update orders set opened_at = now() - interval '31 minutes' where id = $1`, [id]);
+  await api('GET', `/outlets/${t.outletId}/orders`, { token: t.token });   // listing tidies up stale bills
+  const row = (await admin.query('select status from orders where id = $1', [id])).rows[0];
+  assert.equal(row.status, 'cancelled', 'it did have items once, so it is closed rather than deleted');
+  await admin.end();
+});
