@@ -49,12 +49,12 @@ const leave = () => { active.value = null; hideTip(); };
       @pointermove="move" @pointerleave="leave" @focus="at(n - 1)" @blur="leave" @keydown="key">
       <g v-for="t in scale.ticks" :key="t"><line :x1="m.l" :x2="w - m.r" :y1="y(t)" :y2="y(t)" stroke="var(--line)" stroke-width="1" /><text :x="m.l - 8" :y="y(t) + 4" text-anchor="end" font-size="11" fill="var(--ink-2)">{{ compactMoney(t) }}</text></g>
       <text v-for="i in xTicks" :key="i" :x="x(i)" :y="H - 6" :text-anchor="i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'" font-size="11" fill="var(--ink-2)">{{ labels[i] }}</text>
-      <path v-if="n > 1" :d="area" fill="var(--s1)" fill-opacity=".1" />
-      <path v-if="previous && n > 1" :d="path(previous)" fill="none" stroke="var(--ink-2)" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5" />
-      <path v-if="n > 1" :d="path(values.slice(0, solidTo))" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      <path v-if="partialLast && n > 2" :d="partialPath" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" />
+      <path v-if="n > 1" :key="`a${n}`" :d="area" fill="var(--s1)" fill-opacity=".1" class="c-fade" />
+      <path v-if="previous && n > 1" :key="`p${n}`" :d="path(previous)" class="c-fade" fill="none" stroke="var(--ink-2)" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5" />
+      <path v-if="n > 1" :key="`l${n}`" :d="path(values.slice(0, solidTo))" pathLength="1" class="c-draw" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path v-if="partialLast && n > 2" :key="`t${n}`" :d="partialPath" class="c-fade" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" />
       <line v-if="active !== null" :x1="x(active)" :x2="x(active)" :y1="m.t" :y2="H - m.b" stroke="var(--ink-2)" stroke-opacity=".5" />
-      <circle :cx="x(active ?? n - 1)" :cy="y(values[active ?? n - 1] ?? 0)" r="5" :fill="partialLast && (active ?? n - 1) === n - 1 ? 'var(--surface)' : 'var(--s1)'" stroke="var(--s1)" :stroke-width="partialLast && (active ?? n - 1) === n - 1 ? 2.5 : 0" />
+      <circle :key="`c${n}`" :cx="x(active ?? n - 1)" :cy="y(values[active ?? n - 1] ?? 0)" r="5" :class="active === null ? 'c-fade' : ''" :fill="partialLast && (active ?? n - 1) === n - 1 ? 'var(--surface)' : 'var(--s1)'" stroke="var(--s1)" :stroke-width="partialLast && (active ?? n - 1) === n - 1 ? 2.5 : 0" />
       <circle v-if="!(partialLast && (active ?? n - 1) === n - 1)" :cx="x(active ?? n - 1)" :cy="y(values[active ?? n - 1] ?? 0)" r="7" fill="none" stroke="var(--surface)" stroke-width="2" />
     </svg>
     <div class="mt-1 flex items-center gap-4 text-sm text-ink-2">

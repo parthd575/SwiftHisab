@@ -17,7 +17,7 @@ function tipAt(e: Event, i: number) {
       @pointerenter="tipAt($event, i)" @pointermove="tipAt($event, i)" @pointerleave="hideTip" @focus="tipAt($event, i)" @blur="hideTip">
       <span class="truncate text-sm">{{ r.label }}</span>
       <span class="flex items-center gap-2">
-        <span class="h-2.5 rounded-r-[4px] bg-[var(--s1)] transition-[filter] group-hover:brightness-110" :style="{ width: `calc((100% - 4.5rem) * ${r.value / max})`, minWidth: '4px' }" />
+        <span class="c-grow-x h-2.5 rounded-r-[4px] bg-[var(--s1)] transition-[filter] group-hover:brightness-110" :style="{ animationDelay: `${Math.min(i, 12) * 45}ms`, width: `calc((100% - 4.5rem) * ${r.value / max})`, minWidth: '4px' }" />
         <span class="num text-sm font-semibold">{{ format(r.value) }}</span>
       </span>
     </li>

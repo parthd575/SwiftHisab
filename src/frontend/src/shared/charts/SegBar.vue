@@ -15,7 +15,7 @@ function tipAt(e: Event, i: number) {
 <template>
   <div>
     <div class="flex h-2 gap-0.5" role="img" :aria-label="parts.map((p) => `${p.label} ${share(p.value)}%`).join(', ')">
-      <span v-for="(p, i) in parts" :key="p.key" class="block h-full first:rounded-l-full last:rounded-r-full transition-[filter] hover:brightness-110" :style="{ flex: p.value, background: p.color }"
+      <span v-for="(p, i) in parts" :key="p.key" class="c-grow-x block h-full first:rounded-l-full last:rounded-r-full transition-[filter] hover:brightness-110" :style="{ flex: p.value, background: p.color, animationDelay: `${i * 70}ms` }"
         @pointerenter="tipAt($event, i)" @pointermove="tipAt($event, i)" @pointerleave="hideTip" />
     </div>
     <ul class="mt-3 divide-y divide-line">

@@ -20,8 +20,8 @@ function tipAt(e: Event, i: number) {
       <div v-for="(v, i) in values" :key="i" class="group flex h-full flex-1 flex-col items-center justify-end" tabindex="0" :aria-label="`${labels[i]}: ${format(v)}`"
         @pointerenter="tipAt($event, i)" @pointermove="tipAt($event, i)" @pointerleave="hideTip" @focus="tipAt($event, i)" @blur="hideTip">
         <span v-if="i === peak && v > 0" class="num mb-1 text-xs font-semibold">{{ compactMoney(v) }}</span>
-        <span class="block w-full max-w-6 rounded-t-[4px] transition-[filter] group-hover:brightness-110 group-focus-visible:brightness-110"
-          :style="{ height: `${Math.max(v > 0 ? 3 : 0, (v / max) * 100)}%`, background: i === peak ? 'var(--s1)' : 'color-mix(in srgb, var(--s1) 38%, var(--surface))' }" />
+        <span class="c-grow-y block w-full max-w-6 rounded-t-[4px] transition-[filter] group-hover:brightness-110 group-focus-visible:brightness-110"
+          :style="{ animationDelay: `${Math.min(i, 20) * 30}ms`, height: `${Math.max(v > 0 ? 3 : 0, (v / max) * 100)}%`, background: i === peak ? 'var(--s1)' : 'color-mix(in srgb, var(--s1) 38%, var(--surface))' }" />
       </div>
     </div>
     <div class="mt-1 flex gap-1 text-[11px] text-ink-2"><span v-for="(l, i) in labels" :key="i" class="flex-1 text-center">{{ i % every === 0 ? l : '' }}</span></div>

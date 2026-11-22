@@ -13,7 +13,7 @@ const d = computed(() => pts.value.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFix
 
 <template>
   <svg :width="W" :height="H" aria-hidden="true" class="shrink-0">
-    <path :d="d" fill="none" stroke="var(--ink-2)" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-    <circle v-if="pts.length" :cx="pts[pts.length - 1]![0]" :cy="pts[pts.length - 1]![1]" r="3.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" />
+    <path :d="d" pathLength="1" class="c-draw" fill="none" stroke="var(--ink-2)" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <circle v-if="pts.length" class="c-fade" :cx="pts[pts.length - 1]![0]" :cy="pts[pts.length - 1]![1]" r="3.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" />
   </svg>
 </template>

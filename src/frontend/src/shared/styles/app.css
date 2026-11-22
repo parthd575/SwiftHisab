@@ -73,6 +73,15 @@
   .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-ink-2; }
   .pop { animation: pop .16s ease-out; }
   @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+  /* Chart entrances: lines draw in, columns / bars grow from their baseline, areas fade. Reduced-motion users get the final state (see the rule above). */
+  .c-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: c-draw .9s cubic-bezier(.4, 0, .2, 1) both; }
+  .c-fade { animation: c-fade .7s ease-out .35s both; }
+  .c-grow-y { transform-origin: bottom; animation: c-grow-y .55s cubic-bezier(.2, .7, .2, 1) both; }
+  .c-grow-x { transform-origin: left; animation: c-grow-x .6s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes c-draw { from { stroke-dashoffset: 1; } }
+  @keyframes c-fade { from { opacity: 0; } }
+  @keyframes c-grow-y { from { transform: scaleY(0); } }
+  @keyframes c-grow-x { from { transform: scaleX(0); } }
   .shake { animation: shake .25s linear; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 }
