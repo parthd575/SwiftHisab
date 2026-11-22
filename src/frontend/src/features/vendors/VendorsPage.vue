@@ -53,7 +53,7 @@ const onRemove = () => openId.value && remove.mutate(openId.value, { onSuccess: 
       <template #empty><Btn v-if="canEdit && !q && !cat" variant="primary" class="mt-3" @click="editing = 'new'"><Plus class="size-5" aria-hidden="true" />{{ t('vend.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="v in rows" :key="v.id" @open="openId = v.id">
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ v.name }}</span>
+          <span class="min-w-0 flex-1"><span class="block break-words font-medium">{{ v.name }}</span>
             <span class="block truncate text-sm text-ink-2">{{ [v.category, v.contactPerson].filter(Boolean).join(' · ') }}</span></span>
           <Chip v-if="v.payablePaise > 0" tone="danger">{{ t('po.youOwe') }} <Money :paise="v.payablePaise" /></Chip>
           <template #end>

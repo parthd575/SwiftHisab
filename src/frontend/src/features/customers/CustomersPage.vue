@@ -57,7 +57,7 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
       <template #empty><Btn v-if="!q" variant="primary" class="mt-3" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ t('cust.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="c in rows" :key="c.id" @open="openId = c.id">
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>
+          <span class="min-w-0 flex-1"><span class="block break-words font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>
           <Chip v-if="c.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="c.balancePaise" /></Chip>
           <Chip v-else-if="c.balancePaise < 0" tone="info">{{ t('cust.advance') }} <Money :paise="-c.balancePaise" /></Chip>
         </ListRow>

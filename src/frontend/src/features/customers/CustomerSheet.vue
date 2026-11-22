@@ -34,7 +34,7 @@ function save() {
         <li v-if="current"><Btn class="w-full justify-start" @click="emit('pick', null)">{{ t('cust.walkIn') }}</Btn></li>
         <li v-for="c in shown" :key="c.id">
           <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-ctl px-3 text-left hover:bg-sunk" :class="c.id === current ? 'bg-accent-soft' : ''" @click="emit('pick', c)">
-            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block break-words font-medium">{{ c.name }}</span><span class="num block text-sm text-ink-2">{{ c.phone }}</span></span>
             <Chip v-if="c.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="c.balancePaise" /></Chip>
           </button>
         </li>

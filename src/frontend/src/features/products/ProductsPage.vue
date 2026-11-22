@@ -65,7 +65,7 @@ void outletKey;
       <template #empty><Btn v-if="!q" variant="primary" class="mt-3" @click="editing = { item: null }"><Plus class="size-5" aria-hidden="true" />{{ t(garage ? 'svc.new' : 'prod.new') }}</Btn></template>
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="i in rows" :key="i.id" @open="editing = { item: i }">
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ i.name }}</span>
+          <span class="min-w-0 flex-1"><span class="block break-words font-medium">{{ i.name }}</span>
             <span class="num block text-sm text-ink-2"><Money :paise="i.basePricePaise" />/{{ i.unit }}<template v-if="i.barcode"> · {{ i.barcode }}</template></span></span>
           <Chip v-if="garage" tone="neutral">{{ t(i.kind === 'part' ? 'svc.part' : 'svc.service') }}</Chip>
           <Chip v-if="i.trackStock" :tone="stockState(i) === 'out' ? 'danger' : stockState(i) === 'low' ? 'accent' : 'neutral'"><span class="num">{{ formatQty(i.stockQty) }} {{ i.unit }}</span></Chip>

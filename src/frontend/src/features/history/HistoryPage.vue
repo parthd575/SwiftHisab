@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CarFront, ChevronDown, History as HistoryIcon, Loader2, Receipt, SlidersHorizontal, X } from 'lucide-vue-next';
+import { CarFront, History as HistoryIcon, Loader2, Receipt, SlidersHorizontal, X } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
-import Chip from '../../shared/ui/Chip.vue';
 import Field from '../../shared/ui/Field.vue';
 import Money from '../../shared/ui/Money.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
@@ -65,11 +64,11 @@ const moreCount = computed(() => (tab.value === 'jobs' ? [f.bill] : [f.method, f
       <label class="block"><span class="label">{{ t('rep.to') }}</span><input v-model="custom.to" type="date" class="field" /></label>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="flex items-center gap-2">
       <div v-if="tab === 'invoices'" class="min-w-0 flex-1 overflow-x-auto"><Segmented v-model="f.status" :options="STATUSES" :label="t('hist.status')" /></div>
       <div v-else class="min-w-0 flex-1 overflow-x-auto"><Segmented v-model="f.stage" :options="STAGES" :label="t('hist.stage')" /></div>
-      <Btn :aria-expanded="showMore" @click="showMore = !showMore"><SlidersHorizontal class="size-5" aria-hidden="true" />{{ t('hist.more') }}<Chip v-if="moreCount" tone="accent">{{ moreCount }}</Chip><ChevronDown class="size-4 transition" :class="showMore ? 'rotate-180' : ''" aria-hidden="true" /></Btn>
-      <Btn v-if="filtered" variant="ghost" @click="clear"><X class="size-5" aria-hidden="true" />{{ t('hist.clear') }}</Btn>
+      <Btn class="relative shrink-0 !px-3" :aria-expanded="showMore" :aria-label="t('hist.more')" :title="t('hist.more')" @click="showMore = !showMore"><SlidersHorizontal class="size-5" aria-hidden="true" /><span v-if="moreCount" class="num absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-ink">{{ moreCount }}</span></Btn>
+      <Btn v-if="filtered" variant="ghost" class="shrink-0 !px-3" :aria-label="t('hist.clear')" :title="t('hist.clear')" @click="clear"><X class="size-5" aria-hidden="true" /></Btn>
     </div>
     <div v-if="showMore" class="card grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
       <template v-if="tab === 'invoices'">

@@ -48,6 +48,11 @@
 @layer base {
   html { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
   body { transition: background-color 0.25s ease, color 0.25s ease; }
+  /* A modal sheet or the search palette is open: the page behind it must not scroll (a native <dialog> alone does not stop that on phones). */
+  html { scrollbar-gutter: stable; }
+  html:has(dialog[open]) { overflow: hidden; }
+  html:has(dialog[open]) body { overflow: hidden; touch-action: none; }
+  dialog[open] { touch-action: pan-y; }
   body { margin: 0; min-height: 100dvh; line-height: 1.5; overscroll-behavior: none; }
   button, [role=button], a { cursor: pointer; touch-action: manipulation; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }

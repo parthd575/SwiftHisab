@@ -72,7 +72,7 @@ function submit(place: boolean) {
 
       <ul v-if="lines.length" class="space-y-2">
         <li v-for="(l, i) in lines" :key="l.itemId" class="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-1 rounded-ctl border border-line p-2">
-          <p class="truncate font-medium">{{ l.name }}</p>
+          <p class="break-words font-medium">{{ l.name }}</p>
           <button type="button" class="btn btn-ghost !min-h-9 !px-2" :aria-label="t('common.remove')" @click="lines.splice(i, 1)"><Trash2 class="size-5 text-danger" aria-hidden="true" /></button>
           <div class="col-span-2 grid grid-cols-2 gap-2">
             <label class="block"><span class="label">{{ t('po.qty') }} ({{ l.unit }})</span><input v-model="l.qty" class="field num" inputmode="decimal" autocomplete="off" @focus="($event.target as HTMLInputElement).select()" /></label>

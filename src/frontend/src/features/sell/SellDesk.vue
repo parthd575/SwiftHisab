@@ -120,14 +120,14 @@ usePaletteSource(() => [
 <template>
   <!-- Inside the app shell: 3.5rem is its header. Desktop = products beside the bill; phone = one column with a bill bar above the bottom nav. -->
   <div class="mx-auto grid max-w-[90rem] grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_26rem] lg:gap-x-6 lg:px-8 lg:pb-6">
-    <div class="space-y-3 lg:col-start-1">
+    <div class="min-w-0 space-y-3 lg:col-start-1">
       <slot name="top" />
       <label class="relative block"><span class="sr-only">{{ t('sell.search') }}</span>
         <ScanBarcode class="pointer-events-none absolute left-3 top-1/2 size-6 -translate-y-1/2 text-ink-2" aria-hidden="true" />
         <input ref="searchEl" v-model="search" class="field !min-h-14 !pl-12 text-lg" type="search" :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" />
       </label>
-      <div v-if="bills.length > 1" class="flex gap-2 overflow-x-auto" role="tablist" :aria-label="t('sell.bills')">
-        <Btn v-for="(b, n) in bills" :key="b.id" role="tab" :aria-selected="b.id === id" :variant="b.id === id ? 'primary' : 'secondary'" @click="emit('switch', b.id)">{{ t('sell.billN', { n: n + 1 }) }}<template v-if="b.subtotalPaise"> · <Money :paise="b.subtotalPaise" /></template></Btn>
+      <div v-if="bills.length > 1" class="flex gap-2 overflow-x-auto pb-1" role="tablist" :aria-label="t('sell.bills')">
+        <Btn v-for="(b, n) in bills" :key="b.id" role="tab" :aria-selected="b.id === id" :variant="b.id === id ? 'primary' : 'secondary'" class="shrink-0 whitespace-nowrap" @click="emit('switch', b.id)"><span>{{ t('sell.billN', { n: n + 1 }) }}<template v-if="b.subtotalPaise"> · <Money :paise="b.subtotalPaise" /></template></span></Btn>
       </div>
     </div>
 
@@ -154,7 +154,7 @@ usePaletteSource(() => [
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
     </aside>
 
-    <button v-if="count" type="button" class="fixed inset-x-4 bottom-[4.75rem] z-20 flex min-h-14 items-center justify-between rounded-card bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
+    <button v-if="count" type="button" class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-14 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-card bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
