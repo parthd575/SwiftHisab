@@ -606,4 +606,12 @@ export const en = {
   'err.po_has_receipts': 'Goods were already received on this order. Close it instead.',
   'err.po_not_open': 'Place the order before receiving goods.',
   'sell.all': 'All products',
+  'oo.empty': 'No open orders',
+  'oo.open': 'In progress',
+  'oo.billed': 'Awaiting payment',
+  'oo.counter': 'Counter bill',
+  'oo.emptyBill': 'Empty bill',
+  'oo.job': 'Job {n}',
+  'pay.cancelBill': 'Cancel bill',
+  'pay.cancelled': 'Bill {number} cancelled',
 } as const;

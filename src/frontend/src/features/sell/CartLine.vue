@@ -21,8 +21,8 @@ const key = (e: KeyboardEvent) => !props.locked && e.target === e.currentTarget 
 <template>
   <li class="flex items-center gap-2 py-2" tabindex="0" data-nav @keydown="key">
     <div class="min-w-0 flex-1">
-      <p class="truncate font-medium">{{ line.name }}</p>
-      <p class="num text-sm text-ink-2">{{ formatQty(line.qty) }} {{ line.unit }} × <Money :paise="line.unitPricePaise" /></p>
+      <p class="break-words font-medium">{{ line.name }}</p>
+      <p class="num text-sm text-ink-2">{{ formatQty(line.qty) }} {{ line.unit }} × <Money :paise="line.unitPricePaise" /><template v-if="line.gstRateBps"> · <span class="whitespace-nowrap">{{ t('bill.tax') }} {{ line.gstRateBps / 100 }}%</span></template></p>
       <p v-if="!locked && left !== undefined && line.qty > left" class="flex items-center gap-1 text-sm text-accent-strong" role="status"><TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ t('sell.belowStock', { n: formatQty(Math.max(0, left)), unit: line.unit }) }}</p>
     </div>
     <Money :paise="Math.round(line.qty * (line.unitPricePaise + line.modifierTotalPaise))" class="font-semibold" />

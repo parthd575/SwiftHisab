@@ -34,6 +34,7 @@ export const router = createRouter({
     { path: '/history/invoices/:id', component: () => import('../features/history/InvoiceView.vue'), meta: { min: 'cashier', title: 'nav.history' }, props: true },
     { path: '/history/jobs/:id', component: () => import('../features/history/JobView.vue'), meta: { types: ['garage'], min: 'cashier', title: 'nav.history' }, props: true },
     { path: '/manage/products', component: () => import('../features/products/ProductsPage.vue'), meta: { types: ['kirana', 'garage'], min: 'manager', title: 'nav.products' } },
+    { path: '/orders/open', component: () => import('../features/orders/OpenOrdersPage.vue'), meta: { min: 'cashier', title: 'today.open' } },
     { path: '/stock', component: () => import('../features/stock/StockPage.vue'), meta: { types: ['kirana', 'garage'], min: 'manager', title: 'nav.stock' } },
     { path: '/manage/menu', component: () => import('../features/manage/MenuPage.vue'), meta: { types: ['restaurant'], min: 'manager', title: 'mg.menu' } },
     { path: '/manage/setup', redirect: '/settings/business' },

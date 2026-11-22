@@ -608,4 +608,12 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'err.po_has_receipts': 'इस ऑर्डर पर माल आ चुका है। इसे बंद करें।',
   'err.po_not_open': 'माल प्राप्त करने से पहले ऑर्डर दें।',
   'sell.all': 'सभी प्रोडक्ट',
+  'oo.empty': 'कोई खुला ऑर्डर नहीं',
+  'oo.open': 'जारी',
+  'oo.billed': 'भुगतान बाकी',
+  'oo.counter': 'काउंटर बिल',
+  'oo.emptyBill': 'खाली बिल',
+  'oo.job': 'जॉब {n}',
+  'pay.cancelBill': 'बिल रद्द करें',
+  'pay.cancelled': 'बिल {number} रद्द किया गया',
 };

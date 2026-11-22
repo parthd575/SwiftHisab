@@ -14,6 +14,8 @@ const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPai
 defineEmits<{ qty: [l: OrderItem, n: number]; edit: [l: OrderItem]; remove: [l: OrderItem]; customer: []; charge: []; discount: [] }>();
 // Once the bill is issued the cart shows the bill itself (its discount, tax and total), not a fresh estimate.
 const invoice = computed(() => (props.billed ? currentInvoice(props.order.invoices) : undefined));
+/** The GST rate(s) on this bill, e.g. "5%" or "5% / 18%" when items differ. */
+const gstRates = computed(() => [...new Set(props.lines.filter((l) => l.status !== 'voided' && l.gstRateBps > 0).map((l) => l.gstRateBps))].sort((a, b) => a - b).map((b) => `${b / 100}%`).join(' / '));
 const gst = computed(() => (invoice.value ? invoice.value.cgstPaise + invoice.value.sgstPaise : props.totals ? props.totals.cgstPaise + props.totals.sgstPaise : 0));
 const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalPaise ?? 0);
 </script>
@@ -32,7 +34,7 @@ const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalP
     <p v-if="billed" class="rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">{{ owner ? t('sell.billedOwner') : t('sell.billed') }}</p>
     <dl class="space-y-1 border-t border-line pt-3">
       <div v-if="invoice?.discountPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.discount') }}</dt><dd>−<Money :paise="invoice.discountPaise" /></dd></div>
-      <div v-if="gst" class="flex justify-between text-ink-2"><dt>{{ t('bill.tax') }}</dt><dd><Money :paise="gst" /></dd></div>
+      <div v-if="gst" class="flex justify-between text-ink-2"><dt>{{ t('bill.tax') }}<template v-if="gstRates">{{ ' ' + gstRates }}</template></dt><dd><Money :paise="gst" /></dd></div>
       <div v-if="!invoice && totals?.roundOffPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.roundOff') }}</dt><dd><Money :paise="totals.roundOffPaise" /></dd></div>
       <div class="flex items-baseline justify-between text-2xl font-bold"><dt>{{ t('sell.total') }}</dt><dd><Money :paise="payable" /></dd></div>
     </dl>

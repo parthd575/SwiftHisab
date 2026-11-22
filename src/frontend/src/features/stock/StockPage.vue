@@ -13,6 +13,7 @@ import ListRow from '../../shared/ui/ListRow.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
 import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
+import { useRoute } from 'vue-router';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import { useResource } from '../../shared/api/resource.ts';
 import type { ItemRow, StockRow } from '../../shared/api/types.ts';
@@ -25,7 +26,8 @@ import { useVendors } from '../vendors/vendors.ts';
 
 const stock = useOutletQuery<StockRow[]>(() => '/stock', { stale: 10_000 });
 const products = useResource<ItemRow>('/items');
-const q = ref(''), filter = ref<'all' | 'low'>('all'), open = ref(false);
+const route = useRoute();
+const q = ref(''), filter = ref<'all' | 'low'>(route.query.filter === 'low' ? 'low' : 'all'), open = ref(false);   // the dashboard's Low tile opens this already filtered
 const vendors = useVendors();
 const f = reactive({ itemId: '', kind: 'purchase' as 'purchase' | 'adjust', qty: '', cost: '', note: '', search: '', vendorId: '' });
 const err = ref<Record<string, string>>({});
@@ -60,7 +62,7 @@ function submit() {
     <AsyncState :icon="EmptyBoxes" :q="stock" :is-empty="() => rows.length === 0" :empty="filter === 'low' ? t('stock.noneLow') : t('stock.empty')" :hint="t('stock.emptyHint')">
       <ul class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <ListRow v-for="s in rows" :key="s.id" @open="start(s.id, 'adjust')">
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ s.name }}</span>
+          <span class="min-w-0 flex-1"><span class="block break-words font-medium">{{ s.name }}</span>
             <span v-if="s.reorderLevel !== null" class="num block text-sm text-ink-2">{{ t('stock.reorderAt', { n: formatQty(s.reorderLevel), unit: s.unit }) }}</span></span>
           <Chip :tone="stockState(s) === 'out' ? 'danger' : stockState(s) === 'low' ? 'accent' : 'ok'"><span class="num">{{ formatQty(s.stockQty) }} {{ s.unit }}</span></Chip>
         </ListRow>

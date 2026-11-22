@@ -608,4 +608,12 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'err.po_has_receipts': 'આ ઑર્ડર પર માલ આવી ગયો છે. તેને બંધ કરો.',
   'err.po_not_open': 'માલ મેળવતા પહેલાં ઑર્ડર આપો.',
   'sell.all': 'બધી પ્રોડક્ટ',
+  'oo.empty': 'કોઈ ખુલ્લા ઓર્ડર નથી',
+  'oo.open': 'ચાલુ',
+  'oo.billed': 'ચુકવણી બાકી',
+  'oo.counter': 'કાઉન્ટર બિલ',
+  'oo.emptyBill': 'ખાલી બિલ',
+  'oo.job': 'જોબ {n}',
+  'pay.cancelBill': 'બિલ રદ કરો',
+  'pay.cancelled': 'બિલ {number} રદ થયું',
 };

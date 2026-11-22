@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { homePath } from '../../shared/lib/profile.ts';
-import { ArrowLeft, CircleCheck, HandCoins, Percent, Printer } from 'lucide-vue-next';
+import { ArrowLeft, CircleCheck, HandCoins, Percent, Printer, Ban } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Kbd from '../../shared/ui/Kbd.vue';
@@ -22,13 +22,14 @@ import { role } from '../../shared/lib/session.ts';
 import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import CustomerSheet from '../customers/CustomerSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
+import ReasonSheet from '../order/ReasonSheet.vue';
 import type { Outlet } from '../../shared/api/types.ts';
 import { useSetOrderCustomer } from '../customers/customers.ts';
 import { businessType } from '../../shared/lib/profile.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const pickCustomer = ref(false), changing = ref(false);
+const pickCustomer = ref(false), changing = ref(false), cancelling = ref(false);
 const outletRec = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
 // Owner only, and only while nothing has been paid: the bill is cancelled with a credit note and re-issued with the new discount.
 const canChangeDiscount = computed(() => role() === 'owner' && (bill.data.value?.paidPaise ?? 1) === 0 && bill.data.value?.order.status === 'billed');
@@ -56,6 +57,17 @@ const record = useAction((i: { amount: number; tendered?: number }, key) =>
 const rediscount = useAction((i: { discountBps: number; discountPaise: number; reason: string }, key) => api<{ invoice: { number: string } }>('POST', outletPath(`/orders/${props.id}/rediscount`), { key, body: {
   reason: i.reason, discount: i.discountPaise ? { type: 'amount', paise: i.discountPaise } : i.discountBps ? { type: 'percent', bps: i.discountBps } : null,
 } }), { invalidate: refresh, onSuccess: (r) => { changing.value = false; toast(t('bill.changed', { number: r.invoice.number })); } });
+
+// Cancelling an issued, unpaid bill: it is cancelled with a credit note (never deleted), stock goes back, and the order closes. Staff need a manager's PIN.
+const canCancel = computed(() => !!bill.data.value?.invoice && (bill.data.value?.paidPaise ?? 1) === 0 && bill.data.value?.order.status === 'billed');
+const cancelBill = useAction((i: { reason: string; approval?: Awaited<ReturnType<typeof askApproval>> }, key) =>
+  api<{ number: string }>('POST', outletPath(`/invoices/${bill.data.value!.invoice!.id}/credit-note`), { key, body: { reason: i.reason, approval: i.approval ?? undefined } }),
+  { invalidate: refresh, onSuccess: () => { toast(t('pay.cancelled', { number: bill.data.value?.invoice?.number ?? '' })); router.replace(homePath()); } });
+async function doCancel(reason: string) {
+  cancelling.value = false;
+  const approval = await askApproval(); if (approval === null) return;
+  cancelBill.mutate({ reason, approval });
+}
 
 const showQr = useAction((_: void, key) => api<{ paymentId: string; upiIntent: string }>('POST', outletPath(`/orders/${props.id}/payments/upi-qr`), { body: { amountPaise: applied.value }, key }),
   { onSuccess: (r) => { qr.value = r; }, invalidate: refresh });
@@ -121,7 +133,6 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
             <p v-if="data.paidPaise" class="num mt-1 text-ok">{{ t('bill.paid') }} <Money :paise="data.paidPaise" /> / <Money :paise="data.invoice?.totalPaise ?? 0" /></p>
           </section>
 
-          <Btn class="w-full" :loading="printing" @click="printIt(data)"><Printer class="size-5" aria-hidden="true" />{{ t('print.bill') }}<Kbd keys="alt+p" /></Btn>
           <Btn v-if="canChangeDiscount" variant="ghost" class="w-full" @click="changing = true"><Percent class="size-5" aria-hidden="true" />{{ t('bill.changeTitle') }}</Btn>
           <p v-if="!canCollect" class="card flex items-center gap-3 p-4 text-ink-2"><HandCoins class="size-6 shrink-0 text-accent" aria-hidden="true" />{{ t('pay.askCashier') }}</p>
           <div v-if="canCollect" class="grid gap-2" :class="METHODS.length > 4 ? 'grid-cols-5' : 'grid-cols-4'" role="tablist">
@@ -149,12 +160,17 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
               <Btn v-for="c in chips" :key="c" @click="entered = String(c / 100)">{{ c === balance ? t('pay.exact') : formatMoney(c) }}</Btn>
             </div>
             <p v-if="change" class="rounded-ctl bg-accent-soft p-3 text-center text-accent-strong">{{ t('pay.change') }}: <span class="text-2xl font-bold"><Money :paise="change" /></span></p>
-            <Btn v-if="method === 'upi'" variant="primary" lg class="w-full" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
-            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value"   :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
+            <div class="flex gap-2">
+              <Btn lg class="shrink-0 !px-4" :loading="printing" :aria-label="t('print.bill')" :title="`${t('print.bill')} (Alt+P)`" @click="printIt(data)"><Printer class="size-6" aria-hidden="true" /></Btn>
+              <Btn v-if="method === 'upi'" variant="primary" lg class="min-w-0 flex-1" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
+              <Btn v-else variant="primary" lg class="min-w-0 flex-1" :loading="record.isPending.value"   :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
+            </div>
+            <Btn v-if="canCancel" variant="danger" lg class="w-full" :loading="cancelBill.isPending.value" @click="cancelling = true"><Ban class="size-5" aria-hidden="true" />{{ t('pay.cancelBill') }}</Btn>
           </section>
         </template>
       </template>
     </AsyncState>
+    <ReasonSheet :open="cancelling" :title="t('pay.cancelBill')" @close="cancelling = false" @pick="doCancel" />
     <BillSheet v-if="bill.data.value && outletRec.data.value" :open="changing" :order="bill.data.value.order" :outlet="outletRec.data.value" :unsent="0" :loading="rediscount.isPending.value" change :current-discount-paise="bill.data.value.invoice?.discountPaise"
       @close="changing = false" @confirm="(v) => rediscount.mutate({ discountBps: v.discountBps, discountPaise: v.discountPaise, reason: v.reason ?? '' })" />
     <CustomerSheet :open="pickCustomer" :current="bill.data.value?.order.customerId" @close="pickCustomer = false" @pick="(c) => setCustomer.mutate(c?.id ?? null, { onSuccess: () => (pickCustomer = false) })" />
