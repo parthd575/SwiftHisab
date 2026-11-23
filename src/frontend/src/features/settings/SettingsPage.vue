@@ -24,7 +24,7 @@ const SECTIONS: { id: string; label: Key; hint: Key; icon: Component; comp: Comp
   { id: 'licences', label: 'set.licences', hint: 'set.licencesHint', icon: FileBadge, comp: LicenceSection, min: 'manager' },
   { id: 'stock', label: 'set.stock', hint: 'set.stockHint', icon: Boxes, comp: StockSection, min: 'manager', types: ['kirana'] },
   { id: 'print', label: 'set.print', hint: 'set.printHint', icon: Printer, comp: PrintSection, min: 'manager' },
-  { id: 'kitchen', label: 'set.kitchen', hint: 'set.kitchenHint', icon: ChefHat, comp: KitchenSection, min: 'manager' },
+  { id: 'kitchen', label: 'set.kitchen', hint: 'set.kitchenHint', icon: ChefHat, comp: KitchenSection, min: 'manager', types: ['restaurant'] },
   { id: 'subscription', label: 'sub.title', hint: 'sub.hint', icon: BadgeCheck, comp: SubscriptionSection, min: 'manager' },
 ];
 const route = useRoute();
