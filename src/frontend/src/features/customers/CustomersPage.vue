@@ -64,7 +64,7 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
       </ul>
     </AsyncState>
 
-    <CustomerSheet :open="adding" @close="adding = false" @pick="(c) => { adding = false; openId = c?.id ?? null; }" />
+    <CustomerSheet :open="adding" create-only @close="adding = false" @pick="(c) => { adding = false; openId = c?.id ?? null; }" />
 
     <Sheet :open="!!openId" :title="detail.data.value?.name ?? t('cust.title')" @close="openId = null">
       <AsyncState :q="detail">

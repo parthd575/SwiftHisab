@@ -12,11 +12,11 @@ import type { Customer } from '../../shared/api/types.ts';
 import { useCreateCustomer, useCustomers } from './customers.ts';
 
 /** Pick (or quickly add) a customer: used by the sale, the credit payment and, later, job cards. */
-const props = defineProps<{ open: boolean; current?: string | null }>();
+const props = defineProps<{ open: boolean; current?: string | null; createOnly?: boolean }>();
 const emit = defineEmits<{ close: []; pick: [c: Customer | null] }>();
 const all = useCustomers(), create = useCreateCustomer();
 const q = ref(''), adding = ref(false), f = reactive({ name: '', phone: '' }), err = ref('');
-watch(() => props.open, (o) => { if (o) { q.value = ''; adding.value = false; f.name = ''; f.phone = ''; err.value = ''; } });
+watch(() => props.open, (o) => { if (o) { q.value = ''; adding.value = !!props.createOnly; f.name = ''; f.phone = ''; err.value = ''; } });
 const shown = computed(() => rank(all.data.value ?? [], q.value, (c) => `${c.name} ${c.phone ?? ''}`).slice(0, 30));
 function startAdd() { adding.value = true; if (/^\d/.test(q.value)) f.phone = q.value; else f.name = q.value; }
 function save() {
@@ -27,7 +27,7 @@ function save() {
 </script>
 
 <template>
-  <Sheet :open="open" :title="t('cust.pick')" @close="emit('close')">
+  <Sheet :open="open" :title="t(createOnly ? 'cust.new' : 'cust.pick')" @close="emit('close')">
     <div v-if="!adding" class="space-y-3">
       <input v-model="q" class="field" type="search" :placeholder="t('cust.search')" :aria-label="t('cust.search')" autocomplete="off" />
       <ul class="max-h-[50dvh] space-y-1 overflow-y-auto">
@@ -45,7 +45,7 @@ function save() {
     <form v-else class="space-y-4" novalidate @submit.prevent="save">
       <Field :label="t('common.name')" required v-slot="{ id }"><input :id="id" v-model="f.name" class="field" maxlength="100" autocomplete="off" autofocus /></Field>
       <Field :label="t('cust.phone')" :error="err" v-slot="{ id }"><input :id="id" v-model="f.phone" class="field num" inputmode="tel" maxlength="15" autocomplete="off" /></Field>
-      <div class="grid grid-cols-2 gap-2"><Btn @click="adding = false">{{ t('common.cancel') }}</Btn><Btn type="submit" variant="primary" :loading="create.isPending.value">{{ t('common.save') }}</Btn></div>
+      <div class="grid grid-cols-2 gap-2"><Btn @click="createOnly ? emit('close') : (adding = false)">{{ t('common.cancel') }}</Btn><Btn type="submit" variant="primary" :loading="create.isPending.value">{{ t('common.save') }}</Btn></div>
     </form>
   </Sheet>
 </template>
