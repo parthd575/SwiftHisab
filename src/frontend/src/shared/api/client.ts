@@ -1,3 +1,6 @@
+import { net } from '../offline/state.ts';
+import { enqueue } from '../offline/outbox.ts';
+import { canQueue } from '../offline/policy.ts';
 import { adminSession, clearAdmin, clearSession, session, sessionExpired, setTokens } from '../lib/session.ts';
 
 export class ApiError extends Error {
@@ -5,12 +8,13 @@ export class ApiError extends Error {
   constructor(status: number, code: string, detail: string) { super(detail); this.status = status; this.code = code; }
 }
 
-const BASE = `${import.meta.env.VITE_API_URL ?? ''}/v1`;
+export const BASE = `${import.meta.env.VITE_API_URL ?? ''}/v1`;
 let refreshing: Promise<boolean> | null = null;
 
 async function raw(method: string, path: string, body: unknown, key?: string): Promise<Response> {
+  let res: Response;
   try {
-    return await fetch(BASE + path, {
+    res = await fetch(BASE + path, {
       method,
       headers: {
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
@@ -20,8 +24,13 @@ async function raw(method: string, path: string, body: unknown, key?: string): P
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
+    net.online = false;
     throw new ApiError(0, 'offline', 'No connection to the server');
   }
+  // Our own edge proxy answers 502/503/504 (plain text) when the API behind it cannot be reached: that is "offline" to the user too.
+  if ([502, 503, 504].includes(res.status) && !(res.headers.get('content-type') ?? '').includes('json')) { net.online = false; throw new ApiError(0, 'offline', 'The server is unreachable'); }
+  net.online = true;
+  return res;
 }
 
 /** Single-flight refresh so a burst of 401s triggers one rotation, not many (rotation reuse = revoked session). */
@@ -36,7 +45,24 @@ function refresh(): Promise<boolean> {
   return refreshing;
 }
 
-export async function api<T = unknown>(method: string, path: string, opts: { body?: unknown; key?: string } = {}): Promise<T> {
+/** What a write returns when it was saved on this device to be sent later. */
+export const QUEUED = { queued: true } as const;
+
+/**
+ * `replay` is set by the sync engine: a replayed write must never be queued again, only succeed or fail.
+ * With no connection, a queueable write (see offline/policy.ts) is saved to the outbox and reported as done.
+ */
+export async function api<T = unknown>(method: string, path: string, opts: { body?: unknown; key?: string; replay?: boolean } = {}): Promise<T> {
+  try { return await call<T>(method, path, opts); } catch (e) {
+    if (e instanceof ApiError && e.status === 0 && !opts.replay && opts.key && canQueue(method, path)) {
+      await enqueue({ key: opts.key, method, path, body: opts.body });
+      return QUEUED as unknown as T;
+    }
+    throw e;
+  }
+}
+
+async function call<T>(method: string, path: string, opts: { body?: unknown; key?: string }): Promise<T> {
   let res = await raw(method, path, opts.body, opts.key);
   if (res.status === 401 && path.startsWith('/admin') && path !== '/admin/login') { clearAdmin(); throw new ApiError(401, 'session_expired', 'Admin session expired'); }
   if (res.status === 401 && session.refreshToken && !path.startsWith('/auth/')) {

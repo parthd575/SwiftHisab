@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useIsMutating } from '@tanstack/vue-query';
-import { Cloud, CloudOff, RefreshCw } from 'lucide-vue-next';
+import { Cloud, CloudOff, RefreshCw, TriangleAlert } from 'lucide-vue-next';
 import Chip from '../shared/ui/Chip.vue';
+import SyncSheet from '../shared/offline/SyncSheet.vue';
+import { net } from '../shared/offline/state.ts';
+import { failedCount, pendingCount } from '../shared/offline/outbox.ts';
+import { t } from '../shared/i18n/index.ts';
 
-const online = ref(navigator.onLine);
-const set = () => (online.value = navigator.onLine);
-addEventListener('online', set); addEventListener('offline', set);
-onBeforeUnmount(() => { removeEventListener('online', set); removeEventListener('offline', set); });
 const saving = useIsMutating();
+const open = ref(false);
+const view = computed(() => {
+  if (failedCount.value) return { tone: 'danger' as const, icon: TriangleAlert, text: t('off.attention', { n: failedCount.value }) };
+  if (!net.online) return { tone: 'danger' as const, icon: CloudOff, text: pendingCount.value ? t('off.offlineN', { n: pendingCount.value }) : t('off.offline') };
+  if (net.syncing) return { tone: 'info' as const, icon: RefreshCw, text: t('off.syncing') };
+  if (pendingCount.value) return { tone: 'accent' as const, icon: RefreshCw, text: t('off.pending', { n: pendingCount.value }) };
+  if (saving.value) return { tone: 'info' as const, icon: RefreshCw, text: 'Saving…' };
+  return { tone: 'ok' as const, icon: Cloud, text: 'Synced' };
+});
 </script>
 
 <template>
-  <Chip v-if="!online" tone="danger" :icon="CloudOff">Offline</Chip>
-  <Chip v-else-if="saving" tone="info" :icon="RefreshCw">Saving…</Chip>
-  <Chip v-else tone="ok" :icon="Cloud">Synced</Chip>
+  <button type="button" class="rounded-full" :aria-label="view.text" @click="open = true"><Chip :tone="view.tone" :icon="view.icon">{{ view.text }}</Chip></button>
+  <SyncSheet :open="open" @close="open = false" />
 </template>

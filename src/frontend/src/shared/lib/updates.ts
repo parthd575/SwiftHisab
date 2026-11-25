@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { outbox } from '../offline/outbox.ts';
 
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 
@@ -13,6 +14,7 @@ export function watchForUpdates() {
   const check = () => { if (navigator.onLine) reg?.update().catch(() => {}); };
   const reload = () => {
     const a = document.activeElement;
+    if (outbox.items.length) { setTimeout(reload, 30_000); return; } // never reload while sales are saved only on this device
     if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement) { setTimeout(reload, 5000); return; }
     void updateSW(true); // activates the waiting worker, then reloads
   };

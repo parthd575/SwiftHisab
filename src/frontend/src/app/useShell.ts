@@ -43,6 +43,6 @@ export function useShell() {
     { id: 'act:theme', label: t('cp.theme'), group: 'cp.actions', icon: Moon, keywords: 'dark light mode theme', run: toggle },
     ...LANGS.map(([c, name]) => ({ id: `lang:${c}`, label: t('cp.lang', { l: name }), group: 'cp.actions' as const, icon: Languages, keywords: 'language', run: () => setLang(c) })),
     { id: 'act:keys', label: t('cp.shortcuts'), group: 'cp.actions', icon: Keyboard, keywords: 'help keys', run: () => { helpOpen.value = true; } },
-    { id: 'act:out', label: t('cp.signout'), group: 'cp.actions', icon: LogOut, keywords: 'logout', run: async () => { await logout(); router.replace('/login'); } },
+    { id: 'act:out', label: t('cp.signout'), group: 'cp.actions', icon: LogOut, keywords: 'logout', run: async () => { if (await logout()) router.replace('/login'); } },
   ]);
 }

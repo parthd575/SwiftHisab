@@ -18,7 +18,7 @@ const allowed = computed(() => navItems.value.filter((n) => !n.min || (role() &&
 const groups = computed(() => (['operate', 'insights', 'manage'] as const).map((g) => ({ g, items: allowed.value.filter((n) => n.group === g) })).filter((x) => x.items.length));
 const isManager = computed(() => !!role() && roleAtLeast(role()!, 'manager'));
 const initials = computed(() => (session.me?.name ?? '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
-async function signOut() { await logout(); router.replace('/login'); }
+async function signOut() { if (await logout()) router.replace('/login'); }
 </script>
 
 <template>

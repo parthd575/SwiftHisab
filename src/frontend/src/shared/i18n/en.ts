@@ -620,4 +620,10 @@ export const en = {
   'pay.cancelYes': 'Yes, cancel bill',
   'bill.taxable': 'Taxable value',
   'bill.included': 'included',
+  'off.offline': 'Offline', 'off.offlineN': 'Offline · {n} to send', 'off.syncing': 'Sending…', 'off.attention': '{n} need attention', 'off.pending': '{n} to send',
+  'off.title': 'Saved on this device', 'off.intro': 'These changes are safe on this device and are sent automatically when the internet is back.',
+  'off.failedIntro': 'The server could not accept these. Nothing was lost: retry, or discard what is no longer needed.',
+  'off.retry': 'Retry', 'off.discard': 'Discard', 'off.empty': 'Everything is sent.', 'off.lastSync': 'Last synced {time}', 'off.never': 'Not synced yet',
+  'off.logoutWarn': '{n} change(s) are saved only on this device and have not been sent. Signing out now keeps them here until you sign in again. Sign out anyway?',
+  'off.needsNet': 'This needs the internet. Please try again when you are back online.',
 } as const;

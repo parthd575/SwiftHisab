@@ -16,7 +16,7 @@ const rest = computed(() => navItems.value.filter((n) => !n.phone && (!n.min || 
 const links = computed(() => [...rest.value.map((n) => ({ to: n.to, label: n.label, icon: n.icon })), { to: '/settings', label: 'set.title' as const, icon: Settings }]);
 const { dark, toggle: toggleTheme } = useTheme();
 const LANGS: [Lang, string][] = [['en', 'English'], ['gu', 'ગુજરાતી'], ['hi', 'हिन्दी']];
-async function signOut() { await logout(); router.replace('/login'); }
+async function signOut() { if (await logout()) router.replace('/login'); }
 </script>
 
 <template>
