@@ -21,7 +21,9 @@ let warned = false;
 function connect(): Redis | null {
   if (!config.redisUrl) return null;
   client ??= owned = new Redis(config.redisUrl, {
-    maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 1000, commandTimeout: 250,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 5000,
+    commandTimeout: 2000,
     retryStrategy: (n) => Math.min(n * 500, 5000),
   });
   client.on('error', (e) => { if (!warned) { warned = true; log('Redis unavailable, serving from the database', e); } });
