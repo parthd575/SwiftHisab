@@ -1,4 +1,4 @@
-import { api } from '../../shared/api/client.ts';
+import { api, BASE } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import { session } from '../../shared/lib/session.ts';
@@ -25,7 +25,7 @@ export const useRemoveDocument = () => useAction((kind: 'gst' | 'fssai', key) =>
 
 /** Open the stored file in a new tab. It needs the sign-in token, so it is fetched and shown from a blob URL. */
 export async function openDocument(kind: 'gst' | 'fssai'): Promise<void> {
-  const res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/v1${outletPath(`/documents/${kind}/file`)}`, { headers: { authorization: `Bearer ${session.accessToken}` } });
+  const res = await fetch(`${BASE}${outletPath(`/documents/${kind}/file`)}`, { headers: { authorization: `Bearer ${session.accessToken}` } });
   if (!res.ok) throw new Error('Could not open the file');
   const url = URL.createObjectURL(await res.blob());
   window.open(url, '_blank', 'noopener');

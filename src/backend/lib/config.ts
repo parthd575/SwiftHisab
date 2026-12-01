@@ -12,7 +12,10 @@ export const config = {
   databaseUrl: required('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
   webhookSecret: required('PAYMENT_WEBHOOK_SECRET'),
-  corsOrigin: process.env.CORS_ORIGIN?.split(',') ?? [],
+  corsOrigin: [...new Set([
+    ...(process.env.CORS_ORIGIN?.split(',').map((s) => s.trim()).filter(Boolean) ?? []),
+    'https://swifthisab.pages.dev',
+  ])] as string[],
   redisUrl: process.env.REDIS_URL || undefined,                   // optional: enables the response cache
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,   // optional: enables auto-translate of names
   translateModel: process.env.TRANSLATE_MODEL ?? 'claude-haiku-5-5',

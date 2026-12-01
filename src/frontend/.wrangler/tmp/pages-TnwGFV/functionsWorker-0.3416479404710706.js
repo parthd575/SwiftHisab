@@ -944,7 +944,7 @@ var onRequest = /* @__PURE__ */ __name(async ({ request, env: env2 }) => {
   }
 }, "onRequest");
 
-// ../.wrangler/tmp/pages-dhmfqo/functionsRoutes-0.5141295366790064.mjs
+// ../.wrangler/tmp/pages-TnwGFV/functionsRoutes-0.7017426258957242.mjs
 var routes = [
   {
     routePath: "/v1/:path*",

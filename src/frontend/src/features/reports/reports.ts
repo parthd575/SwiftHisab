@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
-import { get } from '../../shared/api/client.ts';
+import { BASE, get } from '../../shared/api/client.ts';
 import { outletId, session } from '../../shared/lib/session.ts';
 import { outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import { formatMoney } from '@pos/shared';
@@ -54,7 +54,7 @@ export function cell(reportKey: string, col: Col, v: unknown): string {
 
 /** The CSV needs the sign-in token, so it is fetched and saved from here rather than linked. */
 export async function downloadCsv(key: string, range: { from: string; to: string }, days?: number): Promise<void> {
-  const res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/v1${outletPath(`/reports/run/${key}?from=${range.from}&to=${range.to}${days ? `&days=${days}` : ''}&format=csv`)}`, { headers: { authorization: `Bearer ${session.accessToken}` } });
+  const res = await fetch(`${BASE}${outletPath(`/reports/run/${key}?from=${range.from}&to=${range.to}${days ? `&days=${days}` : ''}&format=csv`)}`, { headers: { authorization: `Bearer ${session.accessToken}` } });
   if (!res.ok) throw new Error('csv');
   const a = document.createElement('a'); a.href = URL.createObjectURL(await res.blob()); a.download = `${key}-${range.from}_${range.to}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }

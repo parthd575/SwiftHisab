@@ -23,7 +23,7 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173, proxy: { '/v1': 'http://localhost:3000' } },
+  server: { port: 5173 },
   build: { target: 'es2022' },
   test: { environment: 'jsdom' },
 });
