@@ -17,7 +17,7 @@ import { askApproval } from '../../shared/lib/approval.ts';
 import { printBill } from '../../shared/print/print.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t, type Key } from '../../shared/i18n/index.ts';
-import { formatMoney, parseRupees, roleAtLeast } from '@pos/shared';
+import { formatMoney, parseRupees, roleAtLeast, uuidv7 } from '@pos/shared';
 import { useMedia } from '../../shared/lib/media.ts';
 import { role } from '../../shared/lib/session.ts';
 import { useBackKey, useShortcuts } from '../../shared/lib/shortcuts.ts';
@@ -51,9 +51,39 @@ const change = computed(() => (method.value === 'cash' ? Math.max(0, received.va
 const chips = computed(() => [...new Set([balance.value, ...[100, 500, 2000].map((s) => Math.ceil(balance.value / (s * 100)) * s * 100)])].filter((v) => v >= balance.value).slice(0, 4));
 const refresh = () => [outletKey('orders'), outletKey('tables')];
 
-const record = useAction((i: { amount: number; tendered?: number }, key) =>
-  api('POST', outletPath(`/orders/${props.id}/payments`), { key, body: { method: method.value, amountPaise: i.amount, ...(i.tendered ? { tenderedPaise: i.tendered } : {}) } }),
-  { invalidate: refresh, onSuccess: () => { lastChange.value = change.value; entered.value = ''; } });
+const record = useAction((i: { id: string; amount: number; tendered?: number }, key) =>
+  api('POST', outletPath(`/orders/${props.id}/payments`), { key, body: { id: i.id, method: method.value, amountPaise: i.amount, ...(i.tendered ? { tenderedPaise: i.tendered } : {}) } }),
+  {
+    optimistic: (c, i) => {
+      const billKey = outletKey('orders', `/orders/${props.id}/bill`);
+      const prevBill = c.getQueryData<Bill>(billKey);
+      const prevOrders = c.getQueryData<{ id: string; status: string }[]>(outletKey('orders', '/orders'));
+      const prevTables = c.getQueryData<{ activeOrderId: string | null; status: string }[]>(outletKey('tables', '/tables'));
+      if (prevBill) {
+        const nextPaid = prevBill.paidPaise + i.amount;
+        const nextBalance = Math.max(0, (prevBill.balancePaise ?? 0) - i.amount);
+        const settled = nextBalance === 0;
+        const pay = { id: i.id, kind: 'payment' as const, method: method.value, amountPaise: i.amount, status: 'captured' as const, createdAt: new Date().toISOString() };
+        c.setQueryData<Bill>(billKey, {
+          ...prevBill,
+          paidPaise: nextPaid,
+          balancePaise: nextBalance,
+          order: { ...prevBill.order, status: settled ? 'settled' : prevBill.order.status, payments: [...prevBill.order.payments, pay] },
+        });
+        if (settled) {
+          if (prevOrders) c.setQueryData(outletKey('orders', '/orders'), prevOrders.filter((o) => o.id !== props.id));
+          if (prevTables) c.setQueryData(outletKey('tables', '/tables'), prevTables.map((t) => (t.activeOrderId === props.id ? { ...t, activeOrderId: null, status: 'vacant' } : t)));
+        }
+      }
+      return () => {
+        c.setQueryData(billKey, prevBill);
+        c.setQueryData(outletKey('orders', '/orders'), prevOrders);
+        c.setQueryData(outletKey('tables', '/tables'), prevTables);
+      };
+    },
+    invalidate: refresh,
+    onSuccess: () => { lastChange.value = change.value; entered.value = ''; },
+  });
 
 const rediscount = useAction((i: { discountBps: number; discountPaise: number; reason: string }, key) => api<{ invoice: { number: string } }>('POST', outletPath(`/orders/${props.id}/rediscount`), { key, body: {
   reason: i.reason, discount: i.discountPaise ? { type: 'amount', paise: i.discountPaise } : i.discountBps ? { type: 'percent', bps: i.discountBps } : null,
@@ -100,7 +130,7 @@ function pick(m: PayMethod) { method.value = m; qr.value = null; entered.value =
 function submit() {
   if (!applied.value) return;
   if (method.value === 'upi') showQr.mutate();
-  else record.mutate({ amount: applied.value, tendered: method.value === 'cash' && change.value ? received.value : undefined });
+  else record.mutate({ id: uuidv7(), amount: applied.value, tendered: method.value === 'cash' && change.value ? received.value : undefined });
 }
 watch(amt, (el) => { if (el && fine.value) el.focus(); });
 watch(finished, async (f) => { if (f) { await nextTick(); nextBtn.value?.$el.focus(); } }, { immediate: true, flush: 'post' });
@@ -164,7 +194,7 @@ useBackKey(() => router.push(homePath()), 'sc.g.pay');
             </div>
             <p v-if="change" class="rounded-ctl bg-accent-soft p-3 text-center text-accent-strong">{{ t('pay.change') }}: <span class="text-2xl font-bold"><Money :paise="change" /></span></p>
             <Btn v-if="method === 'upi'" variant="primary" lg class="w-full" :loading="showQr.isPending.value" :disabled="!applied" @click="showQr.mutate()">{{ t('pay.scan') }}</Btn>
-            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value" :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
+            <Btn v-else variant="primary" lg class="w-full" :loading="record.isPending.value" :disabled="!applied || (method === 'credit' && !data.order.customer)" @click="record.mutate({ id: uuidv7(), amount: applied, tendered: method === 'cash' && change ? received : undefined })">{{ t('pay.record') }} · <Money :paise="applied" /></Btn>
           </section>
 
           <Btn v-if="canCancel" lg class="w-full !border-danger text-danger" :loading="cancelBill.isPending.value" @click="confirming = true"><Ban class="size-5" aria-hidden="true" />{{ t('pay.cancelBill') }}</Btn>

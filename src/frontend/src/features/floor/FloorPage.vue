@@ -20,8 +20,8 @@ import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { vRoving } from '../../shared/lib/roving.ts';
 import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { role } from '../../shared/lib/session.ts';
-import { useNewTakeaway } from '../order/actions.ts';
-import { roleAtLeast } from '@pos/shared';
+import { useNewTakeaway, seedOrder } from '../order/actions.ts';
+import { roleAtLeast, uuidv7 } from '@pos/shared';
 
 const router = useRouter();
 const now = useNow();
@@ -48,9 +48,18 @@ const SORT_FN = {
 const onFloor = computed(() => (tables.data.value ?? []).filter((x) => floorId.value === 'all' || x.floorId === floorId.value));
 const visible = computed(() => onFloor.value.filter((x) => status.value === 'all' || x.status === status.value).sort(SORT_FN[sort.value]));
 
-const open = useAction((input: { table: TableRow; pax?: number }, key) =>
-  api<Order>('POST', outletPath('/orders'), { body: { tableId: input.table.id, ...(input.pax ? { pax: input.pax } : {}) }, key }),
-  { invalidate: () => [outletKey('tables')], onSuccess: (o) => router.push(`/order/${o.id}`) });
+const open = useAction((input: { id: string; table: TableRow; pax?: number }, key) =>
+  api<Order>('POST', outletPath('/orders'), { body: { id: input.id, tableId: input.table.id, ...(input.pax ? { pax: input.pax } : {}) }, key }).then((r) => ('id' in r ? r : { id: input.id })),
+  {
+    optimistic: (c, input) => {
+      const prevTables = c.getQueryData<TableRow[]>(outletKey('tables', '/tables'));
+      if (prevTables) c.setQueryData(outletKey('tables', '/tables'), prevTables.map((t) => (t.id === input.table.id ? { ...t, status: 'occupied' as const, activeOrderId: input.id } : t)));
+      const rollbackOrder = seedOrder(c, input.id, { channel: 'dine_in', table: { id: input.table.id, name: input.table.name }, pax: input.pax ?? null });
+      return () => { c.setQueryData(outletKey('tables', '/tables'), prevTables); rollbackOrder(); };
+    },
+    invalidate: () => [outletKey('tables')],
+    onSuccess: (o) => router.push(`/order/${o.id}`),
+  });
 
 const ready = useAction((table: TableRow, key) => api('PATCH', outletPath(`/tables/${table.id}/status`), { body: { status: 'vacant' }, key }),
   { invalidate: () => [outletKey('tables')] });
@@ -70,7 +79,7 @@ function tap(x: TableRow) {
   if (x.status === 'bill_printed' && x.activeOrderId) return router.push(`/order/${x.activeOrderId}/pay`);
   if (x.activeOrderId) return router.push(`/order/${x.activeOrderId}`);
   // Venues that never track guest counts can skip the question entirely (Settings > Kitchen & tables).
-  if (!settings.value.kitchen.askGuests) { open.mutate({ table: x }); return; }
+  if (!settings.value.kitchen.askGuests) { open.mutate({ id: uuidv7(), table: x }); return; }
   pax.value = Math.min(2, x.seats); picking.value = x;
 }
 </script>
@@ -99,7 +108,7 @@ function tap(x: TableRow) {
 
     <Sheet :open="!!picking" :title="picking ? `${picking.name} · ${t('floor.guests')}` : ''" @close="picking = null">
       <GuestPicker v-model="pax" />
-      <Btn variant="primary" lg class="mt-4 w-full" :loading="open.isPending.value" @click="picking && open.mutate({ table: picking, pax }, { onSettled: () => (picking = null) })">{{ t('floor.open') }}</Btn>
+      <Btn variant="primary" lg class="mt-4 w-full" :loading="open.isPending.value" @click="picking && open.mutate({ id: uuidv7(), table: picking, pax }, { onSettled: () => (picking = null) })">{{ t('floor.open') }}</Btn>
     </Sheet>
   </main>
 </template>

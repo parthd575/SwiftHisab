@@ -19,8 +19,12 @@ describe('offline outbox', () => {
 
   test('only writes with device-made ids are queueable', async () => {
     const { canQueue } = await load();
+    expect(canQueue('POST', '/outlets/o1/orders')).toBe(true);
     expect(canQueue('POST', ITEMS)).toBe(true);
-    expect(canQueue('POST', '/outlets/o1/orders/ord1/payments')).toBe(false); // needs its own offline form
+    expect(canQueue('POST', '/outlets/o1/orders/ord1/invoice')).toBe(true);
+    expect(canQueue('POST', '/outlets/o1/orders/ord1/payments')).toBe(true);
+    expect(canQueue('POST', '/outlets/o1/customers')).toBe(true);
+    expect(canQueue('POST', '/outlets/o1/orders/ord1/payments/upi-qr')).toBe(false);
     expect(canQueue('GET', ITEMS)).toBe(false);
   });
 
@@ -37,7 +41,7 @@ describe('offline outbox', () => {
   test('a write that cannot be queued still fails loudly when offline', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const { api } = await load();
-    await expect(api('POST', '/outlets/o1/orders/ord1/invoice', { body: {}, key: 'key-0003-cccc' })).rejects.toMatchObject({ status: 0 });
+    await expect(api('POST', '/outlets/o1/orders/ord1/payments/upi-qr', { body: {}, key: 'key-0003-cccc' })).rejects.toMatchObject({ status: 0 });
   });
 
   test('replay sends everything in order with the original keys, then empties the queue', async () => {

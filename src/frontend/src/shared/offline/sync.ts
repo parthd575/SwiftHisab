@@ -1,6 +1,7 @@
+import { watch } from 'vue';
 import type { QueryClient } from '@tanstack/vue-query';
 import { api, ApiError, BASE } from '../api/client.ts';
-import { isAuthed } from '../lib/session.ts';
+import { isAuthed, outletId, session } from '../lib/session.ts';
 import { net } from './state.ts';
 import { loadOutbox, outbox, pendingCount, remove, save } from './outbox.ts';
 import { prefetchPack } from './pack.ts';
@@ -49,18 +50,20 @@ async function run(qc: QueryClient) {
   if (pendingCount.value === 0) {
     net.lastSyncAt = Date.now();
     if (sent) await qc.invalidateQueries(); // the server is now the truth again: refresh what the screens show
-    if (Date.now() - packAt > PACK_EVERY_MS) { packAt = Date.now(); void prefetchPack(qc); }
+    if (Date.now() - packAt > PACK_EVERY_MS) { packAt = Date.now(); await prefetchPack(qc); }
   }
 }
 
 /** Starts watching the connection for the lifetime of the page. */
 export async function startSync(qc: QueryClient) {
   await loadOutbox();
+  if (typeof navigator !== 'undefined' && !navigator.onLine) net.online = false;
   const tick = async () => {
     if (!isAuthed() || document.visibilityState === 'hidden') return;
     if (!net.online) await probe();
     if (net.online) await syncNow(qc);
   };
+  watch([() => session.me?.id, outletId], ([id]) => { if (id) { packAt = 0; void tick(); } });
   addEventListener('online', () => { void tick(); });
   addEventListener('offline', () => { net.online = false; });
   document.addEventListener('visibilitychange', () => { void tick(); });

@@ -19,12 +19,13 @@ export function startPersisting(qc: QueryClient) {
   const write = async () => {
     timer = undefined;
     if (!owner()) return;
-    const state = dehydrate(qc, { shouldDehydrateQuery: (q) => q.state.status === 'success' && (q.queryKey[0] === 'o' || q.queryKey[0] === 't') });
+    const state = dehydrate(qc, { shouldDehydrateQuery: (q) => q.state.status === 'success' && (q.queryKey[0] === 'o' || q.queryKey[0] === 't' || q.queryKey[0] === 'subscription') });
     await kv.set(KEY, { buster: BUSTER, owner: owner(), savedAt: Date.now(), state } satisfies Snapshot);
   };
-  const soon = () => { timer ??= setTimeout(() => { void write(); }, 1_500); };
+  const soon = () => { timer ??= setTimeout(() => { void write(); }, 250); };
   qc.getQueryCache().subscribe(soon);
   addEventListener('pagehide', () => { void write(); });
+  addEventListener('beforeunload', () => { void write(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void write(); });
   watch(() => session.me?.id, (id) => { if (!id) void kv.del(KEY); }); // signed out: the shop's data must not stay on a shared device
   void requestPersistence();

@@ -82,6 +82,8 @@ export const en = {
   'sub.chip.trial': '{plan} trial · {days}', 'sub.chip.active': '{plan} · Active', 'sub.chip.past_due': 'Payment due · {days}', 'sub.chip.cancelled': 'Cancelled · {days}', 'sub.chip.expired': 'View-only · subscription ended',
   'sub.ends.trial': 'Trial ends on', 'sub.ends.active': 'Renews on', 'sub.ends.past_due': 'Pay by', 'sub.ends.cancelled': 'Access ends on', 'sub.ends.expired': 'Ended on',
   'sub.contact': 'To upgrade, renew or change your plan, contact SwiftHisab support.',
+  'sub.contactUs': 'Contact us',
+  'sub.mySubscription': 'My subscription',
   'more.language': 'Language', 'more.theme': 'Dark mode', 'more.signout': 'Sign out', 'more.outlet': 'Outlet',
   'sub.expired.owner': 'Your subscription has ended and SwiftHisab is view-only. To start it again, contact SwiftHisab support.',
   'sub.notice.title': 'Subscription reminder', 'sub.notice.body': 'To keep using SwiftHisab without a break, the admin should contact SwiftHisab support to continue the subscription.', 'sub.notice.staff': 'If you are not the admin, please let the admin know.', 'sub.notice.ok': 'Got it',

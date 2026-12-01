@@ -7,7 +7,7 @@ import { pendingCount } from '../offline/outbox.ts';
 
 export const queryClient = new QueryClient({
   // A POS must keep working with no connection: queries show what is saved on the device (kept 16 days), and writes always run so they can be queued.
-  defaultOptions: { mutations: { networkMode: 'always' }, queries: { networkMode: 'offlineFirst', gcTime: 16 * 86_400_000, staleTime: 5_000, retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 2 } },
+  defaultOptions: { mutations: { networkMode: 'always' }, queries: { networkMode: 'offlineFirst', gcTime: 16 * 86_400_000, staleTime: 5_000, retry: (n, e) => !(e instanceof ApiError && (e.status === 0 || (e.status >= 400 && e.status < 500))) && n < 2 } },
 });
 
 /** Every outlet query is keyed ['o', outletId, resource, path], so `invalidate('orders')` refreshes all order views at once. */

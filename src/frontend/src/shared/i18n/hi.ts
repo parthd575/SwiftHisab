@@ -85,6 +85,8 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'sub.chip.trial': '{plan} ट्रायल · {days}', 'sub.chip.active': '{plan} · चालू', 'sub.chip.past_due': 'भुगतान बाकी · {days}', 'sub.chip.cancelled': 'रद्द · {days}', 'sub.chip.expired': 'सिर्फ़ देखने के लिए · सब्सक्रिप्शन समाप्त',
   'sub.ends.trial': 'ट्रायल समाप्त होगा', 'sub.ends.active': 'रिन्यू होगा', 'sub.ends.past_due': 'इस तारीख तक भुगतान करें', 'sub.ends.cancelled': 'एक्सेस समाप्त होगा', 'sub.ends.expired': 'समाप्त हुआ',
   'sub.contact': 'अपग्रेड, रिन्यू या प्लान बदलने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
+  'sub.contactUs': 'संपर्क करें',
+  'sub.mySubscription': 'मेरा सब्सक्रिप्शन',
   'sub.expired.owner': 'आपका सब्सक्रिप्शन समाप्त हो गया है और SwiftHisab सिर्फ़ देखने के लिए है। फिर शुरू करने के लिए SwiftHisab सपोर्ट से संपर्क करें।',
   'sub.notice.title': 'सब्सक्रिप्शन रिमाइंडर', 'sub.notice.body': 'SwiftHisab बिना रुकावट चलाते रहने के लिए एडमिन SwiftHisab सपोर्ट से संपर्क करके सब्सक्रिप्शन जारी रखें।', 'sub.notice.staff': 'अगर आप एडमिन नहीं हैं, तो कृपया एडमिन को बताएँ।', 'sub.notice.ok': 'समझ गया',
   'sub.chip.grace': 'सब्सक्रिप्शन समाप्त · {days}', 'sub.status.grace': 'अतिरिक्त दिन', 'sub.ends.grace': 'समाप्त हुआ', 'sub.graceUnit': 'दिन पूरा एक्सेस बाकी', 'sub.readOnlyFrom': 'सिर्फ़ देखने के लिए, इस तारीख़ से',

@@ -89,7 +89,7 @@ function generate(v: DiscountChoice & { serviceCharge: boolean }) {
   (async () => {
     const approval = await approveDiscount(v); if (approval === null) return;
     o.bill.mutate({ ...v, hasUnsent: unsent.value > 0, approval }, { onSuccess: (inv) => {
-      if (o.settings.value.print.autoPrintBill) printBill(inv.id, o.order.data.value?.table?.name).catch(() => undefined);
+      if ('id' in inv && inv.id && o.settings.value.print.autoPrintBill) printBill(inv.id, o.order.data.value?.table?.name).catch(() => undefined);
       router.replace(`/order/${props.id}/pay`);
     } });
   })();

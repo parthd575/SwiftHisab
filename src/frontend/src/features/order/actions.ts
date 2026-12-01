@@ -6,13 +6,34 @@ import { printKots } from '../../shared/print/print.ts';
 import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
-import type { Invoice, Kot, MenuItem, Modifier, Order, OrderItem, Outlet } from '../../shared/api/types.ts';
+import type { Bill, Invoice, Kot, MenuItem, Modifier, Order, OrderItem, Outlet } from '../../shared/api/types.ts';
 import { t } from '../../shared/i18n/index.ts';
 import { serial } from '../../shared/lib/serial.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import type { ApprovalCreds } from '../../shared/lib/approval.ts';
+import { net } from '../../shared/offline/state.ts';
 
 export const orderKey = (id: string) => outletKey('orders', `/orders/${id}`);
+
+/** Seeds an empty order in the query cache so offline-created orders open immediately without a skeleton. */
+export function seedOrder(qc: QueryClient, id: string, opts: { channel: string; table?: { id: string; name: string } | null; pax?: number | null }) {
+  const openedAt = new Date().toISOString();
+  const prevOrders = qc.getQueryData<Record<string, unknown>[]>(outletKey('orders', '/orders'));
+  const prevOrder = qc.getQueryData<Order>(orderKey(id));
+  qc.setQueryData<Order>(orderKey(id), {
+    id, status: 'open', channel: opts.channel, tableId: opts.table?.id ?? null, table: opts.table ?? null,
+    pax: opts.pax ?? null, customerId: null, customer: null, openedAt, items: [], payments: [], invoices: [],
+    estimate: { grossPaise: 0, serviceChargePaise: 0, taxPaise: 0, totalPaise: 0 },
+  });
+  qc.setQueryData(outletKey('orders', '/orders'), [
+    { id, channel: opts.channel, status: 'open', tableId: opts.table?.id ?? null, tableName: opts.table?.name ?? null, customerName: null, jobId: null, jobNo: null, pax: opts.pax ?? null, openedAt, closedAt: null, captainId: null, subtotalPaise: 0 },
+    ...(prevOrders ?? []),
+  ]);
+  return () => {
+    qc.setQueryData(orderKey(id), prevOrder);
+    qc.setQueryData(outletKey('orders', '/orders'), prevOrders);
+  };
+}
 
 export interface AddInput { id: string; item: MenuItem; modifiers: Modifier[]; qty: number; note?: string }
 interface LinePayload { id: string; menuItemId: string; qty: number; modifierIds: string[]; note?: string | null }
@@ -95,12 +116,49 @@ export function useOrder(id: () => string) {
 
   /** Billing sends anything still unsent first, so the kitchen never misses an item that was billed. */
   const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; discountPaise?: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
-    if (i.hasUnsent) await fireNow();
+    if (i.hasUnsent && net.online) await fireNow();
     return api<Invoice>('POST', `${base()}/invoice`, { key, body: {
       waiveServiceCharge: !i.serviceCharge, approval: i.approval,
       ...(i.discountPaise ? { discount: { type: 'amount', paise: i.discountPaise } } : i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
     } });
-  }, { invalidate: () => [...refresh(), outletKey('kots')] });
+  }, {
+    optimistic: (c, i) => {
+      const prevOrder = c.getQueryData<Order>(orderKey(id()));
+      const prevBill = c.getQueryData<Bill>(outletKey('orders', `/orders/${id()}/bill`));
+      const prevOrders = c.getQueryData<{ id: string; status: string }[]>(outletKey('orders', '/orders'));
+      const out = c.getQueryData<Outlet>(outletKey(''));
+      if (prevOrder && out) {
+        const calc = computeInvoice({
+          lines: orderLines(prevOrder.items),
+          pricesIncludeTax: out.pricesIncludeTax,
+          taxMode: out.taxMode,
+          roundOff: out.roundOff,
+          discount: i.discountPaise ? { type: 'amount', paise: i.discountPaise } : i.discountBps ? { type: 'percent', bps: i.discountBps } : undefined,
+          serviceChargeBps: !i.serviceCharge || !out.serviceChargeEnabled ? 0 : out.serviceChargeBps,
+        });
+        const inv: Invoice = {
+          id: uuidv7(), number: 'OFFLINE', totalPaise: calc.totalPaise, discountPaise: calc.discountPaise,
+          serviceChargePaise: calc.serviceChargePaise, taxablePaise: calc.taxablePaise,
+          cgstPaise: calc.cgstPaise, sgstPaise: calc.sgstPaise, roundOffPaise: calc.roundOffPaise,
+        };
+        const billedOrder: Order = {
+          ...prevOrder, status: 'billed',
+          invoices: [...prevOrder.invoices, { ...inv, documentType: 'tax_invoice', originalInvoiceId: null }],
+        };
+        c.setQueryData(orderKey(id()), billedOrder);
+        c.setQueryData<Bill>(outletKey('orders', `/orders/${id()}/bill`), {
+          order: billedOrder, invoice: inv, paidPaise: 0, balancePaise: inv.totalPaise,
+        });
+        if (prevOrders) c.setQueryData(outletKey('orders', '/orders'), prevOrders.map((o) => (o.id === id() ? { ...o, status: 'billed' } : o)));
+      }
+      return () => {
+        c.setQueryData(orderKey(id()), prevOrder);
+        c.setQueryData(outletKey('orders', `/orders/${id()}/bill`), prevBill);
+        c.setQueryData(outletKey('orders', '/orders'), prevOrders);
+      };
+    },
+    invalidate: () => [...refresh(), outletKey('kots')],
+  });
 
   return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill, rediscount };
 }
@@ -108,6 +166,11 @@ export function useOrder(id: () => string) {
 /** Counter mode is the same Order screen with no table: one code path, two workflows. Shared by Counter, Tables, the palette and shortcuts. */
 export function useNewTakeaway() {
   const router = useRouter();
-  return useAction((_: void, key) => api<{ id: string }>('POST', outletPath('/orders'), { body: { channel: 'takeaway' }, key }),
-    { onSuccess: (o) => router.push(`/order/${o.id}`) });
+  const act = useAction((id: string, key) =>
+    api<{ id: string }>('POST', outletPath('/orders'), { body: { id, channel: 'takeaway' }, key }).then((r) => ('id' in r ? r : { id })),
+  {
+    optimistic: (c, id) => seedOrder(c, id, { channel: 'takeaway' }),
+    onSuccess: (o) => router.push(`/order/${o.id}`),
+  });
+  return { ...act, mutate: () => act.mutate(uuidv7()) };
 }

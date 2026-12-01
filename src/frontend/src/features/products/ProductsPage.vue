@@ -2,7 +2,7 @@
 import { Package as EmptyPackage } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { Pencil, Plus } from 'lucide-vue-next';
-import { formatQty } from '@pos/shared';
+import { formatQty, uuidv7 } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -23,6 +23,7 @@ import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { stockState } from '../stock/stock.ts';
 import { businessType } from '../../shared/lib/profile.ts';
+import { net } from '../../shared/offline/state.ts';
 
 const { outlet } = useOutletRecord();
 const garage = businessType() === 'garage';
@@ -38,8 +39,9 @@ function save(body: Record<string, unknown>, openingQty: number) {
   const item = editing.value?.item;
   items.save.mutate({ id: item?.id, body }, { onSuccess: async (row) => {
     // Opening stock is a ledger entry like any other, so the item's history starts with it.
-    if (openingQty > 0) await api('POST', outletPath('/stock/movements'), { body: { itemId: (row as ItemRow).id, kind: 'opening', qty: openingQty } }).catch(() => undefined);
-    items.list.refetch(); toast(t('mg.saved')); editing.value = null;
+    if (openingQty > 0) await api('POST', outletPath('/stock/movements'), { key: uuidv7(), body: { itemId: (row as ItemRow).id, kind: 'opening', qty: openingQty } }).catch(() => undefined);
+    if (net.online) items.list.refetch();
+    toast(t('mg.saved')); editing.value = null;
   } });
 }
 const saveCat = (v: { name: string; names: Record<string, string> }) => cats.save.mutate({ id: editingCat.value?.cat?.id, body: v }, { onSuccess: (row) => { toast(t('mg.saved')); if (!editingCat.value?.cat) cat.value = (row as Category).id; editingCat.value = null; } });
