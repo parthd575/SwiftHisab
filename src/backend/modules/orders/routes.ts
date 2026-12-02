@@ -231,7 +231,13 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ pax: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })), customerId: Type.Optional(Type.Union([Uuid, Type.Null()])) }) },
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     const order = await lockOrder(trx, req.outlet.id, req.params.orderId);
-    assertOpen(order);
+    // Linking a customer to an issued bill does not change the bill (its printed details were fixed when it was issued), so it is allowed
+    // until the bill is paid; e.g. to put it on credit. Not once credit was given: that is on the current customer's account.
+    const customerOnly = req.body.pax === undefined && req.body.customerId !== undefined;
+    if (customerOnly && order.status === 'billed') {
+      const onCredit = await trx.selectFrom('payments').select('id').where('orderId', '=', order.id).where('method', '=', 'credit').where('status', '=', 'captured').executeTakeFirst();
+      if (onCredit) throw conflict('credit_given', 'Part of this bill is already on the customer’s credit, so its customer cannot change.');
+    } else assertOpen(order);
     await trx.updateTable('orders').set(clean({ pax: req.body.pax, customerId: req.body.customerId })).where('id', '=', order.id).execute();
     await recordEvent(trx, order, req.body.customerId !== undefined ? 'customer_set' : 'pax_changed', req.auth.userId, { ...(req.body.pax !== undefined ? { from: order.pax, to: req.body.pax } : {}), ...(req.body.customerId !== undefined ? { customerId: req.body.customerId } : {}) });
     return orderDetail(trx, req.outlet, order.id);

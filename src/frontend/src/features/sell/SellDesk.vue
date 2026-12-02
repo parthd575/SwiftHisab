@@ -139,7 +139,13 @@ function sheetConfirm(v: DiscountChoice & { serviceCharge: boolean; reason?: str
   // Issued bill, owner changing the discount: no PIN (the owner is the authority); the server cancels the old bill and issues a new one.
   o.rediscount.mutate({ discountBps: v.discountBps, discountPaise: v.discountPaise, reason: v.reason ?? '' }, { onSuccess: (r) => { billOpen.value = false; toast(t('bill.changed', { number: r.invoice.number })); } });
 }
-const pickedCustomer = (c: { id: string } | null) => setCustomer.mutate(c?.id ?? null, { onSuccess: () => { pickCustomer.value = false; refocus(); } });
+const linkCustomer = (id: string | null) => setCustomer.mutate(id, { onSuccess: () => { pickCustomer.value = false; refocus(); } });
+// On an issued bill an admin or manager gets it re-issued, so the new bill prints the customer. A cashier only links the customer
+// (enough for credit); the bill already printed stays as it is.
+const pickedCustomer = (c: { id: string } | null) => {
+  if (billed.value && canEdit.value) { pickCustomer.value = false; reopenThen(() => linkCustomer(c?.id ?? null)); }
+  else linkCustomer(c?.id ?? null);
+};
 
 useShortcuts([
   { keys: 'alt+enter', label: 'sc.charge', group: 'sc.g.order', run: () => charge(), when: () => lines.value.length > 0 && !o.bill.isPending.value },

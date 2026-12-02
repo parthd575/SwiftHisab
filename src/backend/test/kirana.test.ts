@@ -233,3 +233,25 @@ test('reissue refuses a bill smaller than what was already paid, and settles one
   assert.equal(exact.res.status, 201);
   assert.equal((await api('GET', `/outlets/${t.outletId}/orders/${exact.id}`, { token: t.token })).json.status, 'settled');
 });
+
+test('customer on an issued bill: linked without re-issue, printed on the re-issued bill, fixed once credit is given', async () => {
+  const t = await registerTenant();
+  const soap = await product(t, { name: 'Soap', basePricePaise: 3500, unit: 'pc' });
+  const cust = (await api('POST', `/outlets/${t.outletId}/customers`, { token: t.token, body: { name: 'Ramesh', phone: '9876543210' } })).json;
+  const id = await sale(t, [{ id: soap.id, qty: 1 }]);
+  assert.equal((await invoice(t, id)).status, 201);
+  const link = await api('PATCH', `/outlets/${t.outletId}/orders/${id}`, { token: t.token, body: { customerId: cust.id } });
+  assert.equal(link.status, 200, JSON.stringify(link.json));
+  // Guest count is still an open-order-only change.
+  assert.equal((await api('PATCH', `/outlets/${t.outletId}/orders/${id}`, { token: t.token, body: { pax: 2 } })).status, 409);
+  // Reopened and charged again: the new bill prints the linked customer.
+  assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: t.token, body: {} })).status, 200);
+  const again = await invoice(t, id);
+  assert.deepEqual(again.json.customer, { name: 'Ramesh', phone: '9876543210' });
+  // Once part of it is on the customer's credit, the customer is fixed.
+  assert.equal((await pay(t, id, 'credit', 1000)).status, 201);
+  const other = (await api('POST', `/outlets/${t.outletId}/customers`, { token: t.token, body: { name: 'Suresh' } })).json;
+  const change = await api('PATCH', `/outlets/${t.outletId}/orders/${id}`, { token: t.token, body: { customerId: other.id } });
+  assert.equal(change.status, 409);
+  assert.equal(change.json.code, 'credit_given');
+});

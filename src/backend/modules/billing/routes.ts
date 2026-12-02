@@ -8,7 +8,7 @@ import { nextCounter } from '../../lib/counters.ts';
 import { withTenant, type Trx } from '../../lib/db.ts';
 import { conflict, forbidden, unprocessable } from '../../lib/errors.ts';
 import { roleAtLeast } from '@pos/shared';
-import { Approval, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
+import { Approval, clean, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
 import { outletAccess, requireRole, type OutletRow } from '../../plugins/auth.ts';
 import { lockOrder, orderDetail, recordEvent, setTableStatus, toTaxLines } from '../orders/service.ts';
 import { moveStock, trackedLines } from '../stock/service.ts';
@@ -58,8 +58,11 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const approverId = d ? await resolveApprover(trx, req.auth, req.body.approval, { confirmSelf: custom }) : null;
       // A reopened bill: the new one replaces the bill its credit note cancelled, and keeps that bill's customer details unless new ones are given.
       const replaced = await invoiceForOrder(trx, order.id);
+      // The bill shows the customer linked to the order (name, phone, GSTIN for B2B) unless the request names one.
+      const linked = order.customerId ? await trx.selectFrom('customers').select(['name', 'phone', 'gstin']).where('id', '=', order.customerId).executeTakeFirst() : undefined;
+      const customer = req.body.customer ?? (linked ? clean({ name: linked.name, phone: linked.phone ?? undefined, gstin: linked.gstin ?? undefined }) : (replaced?.customer as object | undefined));
       return issueInvoice(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId, discount: req.body.discount, waiveServiceCharge: req.body.waiveServiceCharge,
-        customer: req.body.customer ?? (replaced?.customer as object | undefined), replaces: replaced?.id });
+        customer, replaces: replaced?.id });
     });
     return reply.code(201).send(invoice);
   });
