@@ -8,7 +8,7 @@ export class ApiError extends Error {
   constructor(status: number, code: string, detail: string) { super(detail); this.status = status; this.code = code; }
 }
 
-export const BASE = `${(import.meta.env.VITE_API_URL ?? 'https://swifthisab.techguidebro.in').replace(/\/+$/, '')}/v1`;
+export const BASE = `${import.meta.env.VITE_API_URL}/v1`; // .env (prod) / .env.development (npm run dev)
 let refreshing: Promise<boolean> | null = null;
 
 async function raw(method: string, path: string, body: unknown, key?: string): Promise<Response> {

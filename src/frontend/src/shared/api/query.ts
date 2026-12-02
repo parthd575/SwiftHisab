@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { keepPreviousData, QueryClient, useQuery } from '@tanstack/vue-query';
 import { ApiError, get } from './client.ts';
-import { outletId } from '../lib/session.ts';
+import { outletId, session } from '../lib/session.ts';
 import { net } from '../offline/state.ts';
 import { pendingCount } from '../offline/outbox.ts';
 
@@ -28,6 +28,7 @@ export function useOutletQuery<T>(path: () => string, opts: Opts = {}) {
     refetchInterval: opts.live ? () => (net.online && !pendingCount.value ? opts.live! : false) : false, refetchIntervalInBackground: false,
     ...(opts.stale !== undefined ? { staleTime: opts.stale } : {}),
     ...(opts.keep ? { placeholderData: keepPreviousData } : {}),
-    enabled: computed(() => !!outletId() && (opts.enabled?.() ?? true)),
+    // No business session (e.g. on the platform-admin screens): a leftover saved outlet id must not fire unauthenticated requests.
+    enabled: computed(() => !!session.accessToken && !!outletId() && (opts.enabled?.() ?? true)),
   });
 }
