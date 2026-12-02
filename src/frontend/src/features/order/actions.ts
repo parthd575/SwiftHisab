@@ -39,9 +39,10 @@ export interface AddInput { id: string; item: MenuItem; modifiers: Modifier[]; q
 interface LinePayload { id: string; menuItemId: string; qty: number; modifierIds: string[]; note?: string | null }
 
 /** Everything a screen needs to read and change one order. Writes are optimistic, serialised and idempotent. */
-export function useOrder(id: () => string) {
+/** `live` is how often the order is re-read for changes made on another device (a restaurant shares tables between captains, so it polls quickly). */
+export function useOrder(id: () => string, { live = 6000 }: { live?: number } = {}) {
   const qc = useQueryClient();
-  const order = useOutletQuery<Order>(() => `/orders/${id()}`, { live: 6000 });
+  const order = useOutletQuery<Order>(() => `/orders/${id()}`, { live });
   const outlet = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
   const base = () => outletPath(`/orders/${id()}`);
   const settings = computed(() => mergeSettings(outlet.data.value?.settings));

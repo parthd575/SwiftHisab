@@ -34,14 +34,19 @@ export async function setTableStatus(trx: Trx, tableId: string | null, status: '
 
 export const toTaxLines = orderLines;
 
+/** Only what the order, bill and history screens read: this is polled by every open till, so it stays small (no internal ids, audit columns or gateway payloads). */
+const ORDER_COLS = ['id', 'status', 'channel', 'tableId', 'pax', 'customerId', 'openedAt'] as const;
+const ITEM_COLS = ['id', 'menuItemId', 'name', 'qty', 'unitPricePaise', 'modifiers', 'modifierTotalPaise', 'gstRateBps', 'hsnSac', 'stationId',
+  'vegType', 'course', 'status', 'kotId', 'note', 'unit', 'kind'] as const;
+const PAYMENT_COLS = ['id', 'kind', 'method', 'amountPaise', 'status', 'createdAt'] as const;
+
 export async function orderDetail(trx: Trx, outlet: OutletRow, orderId: string) {
-  const order = await trx.selectFrom('orders').selectAll().where('id', '=', orderId).where('outletId', '=', outlet.id).executeTakeFirst();
+  const order = await trx.selectFrom('orders').select(ORDER_COLS).where('id', '=', orderId).where('outletId', '=', outlet.id).executeTakeFirst();
   if (!order) throw notFound('Order');
-  const [items, kots, invoices, payments, table] = await Promise.all([
-    trx.selectFrom('orderItems').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
-    trx.selectFrom('kots').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
-    trx.selectFrom('invoices').select(['id', 'documentType', 'number', 'totalPaise', 'discountPaise', 'taxablePaise', 'cgstPaise', 'sgstPaise', 'issuedAt', 'originalInvoiceId']).where('orderId', '=', orderId).orderBy('issuedAt').execute(),
-    trx.selectFrom('payments').selectAll().where('orderId', '=', orderId).orderBy('createdAt').execute(),
+  const [items, invoices, payments, table] = await Promise.all([
+    trx.selectFrom('orderItems').select(ITEM_COLS).where('orderId', '=', orderId).orderBy('createdAt').execute(),
+    trx.selectFrom('invoices').select(['id', 'documentType', 'number', 'totalPaise', 'discountPaise', 'taxablePaise', 'cgstPaise', 'sgstPaise', 'originalInvoiceId']).where('orderId', '=', orderId).orderBy('issuedAt').execute(),
+    trx.selectFrom('payments').select(PAYMENT_COLS).where('orderId', '=', orderId).orderBy('createdAt').execute(),
     order.tableId ? trx.selectFrom('diningTables').select(['id', 'name']).where('id', '=', order.tableId).executeTakeFirst() : Promise.resolve(undefined),
   ]);
   const customerRow = order.customerId ? await trx.selectFrom('customers').select(['id', 'name', 'phone']).where('id', '=', order.customerId).executeTakeFirst() : undefined;
@@ -51,7 +56,7 @@ export async function orderDetail(trx: Trx, outlet: OutletRow, orderId: string) 
     serviceChargeBps: outlet.serviceChargeEnabled ? outlet.serviceChargeBps : 0, roundOff: outlet.roundOff,
   });
   return {
-    ...order, table: table ?? null, customer, items, kots, invoices, payments,
+    ...order, table: table ?? null, customer, items, invoices, payments,
     estimate: { grossPaise: est.grossPaise, serviceChargePaise: est.serviceChargePaise, taxPaise: est.cgstPaise + est.sgstPaise, totalPaise: est.totalPaise },
   };
 }

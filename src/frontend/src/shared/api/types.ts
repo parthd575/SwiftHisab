@@ -50,7 +50,7 @@ export interface Menu { stations: { id: string; name: string }[]; modifierGroups
 
 export interface PickedModifier { id: string; groupId: string; group: string; kind: string; name: string; priceDeltaPaise: number }
 export interface OrderItem {
-  id: string; orderId: string; menuItemId: string; name: string; qty: number; unitPricePaise: number; modifiers: PickedModifier[];
+  id: string; menuItemId: string; name: string; qty: number; unitPricePaise: number; modifiers: PickedModifier[];
   unit: Unit; kind?: string; modifierTotalPaise: number; gstRateBps: number; hsnSac: string; vegType: VegType; course: number; status: 'pending' | 'fired' | 'voided'; kotId: string | null; note: string | null; stationId: string | null;
 }
 export interface Payment { id: string; kind: 'payment' | 'refund'; method: PayMethod; amountPaise: number; status: 'pending' | 'captured' | 'failed'; createdAt: string }

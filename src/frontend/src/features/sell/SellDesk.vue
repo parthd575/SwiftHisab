@@ -29,7 +29,8 @@ import { currentInvoice } from '../../shared/lib/invoice.ts';
 const props = withDefaults(defineProps<{ id: string; bills?: { id: string; subtotalPaise: number }[]; mode?: 'sale' | 'job' }>(), { bills: () => [], mode: 'sale' });
 const emit = defineEmits<{ newBill: []; switch: [id: string] }>();
 const router = useRouter();
-const o = useOrder(() => props.id);
+// One cashier usually owns the bill on screen; this device's own changes refresh it straight away, so a slow poll only catches edits from another till.
+const o = useOrder(() => props.id, { live: 30_000 });
 const setCustomer = useSetOrderCustomer(() => props.id);
 const menu = useOutletQuery<Menu>(() => '/menu', { stale: 5 * 60_000 });
 const search = ref(''), searchEl = ref<HTMLInputElement>(), fine = useMedia('(pointer: fine)');

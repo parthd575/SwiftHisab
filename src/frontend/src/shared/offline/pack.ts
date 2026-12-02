@@ -1,22 +1,27 @@
 import type { QueryClient } from '@tanstack/vue-query';
+import type { BusinessType } from '@pos/shared';
 import { get } from '../api/client.ts';
 import { outletKey, outletPath } from '../api/query.ts';
 import { outletId, session } from '../lib/session.ts';
 
 /** Everything a counter needs to keep selling with no connection. Each entry uses the same key a screen uses, so screens find it in the saved cache. */
-const PACK = [
-  '', '/menu', '/items', '/categories', '/modifier-groups', '/orders', '/customers',
-  '/stock', '/stock?low=true', '/stations', '/kots?status=pending,preparing',
-  '/vendors', '/purchase-orders', '/vehicles', '/jobs', '/tables', '/floors',
-  '/reports/catalog', '/reports/daily-close', '/documents',
+const COMMON = [
+  '', '/menu', '/items', '/categories', '/orders', '/customers',
+  '/vendors', '/purchase-orders', '/reports/catalog', '/reports/daily-close', '/documents',
 ];
+/** Only the screens a business type has: a kirana never opens the floor plan or the kitchen, a restaurant never opens job cards. */
+const BY_TYPE: Record<BusinessType, string[]> = {
+  restaurant: ['/modifier-groups', '/stations', '/kots?status=pending,preparing', '/tables', '/floors'],
+  kirana: ['/stock', '/stock?low=true'],
+  garage: ['/stock', '/stock?low=true', '/vehicles', '/jobs'],
+};
 const seg = (p: string) => p.split(/[/?]/).filter(Boolean)[0] ?? '';
 
 export async function prefetchPack(qc: QueryClient) {
   if (!outletId() || !session.me) return;
   const fetchPath = (p: string) => qc.prefetchQuery({ queryKey: outletKey(seg(p), p), queryFn: () => get(outletPath(p)), staleTime: 60_000 });
   await Promise.allSettled([
-    ...PACK.map(fetchPath), // a role without access to one of them just skips it
+    ...[...COMMON, ...(BY_TYPE[session.me.businessType] ?? [])].map(fetchPath), // a role without access to one of them just skips it
     qc.prefetchQuery({ queryKey: ['t', 'users'], queryFn: () => get('/users'), staleTime: 60_000 }),
     qc.prefetchQuery({ queryKey: ['subscription'], queryFn: () => get('/subscription'), staleTime: 10 * 60_000 }),
   ]);

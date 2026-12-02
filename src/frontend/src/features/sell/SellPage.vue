@@ -9,7 +9,7 @@ import SellDesk from './SellDesk.vue';
 
 /** Finds (or opens) the bill being built at the counter. Several can be held at once; a new one starts when the last is paid. */
 interface Row { id: string; channel: string; status: 'open' | 'billed'; subtotalPaise: number }
-const orders = useOutletQuery<Row[]>(() => '/orders', { live: 8000 });
+const orders = useOutletQuery<Row[]>(() => '/orders', { live: 30_000 }); // only to notice bills held on another till; this till's own writes refresh it at once
 const bills = computed(() => (orders.data.value ?? []).filter((o) => o.channel === 'counter' && o.status === 'open'));
 const read = () => { try { return localStorage.getItem('pos.sell') ?? ''; } catch { return ''; } };
 const current = ref(read());

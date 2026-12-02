@@ -74,7 +74,7 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
     await purgeEmptyCounterBills(trx, req.outlet.id);
     let q = trx.selectFrom('orders as o').leftJoin('diningTables as t', 't.id', 'o.tableId')
       .leftJoin('customers as cu', 'cu.id', 'o.customerId').leftJoin('jobCards as j', 'j.orderId', 'o.id')
-      .select(['o.id', 'o.channel', 'o.status', 'o.tableId', 't.name as tableName', 'cu.name as customerName', 'j.id as jobId', 'j.jobNo', 'o.pax', 'o.openedAt', 'o.closedAt', 'o.captainId'])
+      .select(['o.id', 'o.channel', 'o.status', 'o.tableId', 't.name as tableName', 'cu.name as customerName', 'j.id as jobId', 'j.jobNo', 'o.openedAt'])
       .select((eb) => eb.selectFrom('orderItems as i').select(sql<number>`coalesce(sum(i.qty * (i.unit_price_paise + i.modifier_total_paise)), 0)::int`.as('s'))
         .whereRef('i.orderId', '=', 'o.id').where('i.status', '!=', 'voided').as('subtotalPaise'))
       .where('o.outletId', '=', req.outlet.id).orderBy('o.openedAt', 'desc').limit(req.query.limit ?? 50);
