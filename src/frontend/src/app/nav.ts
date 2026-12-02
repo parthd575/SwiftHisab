@@ -29,5 +29,5 @@ export const NAV: NavItem[] = [
 /** The items this business type sees, numbered 1..n so Alt+number always matches what is on screen. */
 export const navItems = computed(() => NAV.filter((n) => !n.types || n.types.includes(businessType())).map((n, i) => ({ ...n, digit: i < 9 ? String(i + 1) : '' })));   // only Alt+1..9 exist; later items are reached by click or the search box
 export const MORE: NavItem = { to: '/more', label: 'nav.more', icon: Ellipsis, group: 'manage', phone: true };
-/** Settings sits in the header rather than the sidebar, but still gets the next Alt+number. */
+/** Settings sits at the foot of the sidebar rather than in the list, but still gets the next Alt+number. */
 export const settingsDigit = computed(() => (navItems.value.length < 9 ? String(navItems.value.length + 1) : ''));

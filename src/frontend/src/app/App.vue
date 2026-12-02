@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { Search, Settings } from 'lucide-vue-next';
+import { Search } from 'lucide-vue-next';
 import { roleAtLeast } from '@pos/shared';
 import ToastHost from '../shared/ui/ToastHost.vue';
 import ApprovalSheet from '../shared/ui/ApprovalSheet.vue';
@@ -19,7 +19,7 @@ import { useShell } from './useShell.ts';
 import { useNavAnchor } from './useNavAnchor.ts';
 import { announcement, paletteOpen } from '../shared/lib/shortcuts.ts';
 import Sidebar from './Sidebar.vue';
-import { MORE, navItems, settingsDigit } from './nav.ts';
+import { MORE, navItems } from './nav.ts';
 import { t } from '../shared/i18n/index.ts';
 import { outletName, role, session } from '../shared/lib/session.ts';
 
@@ -55,7 +55,6 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
           <button type="button" class="btn btn-secondary !min-h-11 gap-2 !px-3" :aria-label="t('sc.searchLabel')" :title="t('sc.search.open')" @click="paletteOpen = true">
             <Search class="size-5" aria-hidden="true" /><span class="hidden font-normal text-ink-2 lg:inline">{{ t('sc.searchLabel') }}</span><Kbd keys="/" />
           </button>
-          <RouterLink to="/settings" class="btn btn-ghost !min-h-11 !px-2.5 max-lg:hidden" :aria-label="t('set.title')" :title="settingsDigit ? `${t('set.title')} (Alt+${settingsDigit})` : t('set.title')" active-class="!bg-accent-soft !text-accent-strong"><Settings class="size-5" aria-hidden="true" /></RouterLink>
         </div>
       </header>
       </div>
