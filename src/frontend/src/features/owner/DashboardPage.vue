@@ -109,7 +109,7 @@ const EXCEPTION_LINKS: Record<string, string> = { 'invoice.credit_note_issued': 
 
     <AsyncState :q="ov">
       <template #default="{ data: o }">
-        <div v-if="o.kpis.bills === 0 && o.kpis.netSalesPaise === 0" class="card p-10 text-center"><p class="text-lg font-semibold">{{ t('dash.empty') }}</p><p class="text-ink-2">{{ t('dash.emptyHint') }}</p></div>
+        <div v-if="o.kpis.bills === 0 && o.kpis.netSalesPaise === 0 && !o.topItems.length" class="card p-10 text-center"><p class="text-lg font-semibold">{{ t('dash.empty') }}</p><p class="text-ink-2">{{ t('dash.emptyHint') }}</p></div>
         <div v-else class="grid gap-4 transition-opacity lg:grid-cols-12" :class="ov.isFetching.value ? 'opacity-60' : ''">
           <ChartCard class="lg:col-span-8" :title="t('dash.sales')" :table="trend ? { columns: ['', trend.name, ...(trend.previous ? [trend.prevName] : [])], rows: trend.labels.map((l, i) => [l, rupees(trend!.values[i]!), ...(trend!.previous ? [rupees(trend!.previous[i] ?? 0)] : [])]) } : undefined">
             <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-1">
@@ -122,7 +122,7 @@ const EXCEPTION_LINKS: Record<string, string> = { 'invoice.credit_note_issued': 
           </ChartCard>
 
           <div class="grid grid-cols-2 gap-4 lg:col-span-4">
-            <StatTile :label="t('dash.bills')" :to="historyLink()" :value="compactCount(o.kpis.bills)" :cur="o.kpis.bills" :prev="o.previousKpis.bills" :against="against" :trend="o.range.days > 1 ? o.daily.map((d) => d.bills) : undefined" />
+            <StatTile :label="t('dash.paidBills')" :to="historyLink('paid')" :value="compactCount(o.kpis.paidBills)" :cur="o.kpis.paidBills" :prev="o.previousKpis.paidBills" :against="against" :trend="o.range.days > 1 ? o.daily.map((d) => d.paidBills) : undefined" />
             <StatTile :label="t('dash.avg')" :value="rupees(o.kpis.avgBillPaise)" :cur="o.kpis.avgBillPaise" :prev="o.previousKpis.avgBillPaise" :against="against" :trend="o.range.days > 1 ? avgTrend : undefined" />
             <StatTile :label="t('dash.discounts')" :value="rupees(o.kpis.discountPaise)" :cur="o.kpis.discountPaise" :prev="o.previousKpis.discountPaise" :against="against" :up-is-good="false" />
             <StatTile :label="t('dash.tax')" :value="rupees(o.kpis.taxPaise)" :cur="o.kpis.taxPaise" :prev="o.previousKpis.taxPaise" :against="against" />

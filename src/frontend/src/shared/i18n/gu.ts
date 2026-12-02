@@ -32,6 +32,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'nav.floor': 'ટેબલ', 'nav.counter': 'કાઉન્ટર', 'nav.kitchen': 'રસોડું', 'nav.today': 'આજે', 'nav.more': 'વધુ', 'nav.dashboard': 'ડેશબોર્ડ', 'nav.operate': 'કામકાજ', 'nav.insights': 'રિપોર્ટ', 'nav.manage': 'સંચાલન',
   'dash.title': 'ડેશબોર્ડ', 'dash.today': 'આજે', 'dash.d7': '7 દિવસ', 'dash.d30': '30 દિવસ', 'dash.d90': '90 દિવસ', 'dash.vsYesterday': 'ગઈકાલ સામે', 'dash.vsPrev': 'પાછલા {n} દિવસ સામે',
   'dash.sales': 'ચોખ્ખું વેચાણ', 'dash.bills': 'બિલ', 'dash.avg': 'સરેરાશ બિલ', 'dash.discounts': 'આપેલ ડિસ્કાઉન્ટ', 'dash.tax': 'લીધેલ GST', 'dash.byHour': 'કલાક મુજબ વેચાણ', 'dash.byHourSub': 'સૌથી વ્યસ્ત કલાક હાઇલાઇટ છે',
+  'dash.paidBills': 'ચૂકવેલા બિલ',
   'dash.top': 'ટોચની આઈટમ', 'dash.topSub': 'ટેક્સ પહેલાંની આવક મુજબ', 'dash.payments': 'ચુકવણી રીતો', 'dash.channels': 'ઓર્ડર માધ્યમ', 'dash.live': 'હમણાં લાઇવ', 'dash.tablesBusy': 'વપરાશમાં ટેબલ', 'dash.kitchen': 'રસોડામાં',
   'dash.empty': 'આ સમયગાળામાં હજી વેચાણ નથી', 'dash.emptyHint': 'તમે બનાવેલા બિલ થોડી સેકન્ડમાં અહીં દેખાશે.', 'dash.previous': 'પાછલો સમયગાળો', 'dash.thisPeriod': 'આ સમયગાળો', 'dash.sofar': 'અત્યાર સુધીનું વેચાણ',
   'dash.sold': '{n} વેચાઈ', 'dash.audit': 'ઓડિટ ચકાસાયું', 'dash.auditBad': 'ઓડિટ તૂટ્યું', 'dash.noData': 'બતાવવા કંઈ નથી', 'ch.dine_in': 'ડાઇન-ઇન', 'ch.takeaway': 'ટેકઅવે', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',

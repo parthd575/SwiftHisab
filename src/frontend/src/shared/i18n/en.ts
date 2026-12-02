@@ -30,6 +30,7 @@ export const en = {
   'nav.floor': 'Tables', 'nav.counter': 'Counter', 'nav.kitchen': 'Kitchen', 'nav.today': 'Today', 'nav.more': 'More', 'nav.dashboard': 'Dashboard', 'nav.operate': 'Operate', 'nav.insights': 'Insights', 'nav.manage': 'Manage',
   'dash.title': 'Dashboard', 'dash.today': 'Today', 'dash.d7': '7 days', 'dash.d30': '30 days', 'dash.d90': '90 days', 'dash.vsYesterday': 'vs yesterday', 'dash.vsPrev': 'vs previous {n} days',
   'dash.sales': 'Net sales', 'dash.bills': 'Bills', 'dash.avg': 'Average bill', 'dash.discounts': 'Discounts given', 'dash.tax': 'GST collected', 'dash.byHour': 'Sales by hour', 'dash.byHourSub': 'Your busiest hour is highlighted',
+  'dash.paidBills': 'Paid bills',
   'dash.top': 'Top items', 'dash.topSub': 'By revenue before tax', 'dash.payments': 'Payment methods', 'dash.channels': 'Order channels', 'dash.live': 'Live now', 'dash.tablesBusy': 'Tables in use', 'dash.kitchen': 'In the kitchen',
   'dash.empty': 'No sales in this period yet', 'dash.emptyHint': 'Bills you generate will show up here within seconds.', 'dash.previous': 'Previous period', 'dash.thisPeriod': 'This period', 'dash.sofar': 'Sales so far',
   'dash.sold': '{n} sold', 'dash.audit': 'Audit verified', 'dash.auditBad': 'Audit broken', 'dash.noData': 'Nothing to show', 'ch.dine_in': 'Dine-in', 'ch.takeaway': 'Takeaway', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',

@@ -32,6 +32,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'nav.floor': 'टेबल', 'nav.counter': 'काउंटर', 'nav.kitchen': 'किचन', 'nav.today': 'आज', 'nav.more': 'और', 'nav.dashboard': 'डैशबोर्ड', 'nav.operate': 'संचालन', 'nav.insights': 'रिपोर्ट', 'nav.manage': 'प्रबंधन',
   'dash.title': 'डैशबोर्ड', 'dash.today': 'आज', 'dash.d7': '7 दिन', 'dash.d30': '30 दिन', 'dash.d90': '90 दिन', 'dash.vsYesterday': 'कल के मुकाबले', 'dash.vsPrev': 'पिछले {n} दिन के मुकाबले',
   'dash.sales': 'नेट बिक्री', 'dash.bills': 'बिल', 'dash.avg': 'औसत बिल', 'dash.discounts': 'दी गई छूट', 'dash.tax': 'वसूला गया GST', 'dash.byHour': 'घंटे के हिसाब से बिक्री', 'dash.byHourSub': 'सबसे व्यस्त घंटा हाइलाइट है',
+  'dash.paidBills': 'चुकाए गए बिल',
   'dash.top': 'टॉप आइटम', 'dash.topSub': 'टैक्स से पहले की कमाई के हिसाब से', 'dash.payments': 'भुगतान के तरीके', 'dash.channels': 'ऑर्डर चैनल', 'dash.live': 'अभी लाइव', 'dash.tablesBusy': 'टेबल जो भरी हैं', 'dash.kitchen': 'किचन में',
   'dash.empty': 'इस अवधि में अभी कोई बिक्री नहीं', 'dash.emptyHint': 'आप जो बिल बनाएंगे वे कुछ ही सेकंड में यहाँ दिखेंगे।', 'dash.previous': 'पिछली अवधि', 'dash.thisPeriod': 'यह अवधि', 'dash.sofar': 'अब तक की बिक्री',
   'dash.sold': '{n} बिके', 'dash.audit': 'ऑडिट सही', 'dash.auditBad': 'ऑडिट में गड़बड़', 'dash.noData': 'दिखाने को कुछ नहीं', 'ch.dine_in': 'डाइन-इन', 'ch.takeaway': 'टेकअवे', 'ch.zomato': 'ज़ोमैटो', 'ch.swiggy': 'स्विगी',

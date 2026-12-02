@@ -77,13 +77,13 @@ export interface DailyClose {
 export interface Overview {
   range: { from: string; to: string; days: number }; previous: { from: string; to: string };
   kpis: Kpis; previousKpis: Kpis;
-  daily: { date: string; netPaise: number; bills: number }[]; previousDaily: { date: string; netPaise: number; bills: number }[];
+  daily: { date: string; netPaise: number; bills: number; paidBills: number }[]; previousDaily: { date: string; netPaise: number; bills: number; paidBills: number }[];
   hourly: { hour: number; netPaise: number; bills: number }[];
   topItems: { name: string; qty: number; revenuePaise: number }[];
   payments: { method: string; netPaise: number }[]; channels: { channel: string; netPaise: number; bills: number }[];
   exceptions: { counts: Record<string, number>; voidedAfterKotPaise: number }; openOrders: number;
 }
-export interface Kpis { netSalesPaise: number; bills: number; avgBillPaise: number; discountPaise: number; taxPaise: number }
+export interface Kpis { netSalesPaise: number; bills: number; paidBills: number; avgBillPaise: number; discountPaise: number; taxPaise: number }
 
 export interface InvoiceFull {
   id: string; number: string; documentType: 'tax_invoice' | 'bill_of_supply' | 'credit_note'; issuedAt: string;
