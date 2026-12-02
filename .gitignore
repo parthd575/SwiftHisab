@@ -3,6 +3,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+# Cloudflare Wrangler local state and temp builds (recreated on every deploy)
+.wrangler/
 
 # secrets and local config: only the *.example templates are committed
 .env
