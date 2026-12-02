@@ -13,10 +13,16 @@ export type InvoiceRow = Selectable<InvoicesTable>;
 export type DiscountInput = { type: 'percent'; bps: number } | { type: 'amount'; paise: number };
 
 /** The bill that currently counts for an order: the latest one that has not been cancelled by a credit note (or, if every one was, the latest). */
-export async function invoiceForOrder(trx: Trx, orderId: string) {
-  const live = await trx.selectFrom('invoices').selectAll().where('orderId', '=', orderId).where('documentType', '!=', 'credit_note')
+/** The order's current bill: issued and not cancelled by a credit note. None while a reopened bill is being edited. */
+export async function liveInvoiceForOrder(trx: Trx, orderId: string) {
+  return trx.selectFrom('invoices').selectAll().where('orderId', '=', orderId).where('documentType', '!=', 'credit_note')
     .where(sql<boolean>`not exists (select 1 from invoices c where c.original_invoice_id = invoices.id)`).orderBy('issuedAt', 'desc').executeTakeFirst();
-  return live ?? trx.selectFrom('invoices').selectAll().where('orderId', '=', orderId).where('documentType', '!=', 'credit_note').orderBy('issuedAt', 'desc').executeTakeFirst();
+}
+
+/** The current bill, or (for a cancelled or reopened order) the last one issued. */
+export async function invoiceForOrder(trx: Trx, orderId: string) {
+  return (await liveInvoiceForOrder(trx, orderId))
+    ?? trx.selectFrom('invoices').selectAll().where('orderId', '=', orderId).where('documentType', '!=', 'credit_note').orderBy('issuedAt', 'desc').executeTakeFirst();
 }
 
 async function allocateNumber(trx: Trx, outlet: OutletRow, doc: DocumentType, at: Date) {
@@ -32,6 +38,8 @@ export async function issueInvoice(trx: Trx, a: {
 }): Promise<InvoiceRow> {
   const { outlet, order } = a;
   const items = await trx.selectFrom('orderItems').selectAll().where('orderId', '=', order.id).orderBy('createdAt').execute();
+  // A re-issued bill (reopened to change items) keeps the payments already taken: they count towards the new total.
+  const paid = await paidPaise(trx, order.id);
   const lines = toTaxLines(items);
   if (!lines.length) throw unprocessable('empty_order', 'Cannot bill an order with no active items');
   const scBps = a.serviceChargeBps ?? (outlet.serviceChargeEnabled && !a.waiveServiceCharge ? outlet.serviceChargeBps : 0);
@@ -39,6 +47,7 @@ export async function issueInvoice(trx: Trx, a: {
     lines, pricesIncludeTax: outlet.pricesIncludeTax, taxMode: outlet.taxMode, serviceChargeBps: scBps, roundOff: outlet.roundOff,
     discount: a.discount ? (a.discount.type === 'percent' ? { type: 'percent', bps: a.discount.bps } : { type: 'amount', paise: a.discount.paise }) : null,
   });
+  if (paid > calc.totalPaise) throw conflict('paid_exceeds_total', `Payments of ${paid} paise were already taken, more than the new bill of ${calc.totalPaise} paise. Add items back, or cancel the bill to refund.`);
   const doc: DocumentType = outlet.taxMode === 'composition' ? 'bill_of_supply' : 'tax_invoice';
   const issuedAt = new Date();
   const { fy, seq, number } = await allocateNumber(trx, outlet, doc, issuedAt);
@@ -60,7 +69,7 @@ export async function issueInvoice(trx: Trx, a: {
   await recordEvent(trx, order, 'invoice_issued', a.userId, { invoiceId: inv.id, number });
   await audit(trx, { tenantId: a.tenantId, outletId: outlet.id, actorId: a.userId, approverId: a.approverId, action: 'invoice.issued', entityType: 'invoice', entityId: inv.id,
     data: { number, totalPaise: calc.totalPaise, discountPaise: calc.discountPaise, ...(a.replaces ? { replaces: a.replaces } : {}) } });
-  if (calc.totalPaise === 0) await settleOrder(trx, { ...order, status: 'billed' }, a.userId);
+  if (calc.totalPaise === paid) await settleOrder(trx, { ...order, status: 'billed' }, a.userId); // nothing left to collect
   return inv;
 }
 

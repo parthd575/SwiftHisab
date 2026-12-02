@@ -2,11 +2,12 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Plus, ReceiptText, ScanBarcode } from 'lucide-vue-next';
-import { formatMoney, isDecimalUnit, uuidv7 } from '@pos/shared';
+import { formatMoney, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
 import Money from '../../shared/ui/Money.vue';
 import Sheet from '../../shared/ui/Sheet.vue';
+import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
 import QtySheet from './QtySheet.vue';
 import SellCart from './SellCart.vue';
@@ -70,7 +71,11 @@ function addQty(item: MenuItem, qty: number) {
   else o.add.mutate({ id: uuidv7(), item, modifiers: [], qty });
 }
 function tap(item: MenuItem) {
-  if (billed.value) { toast(t('sell.billed'), 'info'); return; }
+  if (billed.value) {
+    if (canEdit.value) reopenThen(() => tap(item));   // no question: picking a product is the intent to edit; it goes on once the bill is open again
+    else toast(t('sell.billed'), 'info');
+    return;
+  }
   if (isDecimalUnit(item.unit)) qtyFor.value = { item };   // weigh first
   else addQty(item, 1);
   search.value = '';
@@ -91,7 +96,24 @@ const editLine = (l: OrderItem) => { const item = products.value.find((i) => i.i
 
 // Once a bill is issued it cannot be re-discounted here: the button takes you to collect payment instead.
 const billed = computed(() => o.order.data.value?.status === 'billed');
-const isOwner = computed(() => role() === 'owner');   // only the owner may change a bill that is already issued
+const isOwner = computed(() => role() === 'owner');   // only the owner may change the discount on a bill that is already issued
+// An admin or manager may take an issued bill back to editing (items change, a new bill replaces it). Others collect payment only.
+const canEdit = computed(() => props.mode === 'sale' && !!role() && roleAtLeast(role()!, 'manager'));
+const editing = ref<{ then?: () => void } | null>(null);
+const billNumber = computed(() => currentInvoice(o.order.data.value?.invoices ?? [])?.number ?? '');
+function askEdit(then?: () => void) { editing.value = { then }; }
+// Products tapped while the bill is being reopened wait here and are all added once it is open (a second mutate would drop the first's callback).
+let afterReopen: (() => void)[] = [];
+function reopenThen(then?: () => void) {
+  if (then) afterReopen.push(then);
+  if (o.reopen.isPending.value) return;
+  const number = billNumber.value;
+  o.reopen.mutate(undefined, {
+    onSuccess: () => { editing.value = null; toast(t('sell.editBill') + ' · ' + number, 'ok'); const run = afterReopen; afterReopen = []; run.forEach((f) => f()); refocus(); },
+    onError: () => { afterReopen = []; },
+  });
+}
+function confirmEdit() { reopenThen(editing.value?.then); }
 const billedDiscount = computed(() => currentInvoice(o.order.data.value?.invoices ?? [])?.discountPaise ?? 0);
 const billedTotal = computed(() => (billed.value ? currentInvoice(o.order.data.value?.invoices ?? [])?.totalPaise : undefined));
 function collect(id: string, replace = false) {
@@ -163,20 +185,22 @@ usePaletteSource(() => [
     </div>
 
     <aside class="card hidden min-h-0 flex-col p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" />
     </aside>
 
     <button v-if="count" type="button" class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-14 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-card bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :on-hand="onHand"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :on-hand="onHand"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" />
     </Sheet>
 
     <QtySheet :open="!!qtyFor" :name="qtyFor ? localName(qtyFor.item) : ''" :unit="qtyFor?.item.unit ?? 'kg'" :price-paise="qtyFor?.item.basePricePaise ?? 0" :initial="qtyFor?.line?.qty" @close="qtyFor = null; refocus()" @confirm="confirmQty" />
     <CustomerSheet :open="pickCustomer" :current="o.order.data.value?.customerId" @close="pickCustomer = false" @pick="pickedCustomer" />
+    <ConfirmSheet :open="!!editing" :title="t('sell.editAsk', { number: billNumber })" :message="t('sell.editBody', { number: billNumber })" :confirm-label="t('sell.editBill')"
+      :busy="o.reopen.isPending.value" @close="editing = null" @confirm="confirmEdit" />
     <BillSheet v-if="o.order.data.value && o.outlet.data.value" :open="billOpen" :order="o.order.data.value" :outlet="o.outlet.data.value" :unsent="0" :loading="o.bill.isPending.value || o.rediscount.isPending.value" :change="billed" :current-discount-paise="billedDiscount" @close="billOpen = false" @confirm="sheetConfirm" />
   </div>
 </template>

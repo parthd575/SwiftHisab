@@ -12,7 +12,7 @@ import { Approval, OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.
 import { outletAccess, requireRole, type OutletRow } from '../../plugins/auth.ts';
 import { lockOrder, orderDetail, recordEvent, setTableStatus, toTaxLines } from '../orders/service.ts';
 import { moveStock, trackedLines } from '../stock/service.ts';
-import { assertBilled, invoiceForOrder, issueCreditNote, issueInvoice, mustGetInvoice, paidPaise, settleOrder } from './service.ts';
+import { assertBilled, invoiceForOrder, issueCreditNote, issueInvoice, liveInvoiceForOrder, mustGetInvoice, paidPaise, settleOrder } from './service.ts';
 
 /** The discount buttons on the bill sheet; any other value is custom. */
 const PRESET_BPS = [500, 1000, 1500, 2000];
@@ -41,7 +41,7 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const outlet = req.outlet;
     const invoice = await withTenant(req.auth.tenantId, async (trx) => {
       const order = await lockOrder(trx, outlet.id, req.params.orderId);
-      const existing = await invoiceForOrder(trx, order.id);
+      const existing = await liveInvoiceForOrder(trx, order.id);
       if (existing) {
         // Asking again for the same bill is harmless (a retry). Asking for a *different* discount is not: the bill is already issued, so say so instead of quietly returning the old one.
         const d = req.body.discount;
@@ -56,7 +56,10 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const d = req.body.discount, custom = !!d && (d.type === 'amount' || !PRESET_BPS.includes(d.bps));
       if (custom && !roleAtLeast(req.auth.role, 'manager')) throw forbidden('custom_discount_forbidden', 'Only a manager or owner can give a custom discount');
       const approverId = d ? await resolveApprover(trx, req.auth, req.body.approval, { confirmSelf: custom }) : null;
-      return issueInvoice(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId, discount: req.body.discount, waiveServiceCharge: req.body.waiveServiceCharge, customer: req.body.customer });
+      // A reopened bill: the new one replaces the bill its credit note cancelled, and keeps that bill's customer details unless new ones are given.
+      const replaced = await invoiceForOrder(trx, order.id);
+      return issueInvoice(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId, discount: req.body.discount, waiveServiceCharge: req.body.waiveServiceCharge,
+        customer: req.body.customer ?? (replaced?.customer as object | undefined), replaces: replaced?.id });
     });
     return reply.code(201).send(invoice);
   });
@@ -216,6 +219,32 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return { invoice, creditNote };
     });
     return reply.code(201).send(out);
+  });
+
+  // Admin or manager: an issued bill that is not fully paid goes back to being edited (add or change items). The invoice itself is never
+  // changed: it is cancelled with a credit note (stock goes back, payments stay on the order) and the next Charge issues a new bill
+  // that replaces it, with the payments already taken counting towards it. No PIN: these roles are trusted with it, and it is audited.
+  app.post(`${orders}/reopen`, {
+    preHandler: manager,
+    schema: { tags: tag, params: OutletIdParams('orderId'), body: Type.Object({ reason: Type.Optional(Type.String({ maxLength: 200 })) }) },
+  }, async (req) => {
+    const outlet = req.outlet;
+    return withTenant(req.auth.tenantId, async (trx) => {
+      const order = await lockOrder(trx, outlet.id, req.params.orderId);
+      if (order.status === 'open') return orderDetail(trx, outlet, order.id); // a retry of a reopen that already went through
+      assertBilled(order);
+      const current = await liveInvoiceForOrder(trx, order.id);
+      if (!current) throw conflict('order_not_billed', 'This order has no bill to edit');
+      const reason = req.body.reason?.trim() || 'Bill reopened to change items';
+      const creditNote = await issueCreditNote(trx, { tenantId: req.auth.tenantId, outlet, order, userId: req.auth.userId, approverId: null, original: current, reason, rebill: true });
+      await trx.updateTable('orders').set({ status: 'open' }).where('id', '=', order.id).execute();
+      await setTableStatus(trx, order.tableId, 'occupied');
+      const paid = await paidPaise(trx, order.id);
+      await recordEvent(trx, order, 'order_reopened', req.auth.userId, { invoice: current.number, creditNote: creditNote.number, paidPaise: paid });
+      await audit(trx, { tenantId: req.auth.tenantId, outletId: outlet.id, actorId: req.auth.userId, approverId: null, action: 'invoice.reopened', entityType: 'invoice', entityId: current.id,
+        data: { number: current.number, creditNote: creditNote.number, totalPaise: current.totalPaise, paidPaise: paid, reason } });
+      return orderDetail(trx, outlet, order.id);
+    });
   });
 
   // Convenience: full order + invoice + payments for the billing screen.

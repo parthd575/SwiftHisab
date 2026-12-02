@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Percent, UserRound } from 'lucide-vue-next';
+import { Pencil, Percent, UserRound } from 'lucide-vue-next';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
 import Money from '../../shared/ui/Money.vue';
@@ -10,8 +10,10 @@ import { currentInvoice } from '../../shared/lib/invoice.ts';
 import type { OrderItem, Order } from '../../shared/api/types.ts';
 
 /** The bill being built: lines, totals, customer and the Charge button. Rendered beside the products (desktop) or in a sheet (phone). */
-const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; taxablePaise?: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; inclusive?: boolean; charging: boolean; chargeLabel?: string; billed?: boolean; owner?: boolean; onHand?: Map<string, number> }>();
-defineEmits<{ qty: [l: OrderItem, n: number]; edit: [l: OrderItem]; remove: [l: OrderItem]; customer: []; charge: []; discount: [] }>();
+const props = defineProps<{ order: Order; lines: OrderItem[]; totals: { totalPaise: number; taxablePaise?: number; cgstPaise: number; sgstPaise: number; roundOffPaise: number } | null; inclusive?: boolean; charging: boolean; chargeLabel?: string; billed?: boolean; owner?: boolean; canEdit?: boolean; onHand?: Map<string, number> }>();
+defineEmits<{ qty: [l: OrderItem, n: number]; edit: [l: OrderItem]; remove: [l: OrderItem]; customer: []; charge: []; discount: []; reopen: [] }>();
+// A bill reopened for editing keeps what was already paid on it; that counts towards the new bill.
+const paidSoFar = computed(() => props.billed ? 0 : props.order.payments.filter((p) => p.status === 'captured').reduce((a, p) => a + (p.kind === 'payment' ? p.amountPaise : -p.amountPaise), 0));
 // Once the bill is issued the cart shows the bill itself (its discount, tax and total), not a fresh estimate.
 const invoice = computed(() => (props.billed ? currentInvoice(props.order.invoices) : undefined));
 /** The GST rate(s) on this bill, e.g. "5%" or "5% / 18%" when items differ. */
@@ -32,13 +34,17 @@ const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalP
       <CartLine v-for="l in lines" :key="l.id" :line="l" :locked="billed" :left="onHand?.get(l.menuItemId)" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
     </ul>
     <p v-else class="flex-1 p-6 text-center text-ink-2">{{ t('sell.empty') }}</p>
-    <p v-if="billed" class="rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">{{ owner ? t('sell.billedOwner') : t('sell.billed') }}</p>
+    <div v-if="billed" class="space-y-2 rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">
+      <p>{{ canEdit ? t('sell.billedEdit') : t('sell.billed') }}</p>
+      <Btn v-if="canEdit" class="w-full" @click="$emit('reopen')"><Pencil class="size-4" aria-hidden="true" />{{ t('sell.editBill') }}</Btn>
+    </div>
     <dl class="space-y-1 border-t border-line pt-3">
       <div v-if="invoice?.discountPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.discount') }}</dt><dd>−<Money :paise="invoice.discountPaise" /></dd></div>
       <div v-if="gst && inclusive && taxable" class="flex justify-between text-ink-2"><dt>{{ t('bill.taxable') }}</dt><dd><Money :paise="taxable" /></dd></div>
       <div v-if="gst" class="flex justify-between text-ink-2"><dt>{{ t('bill.tax') }}<template v-if="gstRates">{{ ' ' + gstRates }}</template><template v-if="inclusive"> ({{ t('bill.included') }})</template></dt><dd><Money :paise="gst" /></dd></div>
       <div v-if="!invoice && totals?.roundOffPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.roundOff') }}</dt><dd><Money :paise="totals.roundOffPaise" /></dd></div>
       <div class="flex items-baseline justify-between text-2xl font-bold"><dt>{{ t('sell.total') }}</dt><dd><Money :paise="payable" /></dd></div>
+      <div v-if="paidSoFar" class="flex justify-between text-ok"><dt>{{ t('sell.paidSoFar') }}</dt><dd>−<Money :paise="paidSoFar" /></dd></div>
     </dl>
     <div class="grid grid-cols-[auto_1fr] gap-2">
       <Btn lg :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>

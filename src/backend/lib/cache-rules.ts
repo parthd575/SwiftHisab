@@ -12,7 +12,7 @@ const RULES: { method?: string; path: RegExp; groups: CacheGroup[] }[] = [
   { path: new RegExp(`${OUT}/(items|categories|modifier-groups|stations|floors)(/|$)`), groups: ['catalog'] },
   // stock levels are part of the menu and item lists: receiving, adjusting, and anything that sells or returns stock
   { path: new RegExp(`${OUT}/(stock|purchase-receipts)(/|$)`), groups: ['catalog'] },
-  { path: new RegExp(`${OUT}/orders/[^/]+/(invoice|rediscount|cancel)$`), groups: ['catalog'] },
+  { path: new RegExp(`${OUT}/orders/[^/]+/(invoice|rediscount|reopen|cancel)$`), groups: ['catalog'] },
   { path: new RegExp(`${OUT}/invoices/[^/]+/credit-note$`), groups: ['catalog'] },
   // vendors, what we owe them, and the orders/receipts/payments that move it
   { path: new RegExp(`${OUT}/(vendors|purchase-orders|purchase-receipts)(/|$)`), groups: ['vendors'] },

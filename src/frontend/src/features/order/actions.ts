@@ -161,7 +161,16 @@ export function useOrder(id: () => string, { live = 6000 }: { live?: number } = 
     invalidate: () => [...refresh(), outletKey('kots')],
   });
 
-  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill, rediscount };
+  /**
+   * Admin or manager: take an issued, unpaid or part-paid bill back to editing. The server cancels it with a credit note (stock comes back,
+   * payments stay) and the next Charge issues a replacement. Needs the server (it numbers the credit note), so it is never queued offline.
+   */
+  const reopen = useAction((_: void, key) => serial(id(), () => api<Order>('POST', `${base()}/reopen`, { body: {}, key })), {
+    onSuccess: (o) => { if ('id' in o) qc.setQueryData(orderKey(id()), o); },
+    invalidate: () => [...refresh(), outletKey('orders'), outletKey('items'), outletKey('menu'), outletKey('stock')],
+  });
+
+  return { order, outlet, settings, totals, add, setQty, remove, fire, voidSent, cancel, setPax, shift, merge, bill, rediscount, reopen };
 }
 
 /** Counter mode is the same Order screen with no table: one code path, two workflows. Shared by Counter, Tables, the palette and shortcuts. */

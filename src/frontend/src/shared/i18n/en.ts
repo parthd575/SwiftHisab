@@ -432,7 +432,7 @@ export const en = {
   'bill.changeWhy': 'Reason',
   'bill.reissue': 'Cancel bill and issue new one',
   'bill.changed': 'New bill {number} issued',
-  'sell.billedOwner': 'This bill is already issued, so its items cannot change. As admin you can change the discount (the bill is re-issued).',
+  'sell.billedEdit': 'This bill is issued. Edit it to add or change items: a new bill replaces it when you charge.', 'sell.editBill': 'Edit bill', 'sell.editAsk': 'Edit bill {number}?', 'sell.editBody': 'Bill {number} is cancelled with a credit note and its items come back to the cart. Payments already taken stay and count towards the new bill.', 'sell.paidSoFar': 'Already paid',
   'err.already_paid': 'Payments were already recorded on this bill, so its discount can no longer be changed.',
   'names.translating': 'Translating…',
   'names.failed': 'Could not translate. Type the names yourself.',

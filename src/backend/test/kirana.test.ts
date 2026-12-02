@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, closeApp, registerTenant, type Tenant } from './helpers.ts';
+import { api, closeApp, createStaff, registerTenant, type Tenant } from './helpers.ts';
 
 after(closeApp);
 
@@ -164,4 +164,72 @@ test('a bill whose items were all removed is not an open order either, and a sta
   const row = (await admin.query('select status from orders where id = $1', [id])).rows[0];
   assert.equal(row.status, 'cancelled', 'it did have items once, so it is closed rather than deleted');
   await admin.end();
+});
+
+test('reopen an issued bill: admin or manager adds items, a new bill replaces it and part payments carry over', async () => {
+  const t = await registerTenant();
+  const rice = await product(t, { name: 'Rice', basePricePaise: 10000, unit: 'pc' });
+  await api('POST', `/outlets/${t.outletId}/stock/movements`, { token: t.token, body: { itemId: rice.id, kind: 'purchase', qty: 10 } });
+  const id = await sale(t, [{ id: rice.id, qty: 1 }]);
+  const first = await invoice(t, id);
+  assert.equal(first.status, 201);
+  assert.equal((await pay(t, id, 'cash', 4000)).status, 201);                  // part-paid
+  const before = await stock(t, rice.id);
+
+  // A cashier may not reopen; a manager may, with no PIN.
+  const cashier = await createStaff(t, 'cashier', 'C9');
+  assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: cashier, body: {} })).status, 403);
+  const manager = await createStaff(t, 'manager', 'M9');
+  const re = await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: manager, body: {} });
+  assert.equal(re.status, 200, JSON.stringify(re.json));
+  assert.equal(re.json.status, 'open');
+  assert.equal(await stock(t, rice.id), before + 1);                            // the credit note put the stock back
+  // Retrying the reopen is harmless.
+  assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: manager, body: {} })).status, 200);
+
+  // A reopened order holding money cannot be cancelled outright.
+  const cancel = await api('POST', `/outlets/${t.outletId}/orders/${id}/cancel`, { token: t.token, body: { reason: 'changed mind' } });
+  assert.equal(cancel.status, 409);
+  assert.equal(cancel.json.code, 'has_payments');
+
+  // Add an item and charge again: a new number replaces the old bill; the earlier payment counts.
+  assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/items`, { token: t.token, body: { items: [{ menuItemId: rice.id, qty: 1 }] } })).status, 201);
+  const second = await invoice(t, id);
+  assert.equal(second.status, 201, JSON.stringify(second.json));
+  assert.notEqual(second.json.number, first.json.number);
+  assert.equal(second.json.replacesInvoiceId, first.json.id);
+  assert.equal(await stock(t, rice.id), before - 1);                            // both units are sold now
+  const bill = (await api('GET', `/outlets/${t.outletId}/orders/${id}/bill`, { token: t.token })).json;
+  assert.equal(bill.invoice.id, second.json.id);
+  assert.equal(bill.balancePaise, second.json.totalPaise - 4000);
+  assert.equal((await pay(t, id, 'cash', bill.balancePaise)).json.settled, true);
+
+  // A fully paid bill stays closed.
+  const settled = await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: t.token, body: {} });
+  assert.equal(settled.status, 409);
+});
+
+test('reissue refuses a bill smaller than what was already paid, and settles one that is exactly covered', async () => {
+  const t = await registerTenant();
+  const tea = await product(t, { name: 'Tea', basePricePaise: 5000, unit: 'pc' });
+  const oneUnit = async () => {                                                   // price of a single tea, as the bill computes it (tax, round-off)
+    const o = await sale(t, [{ id: tea.id, qty: 1 }]); return (await invoice(t, o)).json.totalPaise as number;
+  };
+  const single = await oneUnit();
+  // Two teas billed, part paid, reopened and cut to one: `paid` decides what happens.
+  const cutToOne = async (paid: number) => {
+    const id = await sale(t, [{ id: tea.id, qty: 2 }]);
+    assert.equal((await invoice(t, id)).status, 201);
+    assert.equal((await pay(t, id, 'cash', paid)).status, 201);
+    assert.equal((await api('POST', `/outlets/${t.outletId}/orders/${id}/reopen`, { token: t.token, body: {} })).status, 200);
+    const line = (await api('GET', `/outlets/${t.outletId}/orders/${id}`, { token: t.token })).json.items[0];
+    assert.equal((await api('PATCH', `/outlets/${t.outletId}/orders/${id}/items/${line.id}`, { token: t.token, body: { qty: 1 } })).status, 200);
+    return { id, res: await invoice(t, id) };
+  };
+  const over = await cutToOne(single + 100);
+  assert.equal(over.res.status, 409);
+  assert.equal(over.res.json.code, 'paid_exceeds_total');
+  const exact = await cutToOne(single);
+  assert.equal(exact.res.status, 201);
+  assert.equal((await api('GET', `/outlets/${t.outletId}/orders/${exact.id}`, { token: t.token })).json.status, 'settled');
 });

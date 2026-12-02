@@ -12,6 +12,7 @@ import { Approval, clean, OutletIdParams, OutletParams, Uuid } from '../../lib/s
 import { outletAccess } from '../../plugins/auth.ts';
 import { assertInStock, assertQty } from '../stock/service.ts';
 import { assertOpen, lockOrder, orderDetail, recordEvent, setTableStatus } from './service.ts';
+import { paidPaise } from '../billing/service.ts';
 
 const Channel = Type.Union(['dine_in', 'takeaway', 'zomato', 'swiggy', 'counter', 'job'].map((c) => Type.Literal(c)));
 const Reason = Type.String({ minLength: 3, maxLength: 200 });
@@ -317,6 +318,9 @@ export const orderRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     const order = await lockOrder(trx, req.outlet.id, req.params.orderId);
     assertOpen(order);
+    // Only a reopened bill can be open with money taken. Cancelling here would leave that money unaccounted for: it is refunded by
+    // issuing the bill again and cancelling that bill (its credit note refunds every payment).
+    if ((await paidPaise(trx, order.id)) > 0) throw conflict('has_payments', 'Payments were already taken on this order. Charge it to issue the bill again, then cancel that bill to refund them.');
     const fired = await trx.selectFrom('orderItems').select('id').where('orderId', '=', order.id).where('status', '=', 'fired').executeTakeFirst();
     const approverId = fired ? await resolveApprover(trx, req.auth, req.body.approval) : null;
     await trx.updateTable('orders').set({ status: 'cancelled', closedAt: new Date(), note: req.body.reason }).where('id', '=', order.id).execute();
