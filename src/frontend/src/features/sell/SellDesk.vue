@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Plus, ReceiptText, ScanBarcode } from 'lucide-vue-next';
+import { ChevronDown, Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
 import { formatMoney, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -96,6 +96,7 @@ const editLine = (l: OrderItem) => { const item = products.value.find((i) => i.i
 
 // Once a bill is issued it cannot be re-discounted here: the button takes you to collect payment instead.
 const billed = computed(() => o.order.data.value?.status === 'billed');
+const billIndex = computed(() => Math.max(0, props.bills.findIndex((b) => b.id === props.id)));
 const isOwner = computed(() => role() === 'owner');   // only the owner may change the discount on a bill that is already issued
 // An admin or manager may take an issued bill back to editing (items change, a new bill replaces it). Others collect payment only.
 const canEdit = computed(() => props.mode === 'sale' && !!role() && roleAtLeast(role()!, 'manager'));
@@ -163,12 +164,32 @@ usePaletteSource(() => [
   <div class="mx-auto grid max-w-[90rem] grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_26rem] lg:gap-x-6 lg:px-8 lg:pb-6">
     <div class="min-w-0 space-y-3 lg:col-start-1">
       <slot name="top" />
+      <!-- Search is the main action: large, with its own clear button and (desktop) its shortcut. -->
       <label class="relative block"><span class="sr-only">{{ t('sell.search') }}</span>
-        <ScanBarcode class="pointer-events-none absolute left-3 top-1/2 size-6 -translate-y-1/2 text-ink-2" aria-hidden="true" />
-        <input ref="searchEl" v-model="search" class="field !min-h-14 !pl-12 text-lg" type="search" :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" />
+        <ScanBarcode class="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-ink-2" aria-hidden="true" />
+        <input ref="searchEl" v-model="search" class="field !min-h-14 !rounded-card !pl-13 !pr-14 text-lg shadow-sm transition-shadow focus:ring-4 focus:ring-accent-soft [&::-webkit-search-cancel-button]:appearance-none" type="search"
+          :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" @keydown.esc="search && ($event.stopPropagation(), (search = ''))" />
+        <span class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
+          <button v-if="search" type="button" class="grid size-10 place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink" :aria-label="t('sell.clearSearch')" @click="search = ''; refocus()"><X class="size-5" aria-hidden="true" /></button>
+          <span v-else class="pr-2"><Kbd keys="alt+f" /></span>
+        </span>
       </label>
-      <div v-if="bills.length > 1" class="flex gap-2 overflow-x-auto pb-1" role="tablist" :aria-label="t('sell.bills')">
-        <Btn v-for="(b, n) in bills" :key="b.id" role="tab" :aria-selected="b.id === id" :variant="b.id === id ? 'primary' : 'secondary'" class="shrink-0 whitespace-nowrap" @click="emit('switch', b.id)"><span>{{ t('sell.billN', { n: n + 1 }) }}<template v-if="b.subtotalPaise"> · <Money :paise="b.subtotalPaise" /></template></span></Btn>
+      <!-- Held bills: a quiet bar (secondary to search) with the switcher and "new bill" side by side. A transparent native <select>
+           sits over the bar, so phones get their own picker and keyboards and screen readers get a real control. -->
+      <div v-if="bills.length > 1" class="flex items-stretch gap-2">
+        <div class="relative min-w-0 flex-1">
+          <select class="peer absolute inset-0 z-10 w-full cursor-pointer opacity-0" :aria-label="t('sell.bills')" :value="id" @change="emit('switch', ($event.target as HTMLSelectElement).value)">
+            <option v-for="(b, n) in bills" :key="b.id" :value="b.id">{{ t('sell.billN', { n: n + 1 }) }}{{ b.subtotalPaise ? ' · ' + formatMoney(b.subtotalPaise) : '' }}</option>
+          </select>
+          <div class="flex min-h-11 items-center gap-2 rounded-ctl bg-sunk px-3 transition-colors peer-hover:bg-line peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true">
+            <ReceiptText class="size-5 shrink-0 text-accent" />
+            <span class="truncate font-semibold">{{ t('sell.billN', { n: billIndex + 1 }) }}</span>
+            <span v-if="bills[billIndex]?.subtotalPaise" class="num shrink-0 text-ink-2">{{ formatMoney(bills[billIndex]!.subtotalPaise) }}</span>
+            <span class="ml-auto shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-ink-2">{{ t('sell.billCount', { n: bills.length }) }}</span>
+            <ChevronDown class="size-5 shrink-0 text-ink-2" />
+          </div>
+        </div>
+        <Btn class="!min-h-11 shrink-0" :disabled="!lines.length" :title="t('sell.hold')" @click="emit('newBill')"><Plus class="size-5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('sell.hold') }}</span><Kbd keys="alt+n" /></Btn>
       </div>
     </div>
 
@@ -187,20 +208,20 @@ usePaletteSource(() => [
         </li>
       </ul>
       <p v-if="!shown.length" class="p-8 text-center text-ink-2">{{ search.trim() ? t('sell.noMatch') : t('sell.noProducts') }}</p>
-      <div v-if="mode === 'sale'" class="mt-4"><Btn @click="emit('newBill')" :disabled="!lines.length"><Plus class="size-5" aria-hidden="true" />{{ t('sell.hold') }}<Kbd keys="alt+n" /></Btn></div>
+      <div v-if="mode === 'sale' && bills.length <= 1" class="mt-4"><Btn @click="emit('newBill')" :disabled="!lines.length"><Plus class="size-5" aria-hidden="true" />{{ t('sell.hold') }}<Kbd keys="alt+n" /></Btn></div>
     </div>
 
     <aside class="card hidden min-h-0 flex-col p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </aside>
 
     <button v-if="count" type="button" class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-14 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-card bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :on-hand="onHand"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </Sheet>
 
     <QtySheet :open="!!qtyFor" :name="qtyFor ? localName(qtyFor.item) : ''" :unit="qtyFor?.item.unit ?? 'kg'" :price-paise="qtyFor?.item.basePricePaise ?? 0" :initial="qtyFor?.line?.qty" @close="qtyFor = null; refocus()" @confirm="confirmQty" />

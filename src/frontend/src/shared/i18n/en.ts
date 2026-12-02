@@ -107,7 +107,7 @@ export const en = {
   'sc.charge': 'Charge the bill',
   'sc.toSearch': 'Go to product search',
   'sc.newBill': 'Hold this bill, start a new one',
-  'sell.search': 'Scan a barcode or type a product name',
+  'sell.search': 'Scan or search products', 'sell.clearSearch': 'Clear search', 'sell.billCount': '{n} bills',
   'sell.quick': 'Quick picks',
   'sell.noMatch': 'No product matches.',
   'sell.noProducts': 'No products yet. Add them under Products.',

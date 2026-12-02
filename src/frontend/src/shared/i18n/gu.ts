@@ -109,7 +109,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'sc.charge': 'બિલ વસૂલ કરો',
   'sc.toSearch': 'પ્રોડક્ટ શોધ પર જાઓ',
   'sc.newBill': 'આ બિલ હોલ્ડ કરો, નવું શરૂ કરો',
-  'sell.search': 'બારકોડ સ્કેન કરો અથવા પ્રોડક્ટનું નામ લખો',
+  'sell.search': 'સ્કેન કરો અથવા પ્રોડક્ટ શોધો', 'sell.clearSearch': 'શોધ સાફ કરો', 'sell.billCount': '{n} બિલ',
   'sell.quick': 'ઝડપી પસંદ',
   'sell.noMatch': 'કોઈ પ્રોડક્ટ મળી નથી.',
   'sell.noProducts': 'હજી કોઈ પ્રોડક્ટ નથી. પ્રોડક્ટમાં ઉમેરો.',

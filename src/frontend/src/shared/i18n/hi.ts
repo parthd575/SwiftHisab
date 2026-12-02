@@ -109,7 +109,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'sc.charge': 'बिल लें',
   'sc.toSearch': 'प्रोडक्ट खोज पर जाएं',
   'sc.newBill': 'यह बिल होल्ड करें, नया शुरू करें',
-  'sell.search': 'बारकोड स्कैन करें या प्रोडक्ट का नाम लिखें',
+  'sell.search': 'स्कैन करें या प्रोडक्ट खोजें', 'sell.clearSearch': 'खोज साफ़ करें', 'sell.billCount': '{n} बिल',
   'sell.quick': 'झटपट चुनाव',
   'sell.noMatch': 'कोई प्रोडक्ट नहीं मिला।',
   'sell.noProducts': 'अभी कोई प्रोडक्ट नहीं। प्रोडक्ट में जोड़ें।',
