@@ -30,7 +30,7 @@ export function syncNow(qc: QueryClient): Promise<void> {
 async function run(qc: QueryClient) {
   if (!isAuthed() || Date.now() < retryAt) return;
   net.syncing = true;
-  let sent = 0;
+  let sent = 0, refused = 0;
   for (const item of [...outbox.items]) {
     if (item.status !== 'pending') continue;
     try {
@@ -44,12 +44,14 @@ async function run(qc: QueryClient) {
         item.attempts++; await save(item); return;
       }
       // The server understood and refused (e.g. the product was deleted meanwhile). Never dropped silently: it waits on the "Needs attention" list.
-      item.status = 'failed'; item.error = e.message; item.attempts++; await save(item);
+      item.status = 'failed'; item.error = e.message; item.attempts++; await save(item); refused++;
     }
   }
   if (pendingCount.value === 0) {
     net.lastSyncAt = Date.now();
-    if (sent) await qc.invalidateQueries(); // the server is now the truth again: refresh what the screens show
+    // The server is now the truth again: refresh what the screens show. Also after a refusal: the refused write's optimistic copy
+    // (e.g. a customer whose phone already exists) would otherwise stay on screen, and in the saved cache, until something else refetched.
+    if (sent || refused) await qc.invalidateQueries();
     if (Date.now() - packAt > PACK_EVERY_MS) { packAt = Date.now(); await prefetchPack(qc); }
   }
 }

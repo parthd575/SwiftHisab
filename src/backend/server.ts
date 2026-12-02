@@ -1,7 +1,8 @@
 import { buildApp } from './app.ts';
 import { config } from './lib/config.ts';
-import { db } from './lib/db.ts';
+import { assertRowSecurity, db } from './lib/db.ts';
 
+await assertRowSecurity();   // never serve with tenant isolation switched off
 const app = await buildApp();
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {

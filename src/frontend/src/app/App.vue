@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { Search, Settings } from 'lucide-vue-next';
 import { roleAtLeast } from '@pos/shared';
@@ -32,7 +32,8 @@ watch(() => session.me, (me) => { if (!me && !route.meta.public && !route.meta.a
 function skip() { const m = document.querySelector<HTMLElement>('main'); m?.setAttribute('tabindex', '-1'); m?.focus(); }
 const showShell = computed(() => !route.meta.bare && !!session.me);
 // Role decides which destinations exist, so nobody sees buttons that would only say "no".
-const navShift = useNavAnchor();
+const navEl = ref<HTMLElement | null>(null);
+const navShift = useNavAnchor(navEl);
 const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!n.min || (role() && roleAtLeast(role()!, n.min)))), MORE]);
 </script>
 
@@ -62,7 +63,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
     </div>
   </div>
   <template v-else><ImpersonationBanner /><SubscriptionBanner v-if="session.me" /><RouterView /></template>
-  <nav v-if="showShell" class="fixed inset-x-0 bottom-0 z-30 grid will-change-transform border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" :style="{ gridTemplateColumns: `repeat(${phoneItems.length}, 1fr)`, transform: navShift ? `translateY(${navShift}px)` : undefined }" aria-label="Main">
+  <nav v-if="showShell" ref="navEl" class="fixed inset-x-0 bottom-0 z-30 grid will-change-transform border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" :style="{ gridTemplateColumns: `repeat(${phoneItems.length}, 1fr)`, transform: navShift ? `translateY(${navShift}px)` : undefined }" aria-label="Main">
     <RouterLink v-for="n in phoneItems" :key="n.to" :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm text-ink-2" active-class="!text-accent-strong font-semibold">
       <component :is="n.icon" class="size-6" aria-hidden="true" />{{ t(n.label) }}
     </RouterLink>

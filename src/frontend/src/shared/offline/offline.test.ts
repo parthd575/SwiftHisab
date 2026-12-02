@@ -66,4 +66,18 @@ describe('offline outbox', () => {
     expect(ob.outbox.items.map((i) => i.status)).toEqual(['failed', 'pending']);
     expect(ob.outbox.items[0]!.error).toBe('Order already paid');
   });
+
+  test('a refused write does not leave its optimistic copy on screen: the screens are refreshed from the server', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    const { api, ob, sync, qc } = await load();
+    const key = ['o', 'o1', 'customers', '/customers'];
+    qc.setQueryData(key, [{ id: 'ghost', name: 'Meena Ben', phone: '9876500123' }]);      // what the offline create showed
+    await api('POST', '/outlets/o1/customers', { body: { id: 'ghost', name: 'Meena Ben', phone: '9876500123' }, key: 'key-0003-cccc' });
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(json(409, { code: 'conflict', detail: 'A customer with this phone already exists' }));
+    await sync.syncNow(qc);
+    expect(ob.outbox.items.map((i) => i.status)).toEqual(['failed']);
+    expect(qc.getQueryState(key)?.isInvalidated).toBe(true);                                 // refetched (when shown) instead of kept
+  });
 });
