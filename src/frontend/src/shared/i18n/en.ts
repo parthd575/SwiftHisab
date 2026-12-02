@@ -1,7 +1,7 @@
 export const en = {
   'app.name': 'SwiftHisab', 'common.cancel': 'Cancel', 'common.save': 'Save', 'common.back': 'Back', 'common.retry': 'Try again',
   'common.loading': 'Loading…', 'common.undo': 'Undo', 'common.done': 'Done', 'common.confirm': 'Confirm', 'common.search': 'Search', 'common.confirmRemove': 'Tap again to confirm', 'common.add': 'Add', 'common.edit': 'Edit', 'common.none': 'None', 'common.name': 'Name', 'common.saved': 'Saved', 'common.remove': 'Remove', 'common.on': 'On', 'common.off': 'Off',
-  'set.title': 'Settings', 'set.appearance': 'Appearance', 'set.business': 'Business', 'set.tax': 'Tax & GST', 'set.print': 'Printing', 'set.kitchen': 'Kitchen & tables',
+  'set.title': 'Settings', 'set.appearance': 'Appearance', 'set.business': 'My Business info', 'set.tax': 'Tax & GST', 'set.print': 'Printing', 'set.kitchen': 'Kitchen & tables',
   'set.appearanceHint': 'Colours, text size and language for this device only.', 'set.businessHint': 'Shown on bills and receipts.', 'set.taxHint': 'GST, rounding and service charge. Changes apply to new bills only.',
   'set.printHint': 'What goes on the customer bill and the kitchen ticket. Preview updates as you change it.', 'set.kitchenHint': 'Kitchen timers, table timers, floors and stations.',
   'set.mode': 'Mode', 'set.light': 'Light', 'set.dark': 'Dark', 'set.system': 'System', 'set.accent': 'Accent colour', 'set.textSize': 'Text size', 'set.small': 'Small', 'set.medium': 'Medium', 'set.large': 'Large', 'set.language': 'Language',
@@ -87,7 +87,7 @@ export const en = {
   'more.language': 'Language', 'more.theme': 'Dark mode', 'more.signout': 'Sign out', 'more.outlet': 'Outlet',
   'sub.expired.owner': 'Your subscription has ended and SwiftHisab is view-only. To start it again, contact SwiftHisab support.',
   'sub.notice.title': 'Subscription reminder', 'sub.notice.body': 'To keep using SwiftHisab without a break, the admin should contact SwiftHisab support to continue the subscription.', 'sub.notice.staff': 'If you are not the admin, please let the admin know.', 'sub.notice.ok': 'Got it',
-  'sub.chip.grace': 'Subscription ended · {days}', 'sub.status.grace': 'Grace period', 'sub.ends.grace': 'Ended on', 'sub.graceUnit': 'days of full access left', 'sub.readOnlyFrom': 'View-only from',
+  'sub.chip.grace': 'Subscription ended · {days}', 'sub.status.grace': 'Grace period', 'sub.ends.grace': 'Ended on', 'sub.graceUnit': 'days of full access left', 'sub.readOnlyFrom': 'View-only from', 'sub.email': 'My email',
   'sub.banner.soon': '{text}. Contact SwiftHisab support to continue without a break.', 'sub.banner.grace': 'Your subscription has ended. Full access: {days}. After that SwiftHisab becomes view-only.',
   'sub.banner.readOnly': 'View-only: your subscription has ended. You can look at tables, orders and reports but cannot change anything. Contact SwiftHisab support to start it again.',
   'err.subscription_read_only': 'The subscription has ended, so SwiftHisab is view-only. Contact SwiftHisab support to start it again.',

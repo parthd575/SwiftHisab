@@ -3,7 +3,7 @@ import type { en } from './en.ts';
 export const gu: Partial<Record<keyof typeof en, string>> = {
   'app.name': 'SwiftHisab', 'common.cancel': 'રદ કરો', 'common.save': 'સાચવો', 'common.back': 'પાછા', 'common.retry': 'ફરી પ્રયાસ કરો',
   'common.loading': 'લોડ થાય છે…', 'common.undo': 'પાછું લો', 'common.done': 'થઈ ગયું', 'common.confirm': 'પુષ્ટિ કરો', 'common.search': 'શોધો', 'common.confirmRemove': 'પુષ્ટિ માટે ફરી ટેપ કરો', 'common.add': 'ઉમેરો', 'common.edit': 'ફેરફાર', 'common.none': 'કંઈ નહીં', 'common.name': 'નામ', 'common.saved': 'સાચવ્યું', 'common.remove': 'કાઢી નાખો', 'common.on': 'ચાલુ', 'common.off': 'બંધ',
-  'set.title': 'સેટિંગ્સ', 'set.appearance': 'દેખાવ', 'set.business': 'વ્યવસાય', 'set.tax': 'ટેક્સ અને GST', 'set.print': 'પ્રિન્ટિંગ', 'set.kitchen': 'રસોડું અને ટેબલ',
+  'set.title': 'સેટિંગ્સ', 'set.appearance': 'દેખાવ', 'set.business': 'મારા વ્યવસાયની માહિતી', 'set.tax': 'ટેક્સ અને GST', 'set.print': 'પ્રિન્ટિંગ', 'set.kitchen': 'રસોડું અને ટેબલ',
   'set.appearanceHint': 'ફક્ત આ ડિવાઇસ માટે રંગ, અક્ષરનું માપ અને ભાષા.', 'set.businessHint': 'બિલ અને રસીદ પર દેખાશે.', 'set.taxHint': 'GST, રાઉન્ડિંગ અને સર્વિસ ચાર્જ. ફેરફાર ફક્ત નવા બિલ પર લાગુ થશે.',
   'set.printHint': 'ગ્રાહકના બિલ અને રસોડાની ટિકિટ પર શું છપાય. ફેરફાર કરતાં પ્રિવ્યૂ બદલાય છે.', 'set.kitchenHint': 'રસોડાના ટાઇમર, ટેબલના ટાઇમર, ફ્લોર અને સ્ટેશન.',
   'set.mode': 'મોડ', 'set.light': 'લાઇટ', 'set.dark': 'ડાર્ક', 'set.system': 'સિસ્ટમ', 'set.accent': 'મુખ્ય રંગ', 'set.textSize': 'અક્ષરનું માપ', 'set.small': 'નાનું', 'set.medium': 'મધ્યમ', 'set.large': 'મોટું', 'set.language': 'ભાષા',
@@ -89,7 +89,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'sub.mySubscription': 'મારું સબ્સ્ક્રિપ્શન',
   'sub.expired.owner': 'તમારું સબ્સ્ક્રિપ્શન પૂરું થયું છે અને SwiftHisab ફક્ત જોવા માટે છે. ફરી શરૂ કરવા SwiftHisab સપોર્ટનો સંપર્ક કરો.',
   'sub.notice.title': 'સબ્સ્ક્રિપ્શન રિમાઇન્ડર', 'sub.notice.body': 'SwiftHisab વિક્ષેપ વિના ચાલુ રાખવા માટે એડમિને સબ્સ્ક્રિપ્શન ચાલુ રાખવા SwiftHisab સપોર્ટનો સંપર્ક કરવો.', 'sub.notice.staff': 'જો તમે એડમિન ન હો, તો કૃપા કરીને એડમિનને જણાવો.', 'sub.notice.ok': 'સમજાયું',
-  'sub.chip.grace': 'સબ્સ્ક્રિપ્શન પૂરું · {days}', 'sub.status.grace': 'વધારાના દિવસો', 'sub.ends.grace': 'પૂરું થયું', 'sub.graceUnit': 'દિવસ પૂરો એક્સેસ બાકી', 'sub.readOnlyFrom': 'ફક્ત જોવા માટે, આ તારીખથી',
+  'sub.chip.grace': 'સબ્સ્ક્રિપ્શન પૂરું · {days}', 'sub.status.grace': 'વધારાના દિવસો', 'sub.ends.grace': 'પૂરું થયું', 'sub.graceUnit': 'દિવસ પૂરો એક્સેસ બાકી', 'sub.readOnlyFrom': 'ફક્ત જોવા માટે, આ તારીખથી', 'sub.email': 'મારો ઈમેલ',
   'sub.banner.soon': '{text}. વિક્ષેપ વિના ચાલુ રાખવા SwiftHisab સપોર્ટનો સંપર્ક કરો.', 'sub.banner.grace': 'તમારું સબ્સ્ક્રિપ્શન પૂરું થયું છે. પૂરો એક્સેસ: {days}. ત્યારપછી SwiftHisab ફક્ત જોવા માટે થઈ જશે.',
   'sub.banner.readOnly': 'ફક્ત જોવા માટે: તમારું સબ્સ્ક્રિપ્શન પૂરું થયું છે. તમે ટેબલ, ઓર્ડર અને રિપોર્ટ જોઈ શકો છો પણ કંઈ બદલી શકતા નથી. ફરી શરૂ કરવા SwiftHisab સપોર્ટનો સંપર્ક કરો.',
   'err.subscription_read_only': 'સબ્સ્ક્રિપ્શન પૂરું થયું છે, એટલે SwiftHisab ફક્ત જોવા માટે છે. ફરી શરૂ કરવા SwiftHisab સપોર્ટનો સંપર્ક કરો.',

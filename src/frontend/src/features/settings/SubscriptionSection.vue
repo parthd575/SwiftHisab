@@ -32,6 +32,7 @@ const date = (ymd: string) => { const [y, m, d] = ymd.split('-').map(Number) as 
           <div class="flex items-center justify-between gap-3 py-3"><dt class="text-ink-2">{{ t('sub.status') }}</dt><dd class="font-medium">{{ subView(data).text }}</dd></div>
           <div class="flex items-center justify-between gap-3 py-3"><dt class="text-ink-2">{{ t(`sub.ends.${data.status}` as Key) }}</dt><dd class="font-medium">{{ date(data.endsOn) }}</dd></div>
           <div v-if="data.status === 'grace'" class="flex items-center justify-between gap-3 py-3"><dt class="text-ink-2">{{ t('sub.readOnlyFrom') }}</dt><dd class="font-medium">{{ date(data.graceEndsOn) }}</dd></div>
+          <div v-if="data.accountEmail" class="flex items-center justify-between gap-3 py-3"><dt class="shrink-0 text-ink-2">{{ t('sub.email') }}</dt><dd class="min-w-0 truncate font-medium" :title="data.accountEmail">{{ data.accountEmail }}</dd></div>
         </dl>
         <div class="space-y-2 rounded-card p-4" :class="needsAttention(data) ? 'bg-accent-soft' : 'bg-sunk'">
           <p class="font-medium">{{ data.status === 'expired' ? t('sub.expired.owner') : t('sub.contact') }}</p>

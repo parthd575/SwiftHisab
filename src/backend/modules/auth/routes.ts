@@ -152,7 +152,10 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   // Plan, status and days remaining.
   app.get('/subscription', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req, reply) => cachedReply(req, reply, 'sub', 'status', 30, () => withTenant(req.auth.tenantId, async (trx) => {
-    return subscriptionOf(await trx.selectFrom('tenants').select(['plan', 'subscriptionStatus', 'subscriptionEndsAt']).where('id', '=', req.auth.tenantId).executeTakeFirstOrThrow());
+    const sub = subscriptionOf(await trx.selectFrom('tenants').select(['plan', 'subscriptionStatus', 'subscriptionEndsAt']).where('id', '=', req.auth.tenantId).executeTakeFirstOrThrow());
+    // The account a subscription belongs to is known by its admin's sign-in email (the business itself has none).
+    const admin = await trx.selectFrom('users').select('email').where('role', '=', 'owner').where('email', 'is not', null).orderBy('createdAt').executeTakeFirst();
+    return { ...sub, accountEmail: admin?.email ?? null };
   })));
 
   app.get('/me', { preHandler: authenticate, schema: { tags: ['auth'] } }, async (req, reply) => {

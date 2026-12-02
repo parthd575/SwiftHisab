@@ -18,6 +18,7 @@ export interface Subscription {
   plan: 'free' | 'pro'; status: 'trial' | 'active' | 'past_due' | 'cancelled' | 'grace' | 'expired';
   today: string; endsOn: string; graceEndsOn: string; // YYYY-MM-DD
   daysLeft: number; graceDaysLeft: number; readOnly: boolean;
+  accountEmail: string | null; // the admin's sign-in email: how the business account is known
 }
 export interface Station { id: string; name: string }
 export interface StaffUser { id: string; name: string; email: string | null; staffCode: string | null; role: Role; active: boolean; outletIds: string[] }
