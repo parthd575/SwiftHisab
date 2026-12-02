@@ -66,7 +66,7 @@ export const useJobHistory = (f: () => Record<string, string | number | undefine
 export const useInvoiceDetail = (id: () => string) => useOutletQuery<InvoiceDetail>(() => `/history/invoices/${id()}`, { stale: 10_000 });
 export const useJobDetail = (id: () => string) => useOutletQuery<JobDetail>(() => `/history/jobs/${id()}`, { stale: 10_000 });
 export const useVehicleHistory = (id: () => string) => useOutletQuery<VehicleHistory>(() => `/history/vehicles/${id()}`, { stale: 10_000 });
-export const useCustomerHistory = (id: () => string) => useOutletQuery<CustomerHistory>(() => `/history/customers/${id()}`, { stale: 10_000 });
+export const useCustomerHistory = (id: () => string | null) => useOutletQuery<CustomerHistory>(() => `/history/customers/${id()}`, { stale: 10_000, enabled: () => !!id() });
 
 export const INVOICE_STATUS: Record<InvoiceStatus, { label: Key; tone: 'ok' | 'accent' | 'danger' | 'neutral' | 'info' }> = {
   paid: { label: 'hist.s.paid', tone: 'ok' }, partial: { label: 'hist.s.partial', tone: 'accent' }, unpaid: { label: 'hist.s.unpaid', tone: 'danger' },

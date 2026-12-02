@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CarFront, History as HistoryIcon, Loader2, Receipt, SlidersHorizontal, X } from 'lucide-vue-next';
+import { CalendarDays, CarFront, CircleDot, History as HistoryIcon, Loader2, Receipt, SlidersHorizontal, X } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Field from '../../shared/ui/Field.vue';
 import Money from '../../shared/ui/Money.vue';
 import Segmented from '../../shared/ui/Segmented.vue';
+import SegmentedSelect from '../../shared/ui/SegmentedSelect.vue';
 import InvoiceItem from './InvoiceItem.vue';
 import JobItem from './JobItem.vue';
 import { BILL_STATUS, historyFilters, INVOICE_STATUS, useInvoiceHistory, useJobHistory, type InvoiceStatus } from './history.ts';
@@ -68,7 +69,7 @@ const moreCount = computed(() => (tab.value === 'jobs' ? [f.bill] : [f.method, f
 
     <div class="flex flex-wrap items-end gap-3">
       <input v-model="f.q" class="field min-w-0 flex-1 basis-60" type="search" :placeholder="t(tab === 'jobs' ? 'hist.search.jobs' : 'hist.search.invoices')" :aria-label="t('common.search')" autocomplete="off" />
-      <div class="w-full overflow-x-auto lg:w-[46rem]"><Segmented v-model="preset" :options="PRESETS" :label="t('rep.title')" /></div>
+      <SegmentedSelect v-model="preset" class="w-full lg:w-[46rem]" :options="PRESETS" :label="t('rep.period')" :icon="CalendarDays" />
     </div>
     <div v-if="preset === 'custom'" class="flex flex-wrap gap-3">
       <label class="block"><span class="label">{{ t('rep.from') }}</span><input v-model="custom.from" type="date" class="field" /></label>
@@ -76,8 +77,8 @@ const moreCount = computed(() => (tab.value === 'jobs' ? [f.bill] : [f.method, f
     </div>
 
     <div class="flex items-center gap-2">
-      <div v-if="tab === 'invoices'" class="min-w-0 flex-1 overflow-x-auto"><Segmented v-model="f.status" :options="STATUSES" :label="t('hist.status')" /></div>
-      <div v-else class="min-w-0 flex-1 overflow-x-auto"><Segmented v-model="f.stage" :options="STAGES" :label="t('hist.stage')" /></div>
+      <SegmentedSelect v-if="tab === 'invoices'" v-model="f.status" class="min-w-0 flex-1" :options="STATUSES" :label="t('hist.status')" :icon="CircleDot" neutral="" />
+      <SegmentedSelect v-else v-model="f.stage" class="min-w-0 flex-1" :options="STAGES" :label="t('hist.stage')" :icon="CircleDot" neutral="" />
       <Btn class="relative shrink-0 !px-3" :aria-expanded="showMore" :aria-label="t('hist.more')" :title="t('hist.more')" @click="showMore = !showMore"><SlidersHorizontal class="size-5" aria-hidden="true" /><span v-if="moreCount" class="num absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-ink">{{ moreCount }}</span></Btn>
       <Btn v-if="filtered" variant="ghost" class="shrink-0 !px-3" :aria-label="t('hist.clear')" :title="t('hist.clear')" @click="clear"><X class="size-5" aria-hidden="true" /></Btn>
     </div>
@@ -88,7 +89,7 @@ const moreCount = computed(() => (tab.value === 'jobs' ? [f.bill] : [f.method, f
         <Field :label="t('hist.max')" v-slot="{ id }"><input :id="id" v-model="f.max" class="field num" inputmode="decimal" autocomplete="off" /></Field>
         <label class="flex min-h-12 items-center gap-3 self-end"><input v-model="f.credit" type="checkbox" class="size-5 accent-[var(--accent)]" /><span>{{ t('hist.showCredit') }}</span></label>
       </template>
-      <Field v-else :label="t('hist.bill')"><Segmented v-model="f.bill" :options="BILLS" :label="t('hist.bill')" /></Field>
+      <div v-else class="sm:col-span-2 lg:col-span-4"><span class="label hidden sm:block" aria-hidden="true">{{ t('hist.bill') }}</span><SegmentedSelect v-model="f.bill" :options="BILLS" :label="t('hist.bill')" :icon="Receipt" neutral="" /></div>
     </div>
 
     <p v-if="active.summary.value" class="text-sm text-ink-2" role="status">

@@ -2,7 +2,7 @@
 import { BookUser as EmptyBookUser } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { HandCoins, History, Plus } from 'lucide-vue-next';
+import { HandCoins, History, Plus, Receipt } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
@@ -20,11 +20,14 @@ import { t, type Key } from '../../shared/i18n/index.ts';
 import { useShortcuts } from '../../shared/lib/shortcuts.ts';
 import Kbd from '../../shared/ui/Kbd.vue';
 import { useCustomer, useCustomers, useReceivePayment } from './customers.ts';
+import InvoiceItem from '../history/InvoiceItem.vue';
+import { useCustomerHistory } from '../history/history.ts';
 
 const router = useRouter();
 const list = useCustomers();
 const q = ref(''), owing = ref<'all' | 'owing'>('all'), adding = ref(false), openId = ref<string | null>(null), receiving = ref(false);
 const detail = useCustomer(() => openId.value);
+const bills = useCustomerHistory(() => openId.value);
 const receive = useReceivePayment(() => openId.value ?? '');
 const amount = ref(''), method = ref<'cash' | 'upi'>('cash'), err = ref('');
 
@@ -76,16 +79,26 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
               <p v-if="c.phone" class="num mt-1 text-ink-2">{{ c.phone }}</p>
             </div>
             <Btn v-if="c.balancePaise > 0" variant="primary" lg class="w-full" @click="receiving = true"><HandCoins class="size-5" aria-hidden="true" />{{ t('cust.receive') }}</Btn>
+            <!-- The khata only records credit and its repayments; a customer who always pays on the spot has bills and no entries. -->
+            <section class="space-y-2">
+              <h3 class="font-semibold">{{ t('cust.recentBills') }}</h3>
+              <AsyncState :icon="Receipt" :q="bills" :is-empty="(d) => d.invoices.length === 0" :empty="t('cust.noBills')">
+                <template #default="{ data: h }">
+                  <ul class="space-y-2"><InvoiceItem v-for="r in h.invoices.slice(0, 5)" :key="r.id" :r="r" hide-customer /></ul>
+                </template>
+              </AsyncState>
+            </section>
             <Btn lg class="w-full" @click="router.push(`/customers/${c.id}`)"><History class="size-5" aria-hidden="true" />{{ t('hist.fullHistory') }}</Btn>
-            <h3 class="font-semibold">{{ t('cust.history') }}</h3>
-            <ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto">
-              <li v-for="e in c.ledger" :key="e.id" class="flex items-center justify-between gap-3 py-2">
-                <span><span class="block">{{ t(KIND[e.kind]!) }}<span v-if="e.method && e.kind === 'payment'" class="text-ink-2"> · {{ e.method }}</span></span>
-                  <span class="num block text-sm text-ink-2">{{ new Date(e.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }}<template v-if="e.note"> · {{ e.note }}</template></span></span>
-                <Money :paise="e.amountPaise" class="font-semibold" :class="e.amountPaise > 0 ? 'text-danger' : 'text-ok'" />
-              </li>
-              <li v-if="!c.ledger.length" class="py-4 text-center text-ink-2">{{ t('cust.noHistory') }}</li>
-            </ul>
+            <section v-if="c.ledger.length">
+              <h3 class="font-semibold">{{ t('cust.history') }}</h3>
+              <ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto">
+                <li v-for="e in c.ledger" :key="e.id" class="flex items-center justify-between gap-3 py-2">
+                  <span><span class="block">{{ t(KIND[e.kind]!) }}<span v-if="e.method && e.kind === 'payment'" class="text-ink-2"> · {{ e.method }}</span></span>
+                    <span class="num block text-sm text-ink-2">{{ new Date(e.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }}<template v-if="e.note"> · {{ e.note }}</template></span></span>
+                  <Money :paise="e.amountPaise" class="font-semibold" :class="e.amountPaise > 0 ? 'text-danger' : 'text-ok'" />
+                </li>
+              </ul>
+            </section>
           </div>
         </template>
       </AsyncState>

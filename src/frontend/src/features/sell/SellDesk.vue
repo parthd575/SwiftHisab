@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ChevronDown, Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
+import { Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
 import { formatMoney, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -10,6 +10,8 @@ import Sheet from '../../shared/ui/Sheet.vue';
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
 import QtySheet from './QtySheet.vue';
+import BillSwitcher from './BillSwitcher.vue';
+import type { HeldBill } from './bills.ts';
 import SellCart from './SellCart.vue';
 import CustomerSheet from '../customers/CustomerSheet.vue';
 import { useSetOrderCustomer } from '../customers/customers.ts';
@@ -28,7 +30,7 @@ import { currentInvoice } from '../../shared/lib/invoice.ts';
 
 /** One counter bill: find or scan a product, it lands on the bill. Barcode scanners type the code and press Enter, so Enter on the search box does the right thing. */
 const props = withDefaults(defineProps<{
-  id: string; bills?: { id: string; subtotalPaise: number }[]; mode?: 'sale' | 'job';
+  id: string; bills?: HeldBill[]; mode?: 'sale' | 'job';
   /** Collect payment in place (a dialog on the desktop sell screen). A plain callback, not an emit: it must still work if this desk has unmounted by the time billing finishes. */
   pay?: (orderId: string) => void;
 }>(), { bills: () => [], mode: 'sale' });
@@ -96,7 +98,6 @@ const editLine = (l: OrderItem) => { const item = products.value.find((i) => i.i
 
 // Once a bill is issued it cannot be re-discounted here: the button takes you to collect payment instead.
 const billed = computed(() => o.order.data.value?.status === 'billed');
-const billIndex = computed(() => Math.max(0, props.bills.findIndex((b) => b.id === props.id)));
 const isOwner = computed(() => role() === 'owner');   // only the owner may change the discount on a bill that is already issued
 // An admin or manager may take an issued bill back to editing (items change, a new bill replaces it). Others collect payment only.
 const canEdit = computed(() => props.mode === 'sale' && !!role() && roleAtLeast(role()!, 'manager'));
@@ -174,22 +175,12 @@ usePaletteSource(() => [
           <span v-else class="pr-2"><Kbd keys="alt+f" /></span>
         </span>
       </label>
-      <!-- Held bills: a quiet bar (secondary to search) with the switcher and "new bill" side by side. A transparent native <select>
-           sits over the bar, so phones get their own picker and keyboards and screen readers get a real control. -->
+      <!-- Held bills: a quiet bar (secondary to search) with the switcher and "new bill" side by side. -->
       <div v-if="bills.length > 1" class="flex items-stretch gap-2">
-        <div class="relative min-w-0 flex-1">
-          <select class="peer absolute inset-0 z-10 w-full cursor-pointer opacity-0" :aria-label="t('sell.bills')" :value="id" @change="emit('switch', ($event.target as HTMLSelectElement).value)">
-            <option v-for="(b, n) in bills" :key="b.id" :value="b.id">{{ t('sell.billN', { n: n + 1 }) }}{{ b.subtotalPaise ? ' · ' + formatMoney(b.subtotalPaise) : '' }}</option>
-          </select>
-          <div class="flex min-h-11 items-center gap-2 rounded-ctl bg-sunk px-3 transition-colors peer-hover:bg-line peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true">
-            <ReceiptText class="size-5 shrink-0 text-accent" />
-            <span class="truncate font-semibold">{{ t('sell.billN', { n: billIndex + 1 }) }}</span>
-            <span v-if="bills[billIndex]?.subtotalPaise" class="num shrink-0 text-ink-2">{{ formatMoney(bills[billIndex]!.subtotalPaise) }}</span>
-            <span class="ml-auto shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-ink-2">{{ t('sell.billCount', { n: bills.length }) }}</span>
-            <ChevronDown class="size-5 shrink-0 text-ink-2" />
-          </div>
+        <div class="min-w-0 flex-1">
+          <BillSwitcher :bills="bills" :current="id" :can-hold="!!lines.length" :timezone="o.outlet.data.value?.timezone" @switch="(v) => emit('switch', v)" @hold="emit('newBill')" />
         </div>
-        <Btn class="!min-h-11 shrink-0" :disabled="!lines.length" :title="t('sell.hold')" @click="emit('newBill')"><Plus class="size-5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('sell.hold') }}</span><Kbd keys="alt+n" /></Btn>
+        <Btn class="shrink-0" :disabled="!lines.length" :title="t('sell.hold')" @click="emit('newBill')"><Plus class="size-5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('sell.hold') }}</span><Kbd keys="alt+n" /></Btn>
       </div>
     </div>
 

@@ -6,13 +6,14 @@ import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import { seedOrder } from '../order/actions.ts';
 import SellDesk from './SellDesk.vue';
+import type { HeldBill } from './bills.ts';
 import PayPanel from '../billing/PayPanel.vue';
 import Sheet from '../../shared/ui/Sheet.vue';
 import { t } from '../../shared/i18n/index.ts';
 import { useMedia } from '../../shared/lib/media.ts';
 
 /** Finds (or opens) the bill being built at the counter. Several can be held at once; a new one starts when the last is paid. */
-interface Row { id: string; channel: string; status: 'open' | 'billed'; subtotalPaise: number }
+type Row = HeldBill & { channel: string };
 const orders = useOutletQuery<Row[]>(() => '/orders', { live: 30_000 }); // only to notice bills held on another till; this till's own writes refresh it at once
 // Issued but unpaid bills stay as tabs, so leaving the payment screen never makes a bill look settled; only open ones are picked automatically.
 const bills = computed(() => (orders.data.value ?? []).filter((o) => o.channel === 'counter' && (o.status === 'open' || o.status === 'billed')));
