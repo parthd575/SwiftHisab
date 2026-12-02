@@ -25,7 +25,8 @@
     "admin:create": "npm run admin:create -w @pos/backend --",
     "seed:history": "npm run seed:history -w @pos/backend",
     "test:web": "npm test -w @pos/frontend",
-    "test:all": "npm test && npm run test:web"
+    "test:all": "npm test && npm run test:web",
+    "reload": "git pull --ff-only && pm2 restart \"${PM2_APP:-swifthisab}\" --update-env"
   },
   "description": "SwiftHisab: point-of-sale for restaurants, kirana stores and garages in India (GST-ready billing, stock, credit, reports)."
 }
