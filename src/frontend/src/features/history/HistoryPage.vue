@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CarFront, History as HistoryIcon, Loader2, Receipt, SlidersHorizontal, X } from 'lucide-vue-next';
 import { parseRupees } from '@pos/shared';
@@ -40,12 +40,23 @@ const inv = useInvoiceHistory(invoiceFilters);
 const jobs = useJobHistory(jobFilters, () => garage);
 const active = computed(() => (tab.value === 'jobs' ? jobs : inv));
 
-const STATUSES = computed(() => [{ value: '', label: t('hist.s.all') }, ...(['paid', 'partial', 'unpaid', 'credited'] as InvoiceStatus[]).map((s) => ({ value: s, label: t(INVOICE_STATUS[s].label) }))]);
+const STATUSES = computed(() => [{ value: '', label: t('hist.s.all') }, ...(['paid', 'partial', 'unpaid', 'credited', 'credit_note'] as InvoiceStatus[]).map((s) => ({ value: s, label: t(INVOICE_STATUS[s].label) }))]);
 const STAGES = computed(() => [{ value: '', label: t('hist.s.all') }, { value: 'open', label: t('hist.stage.open') }, { value: 'delivered', label: t('job.s.delivered') }, { value: 'cancelled', label: t('job.s.cancelled') }]);
 const BILLS = computed(() => [{ value: '', label: t('hist.s.all') }, ...(['not_billed', 'unpaid', 'partial', 'paid'] as const).map((s) => ({ value: s, label: t(BILL_STATUS[s].label) }))]);
 const METHODS = ['cash', 'upi', 'card', 'other', 'credit'] as const;
 const filtered = computed(() => !!(f.q || f.status || f.method || f.credit || f.min || f.max || f.stage || f.bill));
 const clear = () => Object.assign(f, { q: '', status: '', method: '', credit: false, min: '', max: '', stage: '', bill: '' });
+// Opened from a dashboard number (/history?range=7&status=credit_note, or from/to): show exactly those bills, then tidy the address.
+watch(() => route.query, (q) => {
+  const named = typeof q.range === 'string' && PRESETS.value.some((p) => p.value === q.range);
+  const dated = typeof q.from === 'string' && typeof q.to === 'string';
+  if (!named && !dated) return;
+  clear();
+  if (typeof q.status === 'string' && q.status in INVOICE_STATUS) f.status = q.status;
+  if (named) preset.value = q.range as typeof preset.value;
+  else { custom.value = { from: q.from as string, to: q.to as string }; preset.value = 'custom'; }
+  void router.replace({ query: {} });
+}, { immediate: true });
 const moreCount = computed(() => (tab.value === 'jobs' ? [f.bill] : [f.method, f.min, f.max, f.credit]).filter(Boolean).length);
 
 </script>

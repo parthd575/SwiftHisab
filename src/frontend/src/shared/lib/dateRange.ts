@@ -15,7 +15,10 @@ export function useDateRange(storageKey: string, fallback: Preset = '7', allowed
   const stored = (() => { try { return localStorage.getItem(storageKey) as Preset | null; } catch { return null; } })();
   const preset = ref<Preset>(stored && allowed.includes(stored) ? stored : fallback);
   watch(preset, (p) => { try { localStorage.setItem(storageKey, p); } catch { /* private mode: fine */ } });
-  const custom = ref({ from: '', to: '' });
+  // A custom range is remembered too, so a page left on "custom" (e.g. opened from a dashboard link) comes back with its dates.
+  const storedCustom = (() => { try { return JSON.parse(localStorage.getItem(`${storageKey}.custom`) ?? '') as { from: string; to: string }; } catch { return null; } })();
+  const custom = ref(storedCustom?.from && storedCustom.to ? storedCustom : { from: '', to: '' });
+  watch(custom, (c) => { try { localStorage.setItem(`${storageKey}.custom`, JSON.stringify(c)); } catch { /* private mode: fine */ } }, { deep: true });
   const PRESETS = computed(() => allowed.map((p) => ({ value: p, label: t(`rep.r.${p}` as never) })));
   const range = computed(() => {
     const tz = outlet.value?.timezone; if (!tz) return null;

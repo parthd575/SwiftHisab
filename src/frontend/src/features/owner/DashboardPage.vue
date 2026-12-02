@@ -2,7 +2,8 @@
 import { Armchair as ArmchairIcon, Banknote as BanknoteIcon, BookUser as BookUserIcon, Boxes as BoxesIcon, ChefHat as ChefHatIcon, ClipboardCheck as ClipboardCheckIcon, ReceiptText as ReceiptTextIcon, Truck as TruckIcon, Wrench as WrenchIcon } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
-import { ArrowDownRight, ArrowUpRight, CircleCheck, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-vue-next';
+import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import { formatRupees } from '@pos/shared';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -74,6 +75,13 @@ const payParts = computed(() => (kd.value?.payments ?? []).map((p) => ({ key: p.
 const chanParts = computed(() => (kd.value?.channels ?? []).map((c) => ({ key: c.channel, label: t(`ch.${c.channel}` as Key), value: c.netPaise, color: CHANNEL[c.channel as keyof typeof CHANNEL] ?? 'var(--s4)' })));
 const inUse = computed(() => (tables.data.value ?? []).filter((x) => x.status === 'occupied' || x.status === 'bill_printed').length);
 const label = (a: string) => t(`ex.${a}` as Key);
+// Links to the bills behind a number, over the same dates the dashboard counted. History has the same presets except 90 days.
+const historyLink = (status?: string) => {
+  const r = range.value; if (!r) return undefined;
+  const dates = preset.value === '90' ? { from: r.from, to: r.to } : { range: preset.value };
+  return { path: '/history', query: { ...dates, ...(status ? { status } : {}) } };
+};
+const EXCEPTION_LINKS: Record<string, string> = { 'invoice.credit_note_issued': 'credit_note' };
 </script>
 
 <template>
@@ -114,7 +122,7 @@ const label = (a: string) => t(`ex.${a}` as Key);
           </ChartCard>
 
           <div class="grid grid-cols-2 gap-4 lg:col-span-4">
-            <StatTile :label="t('dash.bills')" :value="compactCount(o.kpis.bills)" :cur="o.kpis.bills" :prev="o.previousKpis.bills" :against="against" :trend="o.range.days > 1 ? o.daily.map((d) => d.bills) : undefined" />
+            <StatTile :label="t('dash.bills')" :to="historyLink()" :value="compactCount(o.kpis.bills)" :cur="o.kpis.bills" :prev="o.previousKpis.bills" :against="against" :trend="o.range.days > 1 ? o.daily.map((d) => d.bills) : undefined" />
             <StatTile :label="t('dash.avg')" :value="rupees(o.kpis.avgBillPaise)" :cur="o.kpis.avgBillPaise" :prev="o.previousKpis.avgBillPaise" :against="against" :trend="o.range.days > 1 ? avgTrend : undefined" />
             <StatTile :label="t('dash.discounts')" :value="rupees(o.kpis.discountPaise)" :cur="o.kpis.discountPaise" :prev="o.previousKpis.discountPaise" :against="against" :up-is-good="false" />
             <StatTile :label="t('dash.tax')" :value="rupees(o.kpis.taxPaise)" :cur="o.kpis.taxPaise" :prev="o.previousKpis.taxPaise" :against="against" />
@@ -136,9 +144,12 @@ const label = (a: string) => t(`ex.${a}` as Key);
               <Chip v-if="chain.data.value" :tone="chain.data.value.ok ? 'ok' : 'danger'" :icon="chain.data.value.ok ? ShieldCheck : ShieldAlert">{{ chain.data.value.ok ? t('dash.audit') : t('dash.auditBad') }}</Chip></header>
             <p v-if="!Object.keys(o.exceptions.counts).length" class="flex items-center gap-2 text-ok"><CircleCheck class="size-5" aria-hidden="true" />{{ t('today.clean') }}</p>
             <ul v-else class="divide-y divide-line">
-              <li v-for="(n, a) in o.exceptions.counts" :key="a" class="flex items-center justify-between gap-2 py-2.5 text-sm">
-                <span class="flex items-center gap-2"><TriangleAlert class="size-4 shrink-0 text-accent" aria-hidden="true" />{{ label(a as string) }}</span>
-                <span class="flex items-center gap-2"><span v-if="a === 'order.item_voided'" class="num text-ink-2">{{ rupees(o.exceptions.voidedAfterKotPaise) }}</span><Chip tone="accent" class="num">{{ n }}</Chip></span>
+              <li v-for="(n, a) in o.exceptions.counts" :key="a">
+                <component :is="EXCEPTION_LINKS[a] ? RouterLink : 'div'" :to="EXCEPTION_LINKS[a] ? historyLink(EXCEPTION_LINKS[a]) : undefined"
+                  class="flex items-center justify-between gap-2 py-2.5 text-sm" :class="EXCEPTION_LINKS[a] && '-mx-2 rounded-ctl px-2 hover:bg-sunk'">
+                  <span class="flex items-center gap-2"><TriangleAlert class="size-4 shrink-0 text-accent" aria-hidden="true" />{{ label(a as string) }}</span>
+                  <span class="flex items-center gap-2"><span v-if="a === 'order.item_voided'" class="num text-ink-2">{{ rupees(o.exceptions.voidedAfterKotPaise) }}</span><Chip tone="accent" class="num">{{ n }}</Chip><ChevronRight v-if="EXCEPTION_LINKS[a]" class="size-4 text-ink-2" aria-hidden="true" /></span>
+                </component>
               </li>
             </ul>
           </section>
