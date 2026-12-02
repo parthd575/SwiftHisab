@@ -24,7 +24,14 @@ export const session = reactive({
 
 export const role = (): Role | null => session.me?.role ?? null;
 export const isAuthed = () => !!session.refreshToken && !!session.me;
-export const outletId = () => device.outletId || session.me?.outlets[0]?.id || '';
+/** The outlet in use: the one saved on this device if the signed-in business has it, else its first outlet. A saved id from another sign-in is never used. */
+export const outletId = () => {
+  const outs = session.me?.outlets;
+  if (!outs) return device.outletId;
+  return outs.some((o) => o.id === device.outletId) ? device.outletId : outs[0]?.id ?? '';
+};
+/** Name of the outlet in use, for the app shell. */
+export const outletName = () => session.me?.outlets.find((o) => o.id === outletId())?.name ?? '';
 
 export function setTokens(t: { accessToken: string; refreshToken: string }) {
   session.accessToken = t.accessToken; session.refreshToken = t.refreshToken;
@@ -35,6 +42,10 @@ export function setMe(me: Me) {
   if (me.tenantSlug) device.tenantSlug = me.tenantSlug; // any login teaches the device its outlet code
   if (!me.outlets.some((o) => o.id === device.outletId)) device.outletId = me.outlets[0]?.id ?? '';
   saveDevice();
+}
+/** A rename in settings shows in the app shell at once, without waiting for the next sign-in. */
+export function renameOutlet(id: string, name: string) {
+  if (session.me) setMe({ ...session.me, outlets: session.me.outlets.map((o) => (o.id === id ? { ...o, name } : o)) });
 }
 /** True when the server ended the session (refresh refused), so the login screen can say why instead of just appearing. */
 export const sessionExpired = ref(false);

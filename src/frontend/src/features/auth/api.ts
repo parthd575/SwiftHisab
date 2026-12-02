@@ -18,6 +18,19 @@ export async function pinLogin(tenantSlug: string, staffCode: string, pin: strin
   saveDevice();
 }
 
+/**
+ * The saved profile is only fetched at sign-in, so it can go stale (outlet renamed or added, another sign-in in this browser).
+ * Re-read it once per app start; offline, the saved one stays. A different person or business means the restored screens are someone else's.
+ */
+export async function refreshMe() {
+  if (!session.accessToken || !session.me) return;
+  const prev = session.me;
+  const me = await api<Me>('GET', '/me').catch(() => null);
+  if (!me) return;
+  if (me.id !== prev.id || me.tenantId !== prev.tenantId) queryClient.clear();
+  setMe(me);
+}
+
 export async function ownerLogin(email: string, password: string) {
   await finish(await api<Tokens>('POST', '/auth/login', { body: { email, password } }));
 }

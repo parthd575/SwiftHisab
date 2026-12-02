@@ -10,7 +10,7 @@ import Kbd from '../shared/ui/Kbd.vue';
 import BrandMark from '../shared/ui/BrandMark.vue';
 import { BRAND } from '../shared/brand.ts';
 import { t, type Key } from '../shared/i18n/index.ts';
-import { role, session } from '../shared/lib/session.ts';
+import { outletName, role, session } from '../shared/lib/session.ts';
 import { logout } from '../features/auth/api.ts';
 
 const router = useRouter();
@@ -25,7 +25,7 @@ async function signOut() { if (await logout()) router.replace('/login'); }
   <aside class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-4 lg:flex">
     <div class="mb-6 px-2">
       <RouterLink :to="homePath()" class="inline-flex rounded-ctl" :aria-label="BRAND" :title="BRAND"><BrandMark /></RouterLink>
-      <p class="mt-3 truncate rounded-ctl bg-sunk px-3 py-2 text-sm font-semibold" :title="session.me?.outlets[0]?.name">{{ session.me?.outlets[0]?.name }}</p>
+      <p class="mt-3 truncate rounded-ctl bg-sunk px-3 py-2 text-sm font-semibold" :title="outletName()">{{ outletName() }}</p>
       <SubscriptionChip v-if="isManager" class="mt-2" />
     </div>
     <nav class="flex-1 space-y-5 overflow-y-auto" aria-label="Main">

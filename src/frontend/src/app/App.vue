@@ -21,7 +21,7 @@ import { announcement, paletteOpen } from '../shared/lib/shortcuts.ts';
 import Sidebar from './Sidebar.vue';
 import { MORE, navItems, settingsDigit } from './nav.ts';
 import { t } from '../shared/i18n/index.ts';
-import { role, session } from '../shared/lib/session.ts';
+import { outletName, role, session } from '../shared/lib/session.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -46,7 +46,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
       <SubscriptionBanner />
       <header class="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:px-8">
         <!-- Phone: the business name gets its own line (full width), with plan and sync status beneath it. -->
-        <span class="flex min-w-0 flex-1 flex-col gap-1 py-1.5 lg:hidden"><span class="truncate text-base font-semibold leading-tight" :title="session.me?.outlets[0]?.name">{{ session.me?.outlets[0]?.name }}</span>
+        <span class="flex min-w-0 flex-1 flex-col gap-1 py-1.5 lg:hidden"><span class="truncate text-base font-semibold leading-tight" :title="outletName()">{{ outletName() }}</span>
           <span class="flex items-center gap-1.5"><SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact /><ConnectionPill /></span></span>
         <h1 class="hidden text-xl font-bold tracking-tight lg:block">{{ route.meta.title ? t(route.meta.title) : '' }}</h1>
         <div class="flex shrink-0 items-center gap-2">
