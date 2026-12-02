@@ -26,7 +26,11 @@ import { role } from '../../shared/lib/session.ts';
 import { currentInvoice } from '../../shared/lib/invoice.ts';
 
 /** One counter bill: find or scan a product, it lands on the bill. Barcode scanners type the code and press Enter, so Enter on the search box does the right thing. */
-const props = withDefaults(defineProps<{ id: string; bills?: { id: string; subtotalPaise: number }[]; mode?: 'sale' | 'job' }>(), { bills: () => [], mode: 'sale' });
+const props = withDefaults(defineProps<{
+  id: string; bills?: { id: string; subtotalPaise: number }[]; mode?: 'sale' | 'job';
+  /** Collect payment in place (a dialog on the desktop sell screen). A plain callback, not an emit: it must still work if this desk has unmounted by the time billing finishes. */
+  pay?: (orderId: string) => void;
+}>(), { bills: () => [], mode: 'sale' });
 const emit = defineEmits<{ newBill: []; switch: [id: string] }>();
 const router = useRouter();
 // One cashier usually owns the bill on screen; this device's own changes refresh it straight away, so a slow poll only catches edits from another till.
@@ -90,14 +94,22 @@ const billed = computed(() => o.order.data.value?.status === 'billed');
 const isOwner = computed(() => role() === 'owner');   // only the owner may change a bill that is already issued
 const billedDiscount = computed(() => currentInvoice(o.order.data.value?.invoices ?? [])?.discountPaise ?? 0);
 const billedTotal = computed(() => (billed.value ? currentInvoice(o.order.data.value?.invoices ?? [])?.totalPaise : undefined));
+function collect(id: string, replace = false) {
+  if (props.pay) props.pay(id);
+  else if (replace) router.replace(`/order/${id}/pay`);
+  else router.push(`/order/${id}/pay`);
+}
 function charge(v: DiscountChoice = noDiscount) {
-  if (billed.value) { router.push(`/order/${props.id}/pay`); return; }
+  if (billed.value) { collect(props.id); return; }
   (async () => {
     const approval = await approveDiscount(v); if (approval === null) return;
-    o.bill.mutate({ hasUnsent: false, discountBps: v.discountBps, discountPaise: v.discountPaise, serviceCharge: false, approval }, { onSuccess: (inv) => {
-      if ('id' in inv && inv.id && o.settings.value.print.autoPrintBill) printBill(inv.id).catch(() => undefined);
-      router.replace(`/order/${props.id}/pay`);
-    } });
+    // Not mutate's per-call onSuccess: Vue Query drops those once this desk unmounts, and SellPage can swap it for another bill
+    // before the server answers (a poll, another till). The promise still resolves, and `collect` reads only props and the router.
+    const id = props.id, autoPrint = o.settings.value.print.autoPrintBill, go = collect;
+    const inv = await o.bill.mutateAsync({ hasUnsent: false, discountBps: v.discountBps, discountPaise: v.discountPaise, serviceCharge: false, approval }).catch(() => null);
+    if (!inv) return; // refused: the action already showed why and rolled the bill back
+    if ('id' in inv && inv.id && autoPrint) printBill(inv.id).catch(() => undefined);
+    go(id, true);
   })();
 }
 function sheetConfirm(v: DiscountChoice & { serviceCharge: boolean; reason?: string }) {

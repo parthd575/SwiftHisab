@@ -619,7 +619,7 @@ export const en = {
   'pay.actions': 'Bill actions',
   'pay.cancelAsk': 'Cancel bill {number}?',
   'pay.cancelBody': 'The bill is cancelled with a credit note, the items go back to stock and this cannot be undone.',
-  'pay.cancelYes': 'Yes, cancel bill',
+  'pay.cancelYes': 'Yes, cancel bill', 'pay.title': 'Collect payment',
   'bill.taxable': 'Taxable value',
   'bill.included': 'included',
   'off.offline': 'Offline', 'off.offlineN': 'Offline · {n} to send', 'off.syncing': 'Sending…', 'off.attention': '{n} need attention', 'off.pending': '{n} to send',

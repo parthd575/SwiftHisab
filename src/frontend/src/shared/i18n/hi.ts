@@ -621,7 +621,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'pay.actions': 'बिल कार्रवाइयाँ',
   'pay.cancelAsk': 'बिल {number} रद्द करें?',
   'pay.cancelBody': 'बिल क्रेडिट नोट से रद्द होगा, सामान वापस स्टॉक में जाएगा और इसे पलटा नहीं जा सकता।',
-  'pay.cancelYes': 'हाँ, बिल रद्द करें',
+  'pay.cancelYes': 'हाँ, बिल रद्द करें', 'pay.title': 'भुगतान लें',
   'bill.taxable': 'कर योग्य मूल्य',
   'bill.included': 'शामिल',
 };
