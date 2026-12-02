@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F6F7F4; --color-white: #FFFFFF; --color-ink: #101C18; --color-ink-2: #4A5A53; --color-line: #DCE2DD;
+  --color-carbon: #0F2A23; --color-carbon-2: #17372E; --color-carbon-line: #2F5246; --color-on-carbon: #F1F5F2; --color-on-carbon-2: #AFC4BA;
+  --color-blue: #146B52; --color-pink: #F6DDCD; --color-yellow: #F3E2AE; --color-mint: #D3E7DB; --color-paid: #0A7350; --color-void: #BE2A1E; --color-gold: #F2B84B;
+  /* the product's own tokens, used only inside demos */
+  --color-p-canvas: #F7F4EE; --color-p-surface: #FFFFFF; --color-p-sunk: #EFEAE1; --color-p-line: #DDD5C8; --color-p-ink: #1E1A15; --color-p-ink-2: #5B5348;
+  --color-p-accent: #A16207; --color-p-accent-soft: #FBEFD5; --color-p-ok: #12662F; --color-p-ok-soft: #DCF3E3; --color-p-info: #1D4ED8; --color-p-info-soft: #E1E9FB;
+  --font-display: "Anek Latin Variable", "Anek Latin", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); scroll-behavior: smooth; scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; line-height: 1.55; overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; text-wrap: balance; }
+  h2 { font-size: clamp(2.25rem, 1.2rem + 3.8vw, 4.25rem); line-height: .98; letter-spacing: -.015em; font-stretch: 88%; }
+  h3 { font-size: 1.5rem; line-height: 1.12; }
+  p { text-wrap: pretty; }
+  button, summary { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 3px; }
+  .on-dark :focus-visible { outline-color: var(--color-yellow); }
+  .on-light :focus-visible { outline-color: var(--color-blue); }
+  ::selection { background: var(--color-gold); color: var(--color-ink); }
+}
+
+@layer components {
+  .wrap { width: min(100% - 2.5rem, 76rem); margin-inline: auto; }
+  .section { padding-block: clamp(4.5rem, 9vw, 8rem); }
+  .lede { font-size: clamp(1.0625rem, 1rem + .35vw, 1.25rem); max-width: 36rem; color: var(--color-ink-2); }
+  .on-dark .lede { color: var(--color-on-carbon-2); }
+  .btn { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: .5rem; border-radius: 10px; padding: 0 1.25rem; font-weight: 600; transition: transform 160ms var(--ease-out-strong), background-color 160ms ease, border-color 160ms ease; }
+  .btn:active { transform: scale(.97); }
+  .btn svg { transition: transform 200ms var(--ease-out-strong); }
+  .btn-pink { background: var(--color-gold); color: var(--color-ink); }
+  .btn-blue { background: var(--color-blue); color: #fff; }
+  .btn-line { border: 1px solid var(--color-carbon-line); color: var(--color-on-carbon); }
+  .btn-ink { border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); }
+  .press { transition: transform 140ms var(--ease-out-strong), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+  .press:active { transform: scale(.97); }
+  .link { background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; transition: background-size 200ms var(--ease-out-strong); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-pink:hover { background: #F7C970; }
+    .btn-blue:hover { background: #0F533F; }
+    .btn-line:hover { background: var(--color-carbon-2); }
+    .btn-ink:hover { border-color: var(--color-ink); }
+    .btn:hover svg { transform: translateX(3px); }
+    .link:hover { background-size: 100% 1px; }
+  }
+  /* segmented control */
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #E8ECE8; }
+  .seg > button { position: relative; min-height: 44px; padding: 0 1rem; border-radius: 9px; font-weight: 600; font-size: .9375rem; color: var(--color-ink-2); }
+  .seg > button[aria-selected="true"], .seg > button[aria-pressed="true"] { color: var(--color-ink); }
+  .seg-pill { position: absolute; inset: 0; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgb(16 28 24 / .14); }
+  .seg-label { position: relative; display: inline-flex; align-items: center; gap: .5rem; }
+  /* product window */
+  .app { background: var(--color-p-canvas); color: var(--color-p-ink); border-radius: 16px; overflow: hidden; font-size: .875rem; }
+  .app-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .625rem 1rem; background: var(--color-p-surface); border-bottom: 1px solid var(--color-p-line); }
+  .app-card { background: var(--color-p-surface); border: 1px solid var(--color-p-line); border-radius: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .slip { font-family: var(--font-mono); font-size: .75rem; line-height: 1.55; color: #17171c; background: #fff; }
+  /* torn paper edge */
+  .torn { --t: 8px; padding-bottom: calc(var(--t) + 1rem); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--t)), 95% 100%, 90% calc(100% - var(--t)), 85% 100%, 80% calc(100% - var(--t)), 75% 100%, 70% calc(100% - var(--t)), 65% 100%, 60% calc(100% - var(--t)), 55% 100%, 50% calc(100% - var(--t)), 45% 100%, 40% calc(100% - var(--t)), 35% 100%, 30% calc(100% - var(--t)), 25% 100%, 20% calc(100% - var(--t)), 15% 100%, 10% calc(100% - var(--t)), 5% 100%, 0 calc(100% - var(--t))); }
+}
+
+/* Mouse only. The arrow stays a real system cursor, so it never lags; text fields keep the text cursor. */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url("/cursors/arrow.svg") 3 3, auto; }
+  a[href], button:not(:disabled), summary, select, label[for], input[type="range"] { cursor: url("/cursors/point.svg") 3 3, pointer; }
+  button:disabled { cursor: url("/cursors/arrow.svg") 3 3, default; }
+  input:not([type="range"]), textarea { cursor: text; }
+}
+
+/* The ring that trails the arrow (CursorRing.vue). */
+.cursor-ring { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 160ms ease; }
+.cursor-ring.on { opacity: 1; }
+.cursor-ring > span { display: block; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid #D9962B; transition: transform 220ms var(--ease-out-strong), background-color 160ms ease, border-color 160ms ease; }
+.cursor-ring.over > span { transform: scale(1.45); background: rgb(217 150 43 / .18); border-color: #D9962B; }
+.cursor-ring.down > span { transform: scale(.8); transition-duration: 100ms; }
+
+/* Dark ground, built in layers: a tonal fall from pine to near-black, warm light from one side,
+   ruled account-book lines that fade out, and fine paper grain (which also stops banding). */
+.ledger {
+  position: relative; isolation: isolate;
+  background:
+    linear-gradient(112deg, transparent 38%, rgb(255 244 214 / .055) 52%, transparent 68%),
+    radial-gradient(90% 60% at 100% 100%, rgb(242 184 75 / .17), transparent 70%),
+    radial-gradient(80% 70% at 0% 0%, rgb(46 128 99 / .38), transparent 72%),
+    linear-gradient(172deg, #123A2D 0%, #0D281F 48%, #081812 100%);
+  background-color: var(--color-carbon);
+}
+.ledger::before, .ledger::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ledger::before {
+  background-image:
+    linear-gradient(rgb(214 235 224 / .075) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(214 235 224 / .075) 1px, transparent 1px);
+  background-size: 100% 2.75rem, 7.5rem 100%;
+  background-position: 0 0, 50% 0;
+  -webkit-mask-image: radial-gradient(75% 70% at 78% 18%, #000, transparent 100%);
+          mask-image: radial-gradient(75% 70% at 78% 18%, #000, transparent 100%);
+}
+.ledger::after {
+  opacity: .2; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The pictures in the pinned order journey are drawn larger, as far as the screen allows. */
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .art-large .art { zoom: 1.15; }
+}
+@media (min-width: 1280px) and (min-height: 720px) and (prefers-reduced-motion: no-preference) {
+  .art-large .art { zoom: 1.3; }
+}
+@media (min-width: 1280px) and (min-height: 840px) and (prefers-reduced-motion: no-preference) {
+  .art-large .art { zoom: 1.5; }
+}
+
+/* The drawn pointer that plays the counter demo (LiveCounter.vue). Its tip sits at the box's origin. */
+.demo-pointer { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; opacity: 0; transition: transform 700ms cubic-bezier(.65, 0, .25, 1), opacity 200ms ease; }
+.demo-pointer.on { opacity: 1; }
+.demo-pointer svg { display: block; margin: -3px 0 0 -3px; transform-origin: 3px 3px; transition: transform 120ms var(--ease-out-strong); filter: drop-shadow(0 3px 4px rgb(16 28 24 / .35)); }
+.demo-pointer.down svg { transform: scale(.82); }
+.demo-click { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #D9962B; background: rgb(242 184 75 / .28); animation: demo-click 480ms var(--ease-out-strong) both; }
+@keyframes demo-click { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
+.press.tapped, .btn.tapped { transform: scale(.96); filter: brightness(.93); }
+
+/* The one load moment: the headline opens from condensed to its set width. */
+.hero-title { font-size: clamp(2.75rem, min(.9rem + 6.4vw, 11.5vh), 6rem); line-height: .92; letter-spacing: -.02em; font-stretch: 86%; font-weight: 700; }
+.hero-line { display: block; animation: open-width 900ms var(--ease-out-strong) both; }
+.hero-line:nth-child(2) { animation-delay: 90ms; color: var(--color-gold); }
+@keyframes open-width { from { font-stretch: 75%; opacity: 0; transform: translateY(.18em); } }
+.hero-rise { animation: rise 600ms var(--ease-out-strong) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
