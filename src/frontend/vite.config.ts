@@ -19,7 +19,11 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/v1\//],
         cleanupOutdatedCaches: true, clientsClaim: true,
         // Menu is read-heavy and changes rarely: serve instantly, refresh in the background.
-        runtimeCaching: [{ urlPattern: /\/v1\/outlets\/[^/]+\/menu$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'menu' } }],
+        runtimeCaching: [
+          { urlPattern: /\/v1\/outlets\/[^/]+\/menu$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'menu' } },
+          // The barcode reader for phones without a built-in one: too big to make every device download up front, kept once fetched.
+          { urlPattern: /\/assets\/zxing_reader-.*\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'scanner', expiration: { maxEntries: 2 } } },
+        ],
       },
     }),
   ],

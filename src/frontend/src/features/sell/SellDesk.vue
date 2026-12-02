@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
+import { Camera, Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
 import { formatMoney, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -11,6 +11,8 @@ import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
 import QtySheet from './QtySheet.vue';
 import BillSwitcher from './BillSwitcher.vue';
+import BarcodeScanner from '../../shared/ui/BarcodeScanner.vue';
+import { findByBarcode } from '../../shared/lib/barcode.ts';
 import type { HeldBill } from './bills.ts';
 import SellCart from './SellCart.vue';
 import CustomerSheet from '../customers/CustomerSheet.vue';
@@ -41,6 +43,8 @@ const o = useOrder(() => props.id, { live: 30_000 });
 const setCustomer = useSetOrderCustomer(() => props.id);
 const menu = useOutletQuery<Menu>(() => '/menu', { stale: 5 * 60_000 });
 const search = ref(''), searchEl = ref<HTMLInputElement>(), fine = useMedia('(pointer: fine)');
+// Phones and tablets get a camera button; a counter computer has its own barcode scanner, which types into the search box.
+const handheld = useMedia('(pointer: coarse), (max-width: 1023px)'), scanning = ref(false), scanned = ref<{ ok: boolean; text: string } | null>(null);
 const qtyFor = ref<{ item: MenuItem; line?: OrderItem } | null>(null), pickCustomer = ref(false), billOpen = ref(false), cartOpen = ref(false);
 
 const products = computed(() => [...(menu.data.value?.categories.flatMap((c) => c.items) ?? []), ...(menu.data.value?.uncategorized ?? [])].filter((i) => i.isAvailable));
@@ -84,10 +88,19 @@ function tap(item: MenuItem) {
 }
 function enter() {
   const v = search.value.trim(); if (!v) return;
-  const exact = products.value.find((i) => i.barcode === v);
+  const exact = findByBarcode(products.value, v);
   const hit = exact ?? results.value[0];
   if (hit) tap(hit); else announce(t('sell.noMatch'));
   search.value = '';
+}
+function openScanner() { scanned.value = null; scanning.value = true; }
+function onCode(code: string) {
+  const item = findByBarcode(products.value, code);
+  if (!item) { scanned.value = { ok: false, text: t('scan.unknown', { code }) }; return; }
+  // Weighing, or reopening an issued bill, needs the screen back.
+  if (billed.value || isDecimalUnit(item.unit)) scanning.value = false;
+  else scanned.value = { ok: true, text: t('ann.added', { name: localName(item) }) };
+  tap(item);
 }
 const confirmQty = (qty: number) => {
   const q = qtyFor.value; qtyFor.value = null; if (!q) return;
@@ -172,6 +185,7 @@ usePaletteSource(() => [
           :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" @keydown.esc="search && ($event.stopPropagation(), (search = ''))" />
         <span class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
           <button v-if="search" type="button" class="grid size-10 place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink" :aria-label="t('sell.clearSearch')" @click="search = ''; refocus()"><X class="size-5" aria-hidden="true" /></button>
+          <button v-else-if="handheld" type="button" class="grid size-11 place-items-center rounded-ctl bg-accent-soft text-accent-strong active:scale-95" :aria-label="t('scan.open')" :title="t('scan.open')" @click.prevent="openScanner"><Camera class="size-6" aria-hidden="true" /></button>
           <span v-else class="pr-2"><Kbd keys="alt+f" /></span>
         </span>
       </label>
@@ -215,6 +229,9 @@ usePaletteSource(() => [
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </Sheet>
 
+    <BarcodeScanner :open="scanning" :result="scanned" @close="scanning = false; refocus()" @code="onCode">
+      <p v-if="count" class="flex items-center justify-between rounded-ctl bg-sunk px-3 py-2"><span>{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" class="font-bold" /></p>
+    </BarcodeScanner>
     <QtySheet :open="!!qtyFor" :name="qtyFor ? localName(qtyFor.item) : ''" :unit="qtyFor?.item.unit ?? 'kg'" :price-paise="qtyFor?.item.basePricePaise ?? 0" :initial="qtyFor?.line?.qty" @close="qtyFor = null; refocus()" @confirm="confirmQty" />
     <CustomerSheet :open="pickCustomer" :current="o.order.data.value?.customerId" @close="pickCustomer = false" @pick="pickedCustomer" />
     <ConfirmSheet :open="!!editing" :title="t('sell.editAsk', { number: billNumber })" :message="t('sell.editBody', { number: billNumber })" :confirm-label="t('sell.editBill')"

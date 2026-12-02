@@ -26,9 +26,11 @@
   "dependencies": {
     "@pos/shared": "*",
     "@tanstack/vue-query": "^5.108.1",
+    "barcode-detector": "^3.2.5",
     "lucide-vue-next": "^1.0.0",
     "qrcode-generator": "^2.0.4",
     "vue": "^3.5.45",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.5.1",
+    "zxing-wasm": "^3.1.8"
   }
 }

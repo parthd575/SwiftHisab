@@ -74,7 +74,7 @@ void outletKey;
         </ListRow>
       </ul>
     </AsyncState>
-    <ProductSheet :open="!!editing" :item="editing?.item ?? null" :categories="cats.items.value" :default-gst="outlet?.defaultGstBps" :default-category="cat === 'all' ? '' : cat" :busy="items.save.isPending.value" @close="editing = null" @save="save" @remove="remove" />
+    <ProductSheet :open="!!editing" :item="editing?.item ?? null" :categories="cats.items.value" :others="items.items.value" :default-gst="outlet?.defaultGstBps" :default-category="cat === 'all' ? '' : cat" :busy="items.save.isPending.value" @close="editing = null" @save="save" @remove="remove" />
     <NameSheet :open="!!editingCat" :title="editingCat?.cat ? t('mg.editCategory') : t('mg.newCategory')" :name="editingCat?.cat?.name ?? ''" :names="editingCat?.cat?.names" translatable
       :removable="!!editingCat?.cat" :busy="cats.save.isPending.value" @close="editingCat = null" @save="saveCat" @remove="removeCat" />
   </main>
