@@ -46,6 +46,7 @@
 }
 
 @layer base {
+  html { overscroll-behavior-y: contain; } /* the app has its own pull to refresh (app/PullToRefresh.vue), not the browser's page reload */
   html { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
   body { transition: background-color 0.25s ease, color 0.25s ease; }
   /* A modal sheet or the search palette is open: the page behind it must not scroll (a native <dialog> alone does not stop that on phones). */

@@ -639,4 +639,8 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'err.wrong_password': 'હાલનો પાસવર્ડ ખોટો છે',
   'err.session_stale': 'સાઇન આઉટ કરી ફરી સાઇન ઇન કરો, પછી પાસવર્ડ બદલો',
   'err.too_many_attempts': 'ઘણા ખોટા પ્રયાસ થયા. 15 મિનિટ પછી ફરી પ્રયાસ કરો.',
+  'ptr.pull': 'રિફ્રેશ કરવા નીચે ખેંચો',
+  'ptr.release': 'રિફ્રેશ કરવા છોડો',
+  'ptr.busy': 'રિફ્રેશ થઈ રહ્યું છે…',
+  'ptr.pending': 'આ ડિવાઇસના અમુક ફેરફાર હજી મોકલાયા નથી, તેથી સ્ક્રીન ફરી લોડ કરી નથી.',
 };

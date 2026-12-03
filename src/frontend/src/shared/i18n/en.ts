@@ -643,4 +643,8 @@ export const en = {
   'err.wrong_password': 'The current password is not correct',
   'err.session_stale': 'Sign out, sign in again, then change the password',
   'err.too_many_attempts': 'Too many failed attempts. Try again in 15 minutes.',
+  'ptr.pull': 'Pull down to refresh',
+  'ptr.release': 'Release to refresh',
+  'ptr.busy': 'Refreshing…',
+  'ptr.pending': 'Some changes on this device are not sent yet, so the screen was not reloaded.',
 } as const;

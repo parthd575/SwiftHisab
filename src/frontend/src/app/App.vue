@@ -14,6 +14,7 @@ import ShortcutsSheet from './ShortcutsSheet.vue';
 import ExpiryNotice from './ExpiryNotice.vue';
 import SubscriptionBanner from './SubscriptionBanner.vue';
 import ImpersonationBanner from './ImpersonationBanner.vue';
+import PullToRefresh from './PullToRefresh.vue';
 import Kbd from '../shared/ui/Kbd.vue';
 import { useShell } from './useShell.ts';
 import { useNavAnchor } from './useNavAnchor.ts';
@@ -67,6 +68,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
       <component :is="n.icon" class="size-6" aria-hidden="true" />{{ t(n.label) }}
     </RouterLink>
   </nav>
+  <PullToRefresh v-if="showShell" />
   <ToastHost />
   <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
   <CommandPalette />
