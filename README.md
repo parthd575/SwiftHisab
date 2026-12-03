@@ -262,7 +262,7 @@ Copy `src/backend/.env.example` to `src/backend/.env`.
 | `ANTHROPIC_API_KEY` / `TRANSLATE_MODEL` | Optional: Gujarati/Hindi name suggestions (Claude API) | empty / `claude-haiku-5-5` |
 | `AUTH_RATE_LIMIT_MAX` | Login/refresh attempts per minute per client | `20` |
 
-The frontend proxies `/v1` to the API in development. For a separate API origin set `VITE_API_URL` at build time.
+The web app calls the API directly at `VITE_API_URL` (`src/frontend/.env.development` for `npm run dev`, `src/frontend/.env` for builds), so the API's `CORS_ORIGIN` must list the site's origin.
 
 `docker-compose.yml` runs PostgreSQL and Redis; every credential and port in it comes from the repo-root `.env` (copy `.env.example`), none is written in the file. The same compose file works on a server: set strong values in its `.env`, and point `DATABASE_URL`/`REDIS_URL` at those services. Redis is a cache only (no persistence, least-recently-used eviction).
 

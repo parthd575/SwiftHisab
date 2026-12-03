@@ -27,7 +27,7 @@ async function raw(method: string, path: string, body: unknown, key?: string): P
     net.online = false;
     throw new ApiError(0, 'offline', 'No connection to the server');
   }
-  // Our own edge proxy answers 502/503/504 (plain text) when the API behind it cannot be reached: that is "offline" to the user too.
+  // The edge in front of the API answers 502/503/504 (not JSON) when it cannot reach it: that is "offline" to the user too.
   if ([502, 503, 504].includes(res.status) && !(res.headers.get('content-type') ?? '').includes('json')) { net.online = false; throw new ApiError(0, 'offline', 'The server is unreachable'); }
   net.online = true;
   return res;

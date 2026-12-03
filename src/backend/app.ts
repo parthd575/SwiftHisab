@@ -66,6 +66,7 @@ export async function buildApp(): Promise<App> {
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['content-type', 'authorization', 'idempotency-key'],
     exposedHeaders: ['idempotent-replayed'],
+    maxAge: 86400, // the web app is on another origin: let browsers reuse a preflight (each caps this at its own limit)
   });
   await app.register(rateLimit, { max: 600, timeWindow: '1 minute' });
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: config.accessTokenTtl } });
@@ -100,6 +101,7 @@ export async function buildApp(): Promise<App> {
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
+  app.get('/v1/health', async () => ({ status: 'ok' })); // the web app's online check: it only knows the /v1 base
   app.get('/health/ready', async () => {
     await db.selectFrom('tenants').select('id').limit(0).execute().catch(() => undefined);
     return { status: 'ready' };

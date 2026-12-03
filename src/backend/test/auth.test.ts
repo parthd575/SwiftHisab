@@ -8,6 +8,7 @@ test('health endpoints respond', async () => {
   const { getApp } = await import('./helpers.ts');
   const app = await getApp();
   assert.equal((await app.inject('/health')).statusCode, 200);
+  assert.equal((await app.inject('/v1/health')).statusCode, 200);
 });
 
 test('register -> /me returns owner and outlets', async () => {
