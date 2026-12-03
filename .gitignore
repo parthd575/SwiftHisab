@@ -20,3 +20,4 @@ coverage/
 .ssr/
 .claude
 .agents
+passwords.env
