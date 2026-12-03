@@ -14,16 +14,16 @@ export const queryClient = new QueryClient({
 export const outletKey = (resource: string, path?: string) => ['o', outletId(), resource, ...(path ? [path] : [])];
 export const outletPath = (path: string) => `/outlets/${outletId()}${path}`;
 
-interface Opts { live?: number; stale?: number; enabled?: () => boolean; /** Keep showing the previous result while a new key loads (filters), instead of a skeleton. */ keep?: boolean }
+interface Opts<T> { live?: number; stale?: number; enabled?: () => boolean; /** Wraps the request, e.g. to ignore an answer that local writes have overtaken. */ read?: (load: () => Promise<T>) => Promise<T>; /** Keep showing the previous result while a new key loads (filters), instead of a skeleton. */ keep?: boolean }
 
 /**
  * `live` is the polling interval in ms (only while the tab is visible). It is the single seam
  * we replace with a WebSocket subscription once the backend pushes events.
  */
-export function useOutletQuery<T>(path: () => string, opts: Opts = {}) {
+export function useOutletQuery<T>(path: () => string, opts: Opts<T> = {}) {
   return useQuery<T, Error>({
     queryKey: computed(() => { const p = path(); return outletKey(p.split(/[/?]/).filter(Boolean)[0] ?? '', p); }),
-    queryFn: () => get<T>(outletPath(path())),
+    queryFn: () => { const load = () => get<T>(outletPath(path())); return opts.read ? opts.read(load) : load(); },
     // No polling while offline, or while unsent writes are waiting (a fetch now would show the server's older copy over the cashier's work).
     refetchInterval: opts.live ? () => (net.online && !pendingCount.value ? opts.live! : false) : false, refetchIntervalInBackground: false,
     ...(opts.stale !== undefined ? { staleTime: opts.stale } : {}),

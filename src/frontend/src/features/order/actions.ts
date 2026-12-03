@@ -8,7 +8,7 @@ import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import type { Bill, Invoice, Kot, MenuItem, Modifier, Order, OrderItem, Outlet } from '../../shared/api/types.ts';
 import { t } from '../../shared/i18n/index.ts';
-import { serial } from '../../shared/lib/serial.ts';
+import { readBetweenWrites, serial, writing } from '../../shared/lib/serial.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import type { ApprovalCreds } from '../../shared/lib/approval.ts';
 import { net } from '../../shared/offline/state.ts';
@@ -42,7 +42,8 @@ interface LinePayload { id: string; menuItemId: string; qty: number; modifierIds
 /** `live` is how often the order is re-read for changes made on another device (a restaurant shares tables between captains, so it polls quickly). */
 export function useOrder(id: () => string, { live = 6000 }: { live?: number } = {}) {
   const qc = useQueryClient();
-  const order = useOutletQuery<Order>(() => `/orders/${id()}`, { live });
+  // Every change to an order goes through `serial(id)`. A copy read while changes are still going out would put old quantities back.
+  const order = useOutletQuery<Order>(() => `/orders/${id()}`, { live, read: (load) => { const orderId = id(); return readBetweenWrites(orderId, load, () => qc.getQueryData<Order>(orderKey(orderId))); } });
   const outlet = useOutletQuery<Outlet>(() => '', { stale: 60_000 });
   const base = () => outletPath(`/orders/${id()}`);
   const settings = computed(() => mergeSettings(outlet.data.value?.settings));
@@ -58,7 +59,7 @@ export function useOrder(id: () => string, { live = 6000 }: { live?: number } = 
     return () => c.setQueryData(orderKey(id()), prev);
   };
   const mapItem = (itemId: string, fn: (i: OrderItem) => OrderItem) => (o: Order): Order => ({ ...o, items: o.items.map((i) => (i.id === itemId ? fn(i) : i)) });
-  const refresh = () => [orderKey(id()), outletKey('tables')];
+  const refresh = () => (writing(id()) ? [] : [orderKey(id()), outletKey('tables')]); // the last write of a burst refreshes for all of them
 
   const post = (line: LinePayload, key: string) => serial(id(), () => api('POST', `${base()}/items`, { body: { items: [line] }, key }));
 
@@ -73,7 +74,7 @@ export function useOrder(id: () => string, { live = 6000 }: { live?: number } = 
   });
 
   const setQty = useAction((i: { line: OrderItem; qty: number }, key) =>
-    serial(id(), () => api('PATCH', `${base()}/items/${i.line.id}`, { body: { qty: i.qty }, key })), {
+    serial(id(), () => api('PATCH', `${base()}/items/${i.line.id}`, { body: { qty: i.qty }, key }), `qty:${i.line.id}`), {
     optimistic: (c, i) => edit(c, mapItem(i.line.id, (l) => ({ ...l, qty: i.qty }))),
     invalidate: refresh,
   });
@@ -116,12 +117,16 @@ export function useOrder(id: () => string, { live = 6000 }: { live?: number } = 
   } }), { invalidate: () => [...refresh(), outletKey('reports')] });
 
   /** Billing sends anything still unsent first, so the kitchen never misses an item that was billed. */
-  const bill = useAction(async (i: { hasUnsent: boolean; discountBps: number; discountPaise?: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
-    if (i.hasUnsent && net.online) await fireNow();
-    return api<Invoice>('POST', `${base()}/invoice`, { key, body: {
-      waiveServiceCharge: !i.serviceCharge, approval: i.approval,
-      ...(i.discountPaise ? { discount: { type: 'amount', paise: i.discountPaise } } : i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
-    } });
+  const bill = useAction((i: { hasUnsent: boolean; discountBps: number; discountPaise?: number; serviceCharge: boolean; approval?: ApprovalCreds }, key) => {
+    const path = base(); // the screen may move to another bill while this one waits its turn
+    // In the same queue as the taps before it, so a quantity still on its way is saved before the bill is made.
+    return serial(id(), async () => {
+      if (i.hasUnsent && net.online) await api('POST', `${path}/kots`, { body: {} });
+      return api<Invoice>('POST', `${path}/invoice`, { key, body: {
+        waiveServiceCharge: !i.serviceCharge, approval: i.approval,
+        ...(i.discountPaise ? { discount: { type: 'amount', paise: i.discountPaise } } : i.discountBps ? { discount: { type: 'percent', bps: i.discountBps } } : {}),
+      } });
+    });
   }, {
     optimistic: (c, i) => {
       const prevOrder = c.getQueryData<Order>(orderKey(id()));
