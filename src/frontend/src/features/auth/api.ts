@@ -8,6 +8,7 @@ import { t } from '../../shared/i18n/index.ts';
 type Tokens = { accessToken: string; refreshToken: string };
 
 async function finish(tokens: Tokens) {
+  queryClient.clear(); // a session that expired never went through logout(): the last account's screens may still be in memory
   setTokens(tokens);
   setMe(await api<Me>('GET', '/me'));
 }

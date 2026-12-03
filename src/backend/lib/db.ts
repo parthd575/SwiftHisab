@@ -16,6 +16,20 @@ export const db = new Kysely<DB>({
 });
 
 /**
+ * Tenant isolation rests on Postgres row-level security, which a superuser or a BYPASSRLS role silently skips: connected as one, every
+ * query that relies on it (customers, orders, bills, reports...) returns every business's rows. Refuse to run like that.
+ * DATABASE_URL must be the app role (pos_app); the owner role is only for migrations (MIGRATION_DATABASE_URL).
+ */
+export async function assertRowSecurity(): Promise<void> {
+  const r = await sql<{ name: string; bypass: boolean }>`select current_user as name, (rolsuper or rolbypassrls) as bypass from pg_roles where rolname = current_user`.execute(db);
+  const me = r.rows[0];
+  if (!me || me.bypass) {
+    throw new Error(`DATABASE_URL connects as "${me?.name ?? '?'}", a role that bypasses row-level security, so businesses would see each other's data. `
+      + 'Point DATABASE_URL at the app role (pos_app) and keep the owner role for MIGRATION_DATABASE_URL only.');
+  }
+}
+
+/**
  * Runs `fn` in a transaction scoped to one tenant. `app.tenant_id` is set with
  * SET LOCAL semantics, so Postgres row-level security isolates every query.
  */
