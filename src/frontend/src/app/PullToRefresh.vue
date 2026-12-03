@@ -6,10 +6,11 @@ import { refreshMe } from '../features/auth/api.ts';
 import { PULL_TRIGGER, watchPull } from '../shared/lib/pull.ts';
 import { probe, syncNow } from '../shared/offline/sync.ts';
 import { pendingCount } from '../shared/offline/outbox.ts';
+import { loadLatest } from '../shared/lib/updates.ts';
 import { toast } from '../shared/lib/toast.ts';
 import { t } from '../shared/i18n/index.ts';
 
-/** Pull down on any screen: send what is waiting on this device, then read the screen again from the server. The page is not reloaded. */
+/** Pull down on any screen: send what is waiting on this device, then load the newest version of the app with fresh data. */
 const qc = useQueryClient();
 const distance = ref(0), busy = ref(false);
 const ready = computed(() => distance.value >= PULL_TRIGGER);
@@ -21,7 +22,9 @@ async function refresh() {
     await syncNow(qc);
     // Reading now would put the server's older copy over work that has not reached it yet.
     if (pendingCount.value) { toast(t('ptr.pending'), 'info'); return; }
-    await Promise.all([qc.refetchQueries({ type: 'active' }), refreshMe()]);
+    await globalThis.caches?.delete('menu').catch(() => false); // the worker answers the menu from its own copy first (vite.config.ts)
+    await Promise.allSettled([qc.refetchQueries({ type: 'active' }), refreshMe()]);
+    await loadLatest();
   } finally { busy.value = false; }
 }
 onBeforeUnmount(watchPull({ enabled: () => !busy.value, move: (d) => { distance.value = d; }, release: (d) => { distance.value = 0; if (d >= PULL_TRIGGER) void refresh(); } }));
