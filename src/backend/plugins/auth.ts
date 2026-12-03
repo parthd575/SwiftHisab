@@ -20,8 +20,8 @@ declare module 'fastify' {
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    payload: { sub: string; tid: string; role: Role; adm?: boolean; imp?: string };
-    user: { sub: string; tid: string; role: Role; adm?: boolean; imp?: string };
+    payload: { sub: string; tid: string; role: Role; sid?: string; adm?: boolean; imp?: string };
+    user: { sub: string; tid: string; role: Role; sid?: string; adm?: boolean; imp?: string };
   }
 }
 

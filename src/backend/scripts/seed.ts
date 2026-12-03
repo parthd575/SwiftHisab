@@ -1,27 +1,32 @@
-// Dev seed: creates a demo tenant through the public API (server must be running).
+// Dev seed: creates the demo cafe through the admin API (server must be running, and a platform admin must exist: npm run admin:create).
 // Usage: node scripts/seed.ts [http://localhost:3000]
 const base = `${process.argv[2] ?? 'http://localhost:3000'}/v1`;
 const call = async (method: string, path: string, token?: string, body?: unknown) => {
-  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(base + path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error(`${method} ${path} ${r.status} ${JSON.stringify(j)}`), { status: r.status });
   return j;
 };
 
 const owner = { email: 'demo@pos.local', password: 'demo-password-1' };
-let auth;
+const admin = await call('POST', '/admin/login', undefined, { email: process.env.ADMIN_EMAIL ?? 'admin@swifthisab.local', password: process.env.ADMIN_PASSWORD ?? 'admin-password-1' });
+let created;
 try {
-  auth = await call('POST', '/auth/register', undefined, {
-    tenantName: 'Demo Cafe', slug: 'demo', outlet: { name: 'Demo Cafe · SBR', gstin: '24ABCDE1234F1Z5', fssaiNumber: '12345678901234', address: 'Sindhu Bhavan Road, Ahmedabad' },
-    owner: { name: 'Demo Owner', ...owner },
+  created = await call('POST', '/admin/clients', admin.accessToken, {
+    name: 'Demo Cafe', slug: 'demo', businessType: 'restaurant', gstin: '24ABCDE1234F1Z5', owner: { name: 'Demo Owner', email: owner.email },
   });
 } catch (e: any) {
   if (e.status !== 409) throw e;
   console.log('demo tenant already exists'); process.exit(0);
 }
+// The new business gets a temporary password; the demo owner changes it to the documented one.
+const session = await call('POST', '/auth/login', undefined, { email: owner.email, password: created.owner.password });
+await call('POST', '/me/password', session.accessToken, { currentPassword: created.owner.password, newPassword: owner.password });
+const outletId = (await call('GET', '/me', session.accessToken)).outlets[0].id;
+const auth = { accessToken: session.accessToken, outletId };
 const t = auth.accessToken, o = `/outlets/${auth.outletId}`;
 const post = (p: string, b: unknown) => call('POST', o + p, t, b);
-await call('PATCH', o, t, { upiVpa: 'democafe@okaxis' });
+await call('PATCH', o, t, { name: 'Demo Cafe · SBR', fssaiNumber: '12345678901234', address: 'Sindhu Bhavan Road, Ahmedabad', upiVpa: 'democafe@okaxis' });
 
 const indoor = await post('/floors', { name: 'Indoor' });
 const garden = await post('/floors', { name: 'Garden' });

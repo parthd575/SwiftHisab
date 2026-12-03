@@ -36,11 +36,15 @@ export async function registerTenant(overrides: Record<string, unknown> = {}): P
   const slug = `t${id}`;
   const email = `owner-${id}@example.com`;
   const password = 'correct-horse-battery';
-  const r = await api('POST', '/auth/register', {
-    body: { tenantName: `Test Cafe ${id}`, slug, outlet: { name: 'Main Outlet', gstin: '24ABCDE1234F1Z5', fssaiNumber: '12345678901234', ...overrides }, owner: { name: 'Owner', email, password } },
-  });
-  if (r.status !== 201) throw new Error(`register failed: ${JSON.stringify(r.json)}`);
-  return { tenantId: r.json.tenantId, outletId: r.json.outletId, ownerId: r.json.userId, token: r.json.accessToken, refreshToken: r.json.refreshToken, email, password, slug };
+  // There is no public sign-up: a business is created the way the super admin creates one, then its owner signs in.
+  const { createBusiness } = await import('../modules/auth/provision.ts');
+  const { hashSecret } = await import('../lib/password.ts');
+  await getApp();
+  const made = await createBusiness({ tenantName: `Test Cafe ${id}`, slug, outlet: { name: 'Main Outlet', gstin: '24ABCDE1234F1Z5', fssaiNumber: '12345678901234', ...overrides }, owner: { name: 'Owner', email, passwordHash: await hashSecret(password) } }, null);
+  // An address of its own, so the per-minute sign-in limit is not shared between the businesses a test file creates.
+  const r = await api('POST', '/auth/login', { headers: { 'cf-connecting-ip': `test-${id}` }, body: { email, password } });
+  if (r.status !== 200) throw new Error(`owner sign-in failed: ${JSON.stringify(r.json)}`);
+  return { tenantId: made.tenantId, outletId: made.outletId, ownerId: made.ownerId, token: r.json.accessToken, refreshToken: r.json.refreshToken, email, password, slug };
 }
 
 export async function createStaff(t: Tenant, role: 'manager' | 'cashier' | 'captain', staffCode: string, pin = '1234'): Promise<string> {

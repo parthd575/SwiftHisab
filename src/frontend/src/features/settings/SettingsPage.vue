@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { ArrowLeft, BadgeCheck, Boxes, ChevronRight, ChefHat, FileBadge, Palette, Percent, Printer, Store } from 'lucide-vue-next';
+import { ArrowLeft, BadgeCheck, Boxes, ChevronRight, ChefHat, FileBadge, KeyRound, Palette, Percent, Printer, Store } from 'lucide-vue-next';
 import { roleAtLeast, type BusinessType, type Role } from '@pos/shared';
 import AppearanceSection from './AppearanceSection.vue';
+import PasswordSection from './PasswordSection.vue';
 import BusinessSection from './BusinessSection.vue';
 import TaxSection from './TaxSection.vue';
 import LicenceSection from './LicenceSection.vue';
@@ -12,13 +13,15 @@ import PrintSection from './PrintSection.vue';
 import KitchenSection from './KitchenSection.vue';
 import SubscriptionSection from './SubscriptionSection.vue';
 import { t, type Key } from '../../shared/i18n/index.ts';
-import { role } from '../../shared/lib/session.ts';
+import { role, session } from '../../shared/lib/session.ts';
 import { useMedia } from '../../shared/lib/media.ts';
 import { businessType } from '../../shared/lib/profile.ts';
 
 /** Appearance is personal (everyone); the rest configure the outlet (managers and owners). */
-const SECTIONS: { id: string; label: Key; hint: Key; icon: Component; comp: Component; min?: Role; types?: BusinessType[] }[] = [
+const SECTIONS: { id: string; label: Key; hint: Key; icon: Component; comp: Component; min?: Role; types?: BusinessType[]; when?: () => boolean }[] = [
   { id: 'appearance', label: 'set.appearance', hint: 'set.appearanceHint', icon: Palette, comp: AppearanceSection },
+  // Only for people who sign in with email and password; a super admin acting as the business has none to change here.
+  { id: 'password', label: 'pwd.title', hint: 'pwd.hint', icon: KeyRound, comp: PasswordSection, when: () => !!session.me?.email && !session.me.impersonating },
   { id: 'business', label: 'set.business', hint: 'set.businessHint', icon: Store, comp: BusinessSection, min: 'manager' },
   { id: 'tax', label: 'set.tax', hint: 'set.taxHint', icon: Percent, comp: TaxSection, min: 'manager' },
   { id: 'licences', label: 'set.licences', hint: 'set.licencesHint', icon: FileBadge, comp: LicenceSection, min: 'manager' },
@@ -29,7 +32,7 @@ const SECTIONS: { id: string; label: Key; hint: Key; icon: Component; comp: Comp
 ];
 const route = useRoute();
 const desktop = useMedia('(min-width: 1024px)');
-const allowed = computed(() => SECTIONS.filter((s) => (!s.min || (role() && roleAtLeast(role()!, s.min))) && (!s.types || s.types.includes(businessType()))));
+const allowed = computed(() => SECTIONS.filter((s) => (!s.min || (role() && roleAtLeast(role()!, s.min))) && (!s.types || s.types.includes(businessType())) && (!s.when || s.when())));
 // On desktop the first section is always open; on a phone the list is the landing page and a section replaces it.
 const current = computed(() => allowed.value.find((s) => s.id === route.params.section) ?? (desktop.value ? allowed.value[0] : undefined));
 </script>

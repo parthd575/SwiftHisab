@@ -222,11 +222,14 @@ cp src/backend/.env.example src/backend/.env      # then set JWT_SECRET, and RED
 # 3. Create the schema
 npm run db:migrate
 
-# 4. Run the API (http://localhost:3000) and the web app (http://localhost:5173)
+# 4. Create the first super admin (businesses are created by the super admin; there is no public sign-up)
+npm run admin:create -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1
+
+# 5. Run the API (http://localhost:3000) and the web app (http://localhost:5173)
 npm run dev          # terminal 1
 npm run dev:web      # terminal 2
 
-# 5. Load demo data (the API must be running)
+# 6. Load demo data (the API must be running)
 npm run seed
 npm run seed:history # optional: ~45 days of sales so the dashboard has something to show
 ```
@@ -305,7 +308,7 @@ REST under `/v1`, documented as OpenAPI. Conventions:
 
 | Area | Endpoints (examples) |
 | --- | --- |
-| Auth | `POST /auth/register` · `/auth/login` · `/auth/pin-login` · `/auth/refresh` · `GET /me` |
+| Auth | `POST /auth/login` · `/auth/pin-login` · `/auth/refresh` · `GET /me` · `POST /me/password` |
 | Setup | outlets, floors, tables, stations, users |
 | Catalog | categories, items, modifier groups, `GET /outlets/:id/menu`, `POST /items/bulk-gst` |
 | Orders | open, add items, fire KOTs, void, cancel, shift / merge / split, KDS feed |

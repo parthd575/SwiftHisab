@@ -7,7 +7,7 @@ export type VegType = 'veg' | 'non_veg' | 'egg' | 'jain';
 export type KotStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
 export type PayMethod = 'cash' | 'upi' | 'card' | 'other' | 'credit';
 
-export interface Me { impersonating?: boolean; businessType: BusinessType; id: string; name: string; staffCode?: string | null; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
+export interface Me { email?: string | null; impersonating?: boolean; businessType: BusinessType; id: string; name: string; staffCode?: string | null; role: Role; tenantId: string; tenantSlug: string | null; outlets: { id: string; name: string }[] }
 export interface Outlet {
   id: string; name: string; address: string | null; gstin: string | null; fssaiNumber: string | null; taxMode: 'regular' | 'composition';
   pricesIncludeTax: boolean; serviceChargeEnabled: boolean; serviceChargeBps: number; invoicePrefix: string; upiVpa: string | null; timezone: string;

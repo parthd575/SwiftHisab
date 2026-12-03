@@ -19,6 +19,7 @@ export const config = {
   redisUrl: process.env.REDIS_URL || undefined,                   // optional: enables the response cache
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,   // optional: enables auto-translate of names
   translateModel: process.env.TRANSLATE_MODEL ?? 'claude-haiku-5-5',
+  clientIpHeader: (process.env.CLIENT_IP_HEADER ?? 'cf-connecting-ip').toLowerCase(), // set by the proxy in front of the API; empty = none
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX ?? 20),
   accessTokenTtl: '15m',
   refreshTokenTtlDays: 30,

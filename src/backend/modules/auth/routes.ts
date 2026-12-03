@@ -6,15 +6,12 @@ import { config } from '../../lib/config.ts';
 import { audit } from '../../lib/audit.ts';
 import { db, withTenant, type Trx } from '../../lib/db.ts';
 import { subscriptionOf } from '../../lib/subscription.ts';
-import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
+import { AppError, conflict, forbidden, notFound, unauthorized, unprocessable } from '../../lib/errors.ts';
 import { hashSecret, sha256, verifySecret } from '../../lib/password.ts';
 import { cachedReply } from '../../lib/cache.ts';
+import { afterFailure, clientIp, forget, guess, LIMITS } from '../../lib/throttle.ts';
 import { authenticate } from '../../plugins/auth.ts';
 import { issueTokens } from './tokens.ts';
-import { createBusiness } from './provision.ts';
-
-const MAX_ATTEMPTS = 5;
-const LOCK_MINUTES = 15;
 
 interface LoginRow {
   id: string; tenantId: string; name: string; role: Role; passwordHash?: string | null; pinHash?: string | null;
@@ -33,11 +30,8 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw new AppError(423, 'account_locked', 'Too many failed attempts. Try again later.');
     }
     if (!ok) {
-      const attempts = user.failedAttempts + 1;
-      await withTenant(user.tenantId, (trx) => trx.updateTable('users').set({
-        failedAttempts: attempts,
-        lockedUntil: attempts >= MAX_ATTEMPTS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
-      }).where('id', '=', user.id).execute());
+      const next = afterFailure(user, hash === 'pinHash' ? LIMITS.pinAccount : LIMITS.passwordAccount);
+      await withTenant(user.tenantId, (trx) => trx.updateTable('users').set(next).where('id', '=', user.id).execute());
       throw unauthorized('Invalid credentials');
     }
     return user;
@@ -59,44 +53,15 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     });
   }
 
-  app.post('/auth/register', {
-    ...limited,
-    schema: {
-      tags: ['auth'],
-      body: Type.Object({
-        tenantName: Type.String({ minLength: 2, maxLength: 100 }),
-        slug: Type.String({ pattern: '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' }),
-        outlet: Type.Object({
-          name: Type.String({ minLength: 1, maxLength: 100 }),
-          address: Type.Optional(Type.String()),
-          stateCode: Type.Optional(Type.String({ pattern: '^[0-9]{2}$' })),
-          gstin: Type.Optional(Type.String({ pattern: '^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$' })),
-          fssaiNumber: Type.Optional(Type.String({ pattern: '^[0-9]{14}$' })),
-          invoicePrefix: Type.Optional(Type.String({ pattern: '^[A-Z0-9]{1,3}$' })),
-        }),
-        owner: Type.Object({
-          name: Type.String({ minLength: 1 }),
-          email: Type.String({ format: 'email' }),
-          password: Type.String({ minLength: 10, maxLength: 200 }),
-        }),
-      }),
-    },
-  }, async (req, reply) => {
-    const b = req.body;
-    const passwordHash = await hashSecret(b.owner.password);
-    const { tenantId, outletId, ownerId, out: tokens } = await createBusiness(
-      { tenantName: b.tenantName, slug: b.slug, outlet: b.outlet, owner: { name: b.owner.name, email: b.owner.email, passwordHash } }, null,
-      (trx, ids) => issueTokens(app, trx, { id: ids.ownerId, tenantId: ids.tenantId, role: 'owner' }),
-    );
-    return reply.code(201).send({ tenantId, outletId, userId: ownerId, ...tokens });
-  });
-
   app.post('/auth/login', {
     ...limited,
     schema: { tags: ['auth'], body: Type.Object({ email: Type.String({ format: 'email' }), password: Type.String() }) },
   }, async (req) => {
+    const caller = `login:${clientIp(req)}:${req.body.email.toLowerCase()}`;
+    guess(caller, LIMITS.perCaller);
     const { rows } = await sql<LoginRow>`select * from auth_find_by_email(${req.body.email})`.execute(db);
     const user = await verifyLogin(rows[0], req.body.password, 'passwordHash');
+    forget(caller);
     return completeLogin(user);
   });
 
@@ -107,8 +72,11 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({ tenantSlug: Type.String(), staffCode: Type.String({ minLength: 1, maxLength: 20 }), pin: Pin }),
     },
   }, async (req) => {
+    const caller = `pin:${clientIp(req)}:${req.body.tenantSlug}:${req.body.staffCode}`;
+    guess(caller, LIMITS.perCaller);
     const { rows } = await sql<LoginRow>`select * from auth_find_by_staff(${req.body.tenantSlug}, ${req.body.staffCode})`.execute(db);
     const user = await verifyLogin(rows[0], req.body.pin, 'pinHash');
+    forget(caller);
     return completeLogin(user);
   });
 
@@ -147,6 +115,30 @@ export const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       await withTenant(tenantId, (trx) => trx.updateTable('refreshTokens').set({ revokedAt: new Date() })
         .where('tokenHash', '=', sha256(token)).where('revokedAt', 'is', null).execute());
     }
+    return reply.code(204).send();
+  });
+
+  // Changing your own password signs out every other device; the one making the change stays signed in.
+  app.post('/me/password', {
+    ...limited, preHandler: authenticate,
+    schema: { tags: ['auth'], body: Type.Object({ currentPassword: Type.String({ maxLength: 200 }), newPassword: Type.String({ minLength: 10, maxLength: 200 }) }) },
+  }, async (req, reply) => {
+    const { tenantId, userId, imp } = req.auth, sid = req.user.sid;
+    if (imp) throw forbidden('not_while_impersonating', 'Use the password reset on the client page instead');
+    const key = `password:${userId}`;
+    guess(key, LIMITS.perCaller);
+    const passwordHash = await hashSecret(req.body.newPassword);
+    await withTenant(tenantId, async (trx) => {
+      const user = await trx.selectFrom('users').select('passwordHash').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow();
+      if (!await verifySecret(req.body.currentPassword, user.passwordHash)) throw unprocessable('wrong_password', 'The current password is not correct');
+      const current = sid ? await trx.selectFrom('refreshTokens').select('id').where('id', '=', sid).where('userId', '=', userId).where('revokedAt', 'is', null).executeTakeFirst() : undefined;
+      if (!current) throw conflict('session_stale', 'Sign out, sign in again, then change the password');
+      await trx.updateTable('users').set({ passwordHash, failedAttempts: 0, lockedUntil: null }).where('id', '=', userId).execute();
+      // Deleted, not revoked: a revoked token presented again reads as theft and would sign out this device too.
+      await trx.deleteFrom('refreshTokens').where('userId', '=', userId).where('id', '!=', current.id).execute();
+      await audit(trx, { tenantId, actorId: userId, action: 'auth.password_changed' });
+    });
+    forget(key);
     return reply.code(204).send();
   });
 

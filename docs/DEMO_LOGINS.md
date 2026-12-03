@@ -34,8 +34,8 @@ Open `/admin` (or "SwiftHisab team" on the login page).
 ```bash
 npm run db:up && npm run db:migrate
 npm run dev                                   # API must be running for the seeds
-npm run seed                                  # restaurant: demo / Demo Cafe
 npm run admin:create -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1
+npm run seed                                  # restaurant: demo / Demo Cafe
 npm run seed:verticals                        # demo-kirana and demo-garage
 ```
 

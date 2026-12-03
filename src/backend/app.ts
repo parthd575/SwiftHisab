@@ -10,10 +10,12 @@ import { config } from './lib/config.ts';
 import { uuidv7 } from '@pos/shared';
 import { cacheGroupsFor } from './lib/cache-rules.ts';
 import { invalidate } from './lib/cache.ts';
+import { ApprovalRejected } from './lib/approval.ts';
 import { db } from './lib/db.ts';
 import { AppError } from './lib/errors.ts';
 import { authenticate } from './plugins/auth.ts';
 import { assertWritable } from './lib/subscription.ts';
+import { clientIp } from './lib/throttle.ts';
 import { idempotencyFinish, idempotencyStart } from './plugins/idempotency.ts';
 import { adminRoutes } from './modules/admin/routes.ts';
 import { authRoutes } from './modules/auth/routes.ts';
@@ -56,7 +58,6 @@ export async function buildApp(): Promise<App> {
       ...(config.env === 'development' ? { transport: { target: 'pino-pretty' } } : {}),
     },
     genReqId: () => crypto.randomUUID(),
-    trustProxy: true,
   }).withTypeProvider<TypeBoxTypeProvider>();
 
   await app.register(helmet);
@@ -68,7 +69,7 @@ export async function buildApp(): Promise<App> {
     exposedHeaders: ['idempotent-replayed'],
     maxAge: 86400, // the web app is on another origin: let browsers reuse a preflight (each caps this at its own limit)
   });
-  await app.register(rateLimit, { max: 600, timeWindow: '1 minute' });
+  await app.register(rateLimit, { max: 600, timeWindow: '1 minute', keyGenerator: clientIp });
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: config.accessTokenTtl } });
   await app.register(swagger, {
     openapi: {
@@ -82,7 +83,8 @@ export async function buildApp(): Promise<App> {
   app.decorateRequest('outlet', undefined as never);
   app.decorateRequest('idem', undefined as never);
 
-  app.setErrorHandler((err: FastifyError | AppError, req, reply) => {
+  app.setErrorHandler(async (err: FastifyError | AppError, req, reply) => {
+    if (err instanceof ApprovalRejected) await err.record().catch((e) => req.log.error(e, 'could not count a failed approval'));
     let status = 500, code = 'internal_error', detail = 'Internal server error';
     if (err instanceof AppError) {
       ({ status, code } = err); detail = err.message;
@@ -95,7 +97,7 @@ export async function buildApp(): Promise<App> {
       if (mapped) [status, code, detail] = mapped;
       else req.log.error(err);
     }
-    reply.code(status).type('application/problem+json').send({
+    return reply.code(status).type('application/problem+json').send({
       type: `https://pos.local/errors/${code}`, title: code, status, code, detail, requestId: req.id,
     });
   });

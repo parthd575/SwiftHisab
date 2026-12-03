@@ -6,10 +6,11 @@ import { sql } from 'kysely';
 import { BUSINESS_TYPES, uuidv7 } from '@pos/shared';
 import { invalidate } from '../../lib/cache.ts';
 import { config } from '../../lib/config.ts';
-import { db } from '../../lib/db.ts';
+import { db, withTenant } from '../../lib/db.ts';
 import { AppError, notFound, unauthorized } from '../../lib/errors.ts';
 import { hashSecret, verifySecret } from '../../lib/password.ts';
 import { subscriptionOf } from '../../lib/subscription.ts';
+import { clientIp, forget, guess, LIMITS } from '../../lib/throttle.ts';
 import { createBusiness } from '../auth/provision.ts';
 
 const TypeEnum = Type.Union(BUSINESS_TYPES.map((t) => Type.Literal(t)));
@@ -68,9 +69,13 @@ export const adminRoutes: FastifyPluginAsyncTypebox = async (app) => {
     config: { rateLimit: { max: config.authRateLimitMax, timeWindow: '1 minute' } },
     schema: { tags: tag, body: Type.Object({ email: Type.String({ format: 'email' }), password: Type.String() }) },
   }, async (req) => {
+    const email = req.body.email.toLowerCase(), caller = `admin:${clientIp(req)}:${email}`;
+    guess(caller, LIMITS.perCaller);
+    guess(`admin:${email}`, LIMITS.passwordAccount);
     const a = (await sql<{ id: string; name: string; passwordHash: string; active: boolean }>`select * from admin_find_by_email(${req.body.email})`.execute(db)).rows[0];
     const ok = await verifySecret(req.body.password, a?.passwordHash);
     if (!a || !a.active || !ok) throw unauthorized('Invalid credentials');
+    forget(caller); forget(`admin:${email}`);
     // Short-lived, no refresh token: an admin session is a deliberate sitting, and signing in again is cheap.
     const accessToken = app.jwt.sign({ sub: a.id, adm: true } as never, { expiresIn: '8h' });
     return { accessToken, admin: { id: a.id, name: a.name } };
@@ -167,8 +172,10 @@ export const adminRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
     scope.post('/clients/:id/reset-owner-password', { schema: { tags: tag, params: IdParam } }, async (req) => {
       const c = await mustClient(req.params.id), password = tempPassword();
-      const r = await sql`select admin_reset_owner(${c.id}::uuid, ${await hashSecret(password)})`.execute(db);
-      if (!r.rows.length) throw notFound('Owner');
+      const ownerId = (await sql<{ id: string | null }>`select admin_reset_owner(${c.id}::uuid, ${await hashSecret(password)}) as id`.execute(db)).rows[0]?.id;
+      if (!ownerId) throw notFound('Owner');
+      // Whoever was signed in with the old password is signed out.
+      await withTenant(c.id, (trx) => trx.deleteFrom('refreshTokens').where('userId', '=', ownerId).execute());
       await record(req, c.id, 'client.owner_password_reset');
       return { email: c.ownerEmail, password };
     });

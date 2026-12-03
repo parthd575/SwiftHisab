@@ -1,9 +1,9 @@
-// Dev seed: one demo kirana store and one demo garage, created through the public + admin APIs (server must be running).
+// Dev seed: one demo kirana store and one demo garage, created through the admin API (server must be running).
 // Needs a platform admin first:  npm run admin:create -w @pos/backend -- admin@swifthisab.local "SwiftHisab Admin" admin-password-1
 // Usage: node scripts/seed-verticals.ts [http://localhost:3000]
 const base = `${process.argv[2] ?? 'http://localhost:3000'}/v1`;
 const call = async (method: string, path: string, token?: string, body?: unknown) => {
-  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(base + path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error(`${method} ${path} ${r.status} ${JSON.stringify(j)}`), { status: r.status });
   return j;
@@ -12,14 +12,19 @@ const call = async (method: string, path: string, token?: string, body?: unknown
 const admin = await call('POST', '/admin/login', undefined, { email: process.env.ADMIN_EMAIL ?? 'admin@swifthisab.local', password: process.env.ADMIN_PASSWORD ?? 'admin-password-1' });
 
 async function business(slug: string, name: string, type: 'kirana' | 'garage', email: string, outlet: Record<string, unknown>) {
-  let reg;
+  const password = 'demo-password-1';
+  let created;
   try {
-    reg = await call('POST', '/auth/register', undefined, { tenantName: name, slug, outlet, owner: { name: 'Demo Owner', email, password: 'demo-password-1' } });
+    created = await call('POST', '/admin/clients', admin.accessToken, { name, slug, businessType: type, owner: { name: 'Demo Owner', email } });
   } catch (e: any) {
     if (e.status !== 409) throw e;
     console.log(`${slug} already exists`); return null;
   }
-  await call('PATCH', `/admin/clients/${reg.tenantId}`, admin.accessToken, { businessType: type });  // the admin decides the type
+  // The new business gets a temporary password; the demo owner changes it to the documented one.
+  const session = await call('POST', '/auth/login', undefined, { email, password: created.owner.password });
+  await call('POST', '/me/password', session.accessToken, { currentPassword: created.owner.password, newPassword: password });
+  const reg = { tenantId: created.client.id, outletId: (await call('GET', '/me', session.accessToken)).outlets[0].id, accessToken: session.accessToken };
+  await call('PATCH', `/outlets/${reg.outletId}`, reg.accessToken, outlet);
   const o = `/outlets/${reg.outletId}`, t = reg.accessToken;
   const post = (p: string, b: unknown) => call('POST', o + p, t, b);
   await call('POST', '/users', t, { name: 'Kabir (Cashier)', role: 'cashier', staffCode: 'K1', pin: '3333', outletIds: [reg.outletId] });
