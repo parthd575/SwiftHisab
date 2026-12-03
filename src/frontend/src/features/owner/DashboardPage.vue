@@ -147,7 +147,7 @@ const EXCEPTION_LINKS: Record<string, string> = { 'invoice.credit_note_issued': 
               <li v-for="(n, a) in o.exceptions.counts" :key="a">
                 <component :is="EXCEPTION_LINKS[a] ? RouterLink : 'div'" :to="EXCEPTION_LINKS[a] ? historyLink(EXCEPTION_LINKS[a]) : undefined"
                   class="flex items-center justify-between gap-2 py-2.5 text-sm" :class="EXCEPTION_LINKS[a] && '-mx-2 rounded-ctl px-2 hover:bg-sunk'">
-                  <span class="flex items-center gap-2"><TriangleAlert class="size-4 shrink-0 text-accent" aria-hidden="true" />{{ label(a as string) }}</span>
+                  <span class="flex items-center gap-2"><TriangleAlert class="size-4 shrink-0 text-accent-strong" aria-hidden="true" />{{ label(a as string) }}</span>
                   <span class="flex items-center gap-2"><span v-if="a === 'order.item_voided'" class="num text-ink-2">{{ rupees(o.exceptions.voidedAfterKotPaise) }}</span><Chip tone="accent" class="num">{{ n }}</Chip><ChevronRight v-if="EXCEPTION_LINKS[a]" class="size-4 text-ink-2" aria-hidden="true" /></span>
                 </component>
               </li>

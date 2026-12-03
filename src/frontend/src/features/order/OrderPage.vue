@@ -127,20 +127,20 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
 </script>
 
 <template>
-  <div class="flex h-[calc(100dvh-var(--banner-h,0px))] flex-col">
+  <div data-full class="flex h-[calc(100dvh-var(--banner-h,0px))] flex-col">
     <header class="flex items-center gap-2 border-b border-line bg-surface px-2 py-1.5">
       <Btn variant="ghost" :aria-label="t('common.back')" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" /></Btn>
-      <h1 class="min-w-0 flex-1 truncate text-lg font-bold">{{ title }}</h1>
+      <h1 class="min-w-0 flex-1 truncate text-2xl font-bold">{{ title }}</h1>
       <Btn v-if="o.order.data.value?.table && o.order.data.value.status === 'open'" class="!min-h-11 shrink-0 num" :title="t('tbl.options')" :aria-label="t('tbl.options')" @click="tableOpen = true"><Users class="size-5" aria-hidden="true" />{{ o.order.data.value.pax ?? '–' }}</Btn>
       <Chip v-else-if="o.order.data.value?.pax" tone="neutral" :icon="Users">{{ o.order.data.value.pax }}</Chip>
-      <Btn :variant="jain ? 'primary' : 'secondary'" :aria-pressed="jain" class="!min-h-11 shrink-0" @click="jain = !jain">
+      <Btn :variant="jain ? 'selected' : 'secondary'" :aria-pressed="jain" class="!min-h-11 shrink-0" @click="jain = !jain">
         <Check v-if="jain" class="size-5" aria-hidden="true" />{{ t('order.jain') }}
       </Btn>
     </header>
 
     <div v-if="o.order.data.value && o.order.data.value.status !== 'open'" class="flex items-center justify-between gap-3 bg-info-soft px-4 py-2 text-info">
       <span>{{ o.order.data.value.status === 'billed' ? t('err.order_not_open') : o.order.data.value.status }}</span>
-      <Btn v-if="o.order.data.value.status === 'billed'" variant="primary" class="!min-h-11" @click="router.push(`/order/${id}/pay`)">{{ t('bill.balance') }}</Btn>
+      <Btn v-if="o.order.data.value.status === 'billed'" variant="pay" class="!min-h-11 md:!hidden" @click="router.push(`/order/${id}/pay`)">{{ t('pay.title') }}</Btn>
     </div>
 
     <div class="flex min-h-0 flex-1">
@@ -152,23 +152,23 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
           </template>
         </AsyncState>
       </main>
-      <aside v-if="o.order.data.value" class="hidden w-96 shrink-0 xl:w-[28rem] border-l border-line bg-surface p-4 md:block">
+      <aside v-if="o.order.data.value" class="hidden w-80 shrink-0 border-l border-line bg-surface p-4 md:block lg:w-96 xl:w-[26rem]">
         <TicketPane :order="o.order.data.value" :total-paise="o.totals.value?.totalPaise ?? 0" :subtotal-paise="o.totals.value?.grossPaise" :tax-paise="(o.totals.value?.cgstPaise ?? 0) + (o.totals.value?.sgstPaise ?? 0)" :inclusive="o.outlet.data.value?.pricesIncludeTax" :firing="o.fire.isPending.value"
           @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @remove="(l) => o.remove.mutate(l)" @void="(l) => (voiding = l)"
-          @send="o.fire.mutate()" @bill="billOpen = true" @cancel="cancelling = true" @close-table="closing = true" />
+          @send="o.fire.mutate()" @bill="billOpen = true" @cancel="cancelling = true" @close-table="closing = true" @collect="router.push(`/order/${id}/pay`)" />
       </aside>
     </div>
 
-    <button v-if="o.order.data.value" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex min-h-14 items-center justify-between rounded-ctl bg-accent px-4 text-accent-ink shadow-lg md:hidden" @click="ticketOpen = true">
+    <button v-if="o.order.data.value" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex min-h-16 items-center justify-between rounded-ctl bg-accent px-4 text-accent-ink shadow-lg md:hidden" @click="ticketOpen = true">
       <span class="font-semibold">{{ t(lines.reduce((a, l) => a + l.qty, 0) === 1 ? 'order.item1' : 'order.items', { n: lines.reduce((a, l) => a + l.qty, 0) }) }}<span v-if="unsent" class="ml-2 rounded-full bg-accent-ink/20 px-2 text-sm">{{ unsent }} {{ t('order.notSent').toLowerCase() }}</span></span>
-      <span class="flex items-center gap-2 text-lg font-bold"><Money :paise="o.totals.value?.totalPaise ?? 0" /><ChevronUp class="size-5" aria-hidden="true" /></span>
+      <span class="flex items-center gap-2 text-2xl font-bold"><Money :paise="o.totals.value?.totalPaise ?? 0" /><ChevronUp class="size-5" aria-hidden="true" /></span>
     </button>
 
     <Sheet :open="ticketOpen" :title="t('order.ticket')" @close="ticketOpen = false">
       <div class="h-[70dvh]">
         <TicketPane v-if="o.order.data.value" :order="o.order.data.value" :total-paise="o.totals.value?.totalPaise ?? 0" :subtotal-paise="o.totals.value?.grossPaise" :tax-paise="(o.totals.value?.cgstPaise ?? 0) + (o.totals.value?.sgstPaise ?? 0)" :inclusive="o.outlet.data.value?.pricesIncludeTax" :firing="o.fire.isPending.value"
           @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @remove="(l) => o.remove.mutate(l)" @void="(l) => (voiding = l)"
-          @send="o.fire.mutate(undefined, { onSuccess: () => (ticketOpen = false) })" @bill="billOpen = true; ticketOpen = false" @cancel="cancelling = true; ticketOpen = false" @close-table="closing = true; ticketOpen = false" />
+          @send="o.fire.mutate(undefined, { onSuccess: () => (ticketOpen = false) })" @bill="billOpen = true; ticketOpen = false" @cancel="cancelling = true; ticketOpen = false" @close-table="closing = true; ticketOpen = false" @collect="router.push(`/order/${id}/pay`)" />
       </div>
     </Sheet>
 
@@ -179,7 +179,7 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
     <ConfirmSheet :open="!!merging" :title="t('tbl.mergeDo', { n: merging?.length ?? 0 })" :message="merging?.map((x) => x.name).join(', ') ?? ''" :confirm-label="t('tbl.merge')" :busy="o.merge.isPending.value" @close="merging = null" @confirm="doMerge" />
     <ConfirmSheet :open="closing" :title="t('tbl.closeTitle', { name: title })" :message="t('tbl.closeBody')" :confirm-label="t('tbl.closeNow')" :busy="o.cancel.isPending.value" @close="closing = false" @confirm="closeTable" />
     <ReasonSheet :open="!!voiding" :title="t('order.void')" @close="voiding = null" @pick="voidSent" />
-    <ReasonSheet :open="cancelling" title="Cancel order" @close="cancelling = false" @pick="cancelOrder" />
+    <ReasonSheet :open="cancelling" :title="t('order.cancel')" @close="cancelling = false" @pick="cancelOrder" />
     <BillSheet v-if="o.order.data.value && o.outlet.data.value" :open="billOpen" :order="o.order.data.value" :outlet="o.outlet.data.value" :unsent="unsent"
       :loading="o.bill.isPending.value" @close="billOpen = false" @confirm="generate" />
   </div>

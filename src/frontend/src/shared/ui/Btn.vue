@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Loader2 } from 'lucide-vue-next';
 
-withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; lg?: boolean; loading?: boolean; type?: 'button' | 'submit' }>(), { variant: 'secondary', type: 'button' });
+withDefaults(defineProps<{ variant?: 'primary' | 'pay' | 'selected' | 'secondary' | 'ghost' | 'danger'; lg?: boolean; loading?: boolean; type?: 'button' | 'submit' }>(), { variant: 'secondary', type: 'button' });
 </script>
 
 <template>

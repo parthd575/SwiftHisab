@@ -33,19 +33,17 @@ onBeforeUnmount(() => { ro?.disconnect(); root.style.removeProperty('--banner-h'
 </script>
 
 <template>
-  <div v-if="s && view" ref="el" role="status" class="flex items-center gap-3 px-4 py-1.5 text-xs sm:text-sm lg:px-8" :class="bad ? 'bg-danger text-white' : 'bg-accent-soft text-accent-strong'">
-    <component :is="s.status === 'expired' ? Eye : bad ? TriangleAlert : Hourglass" class="size-10 shrink-0 sm:size-6" aria-hidden="true" />
-    <p class="min-w-0 flex-1 leading-snug font-semibold">
-      {{ text }}
-      <span class="ml-1 inline-flex flex-wrap items-center gap-x-3 gap-y-0.5">
-        <button type="button" class="inline-flex items-center gap-1 underline underline-offset-2" @click="contactOpen = true"><Phone class="size-3.5" aria-hidden="true" />{{ t('sub.contactUs') }}</button>
-        <RouterLink v-if="canManageSub" to="/settings/subscription" class="underline underline-offset-2">{{ t('sub.title') }}</RouterLink>
-      </span>
-    </p>
+  <div v-if="s && view" ref="el" role="status" class="flex items-center gap-2 px-4 text-sm font-semibold lg:px-5" :class="bad ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent-strong'">
+    <component :is="s.status === 'expired' ? Eye : bad ? TriangleAlert : Hourglass" class="size-5 shrink-0" aria-hidden="true" />
+    <!-- Phones get the short form; the full sentence is in the contact sheet. -->
+    <p class="min-w-0 flex-1 py-1 leading-snug"><span class="sm:hidden">{{ view.text }}</span><span class="max-sm:hidden">{{ text }}</span></p>
+    <button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1 underline underline-offset-2" @click="contactOpen = true"><Phone class="size-3.5" aria-hidden="true" />{{ t('sub.contactUs') }}</button>
+    <RouterLink v-if="canManageSub" to="/settings/subscription" class="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2 max-sm:hidden">{{ t('sub.title') }}</RouterLink>
   </div>
   <Sheet :open="contactOpen" :title="t('sub.contactUs')" @close="contactOpen = false">
     <div v-if="s && view" class="space-y-4">
       <p class="font-semibold" :class="bad ? 'text-danger' : 'text-accent-strong'">{{ view.text }}</p>
+      <p>{{ text }}</p>
       <p class="text-sm text-ink-2">{{ s.status === 'expired' ? t('sub.expired.owner') : t('sub.contact') }}</p>
       <SupportContact />
       <RouterLink v-if="canManageSub" to="/settings/subscription" class="btn btn-primary w-full" @click="contactOpen = false">{{ t('sub.mySubscription') }}</RouterLink>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeft, Printer, Volume2 } from 'lucide-vue-next';
+import { ArrowLeft, Clock, Printer, TriangleAlert, Volume2 } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
@@ -10,7 +10,7 @@ import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import type { Kot, KotStatus } from '../../shared/api/types.ts';
-import { minutesSince, useNow } from '../../shared/lib/clock.ts';
+import { formatAge, minutesSince, useNow } from '../../shared/lib/clock.ts';
 import { t } from '../../shared/i18n/index.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { vRoving } from '../../shared/lib/roving.ts';
@@ -25,10 +25,10 @@ const stations = useOutletQuery<{ id: string; name: string }[]>(() => '/stations
 const path = computed(() => `/kots?status=pending,preparing,ready${station.value ? `&stationId=${station.value}` : ''}`);
 const kots = useOutletQuery<Kot[]>(() => path.value, { live: 3000 });
 
-const COLUMNS: { status: KotStatus; label: 'kds.start' | 'kds.ready' | 'kds.served'; title: string; next: KotStatus }[] = [
-  { status: 'pending', label: 'kds.start', title: 'New', next: 'preparing' },
-  { status: 'preparing', label: 'kds.ready', title: 'Preparing', next: 'ready' },
-  { status: 'ready', label: 'kds.served', title: 'Ready', next: 'served' },
+const COLUMNS: { status: KotStatus; label: 'kds.start' | 'kds.ready' | 'kds.served'; title: 'kds.col.new' | 'kds.col.preparing' | 'kds.col.ready'; next: KotStatus }[] = [
+  { status: 'pending', label: 'kds.start', title: 'kds.col.new', next: 'preparing' },
+  { status: 'preparing', label: 'kds.ready', title: 'kds.col.preparing', next: 'ready' },
+  { status: 'ready', label: 'kds.served', title: 'kds.col.ready', next: 'served' },
 ];
 const by = (s: KotStatus) => (kots.data.value ?? []).filter((k) => k.status === s);
 
@@ -41,8 +41,13 @@ const advance = useAction((i: { kot: Kot; next: KotStatus }, key) => api('PATCH'
   invalidate: () => [outletKey('kots')],
 });
 
-// Age drives urgency: colour + wording, so it still reads in a glare.
-const urgency = (k: Kot) => { const m = minutesSince(k.createdAt, now.value), { warnMin, lateMin } = settings.value.kitchen; return { m, late: m >= lateMin, cls: m >= lateMin ? 'border-danger bg-danger-soft' : m >= warnMin ? 'border-accent bg-accent-soft' : 'border-line bg-surface' }; };
+// Age drives urgency. Only the ticket's header bar changes, so a wall of late tickets can still be read.
+const urgency = (k: Kot) => {
+  const m = minutesSince(k.createdAt, now.value), { warnMin, lateMin } = settings.value.kitchen;
+  if (m >= lateMin) return { m, late: true, icon: TriangleAlert, head: 'bg-danger-soft text-danger' };
+  if (m >= warnMin) return { m, late: false, icon: Clock, head: 'bg-accent-soft text-accent-strong' };
+  return { m, late: false, icon: Clock, head: 'bg-sunk text-ink' };
+};
 const isJain = (m: { kind: string; name: string }) => m.kind === 'dietary' || /jain/i.test(m.name);
 
 // New-ticket chime: browsers only allow audio after a tap, so the toggle doubles as the unlock.
@@ -73,25 +78,26 @@ onBeforeUnmount(() => lock?.release());
     <header class="flex items-center gap-2 border-b border-line bg-surface px-2 py-1.5">
       <Btn variant="ghost" :aria-label="t('common.back')" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" /></Btn>
       <div class="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="tablist">
-        <Btn role="tab" :aria-selected="!station" :variant="!station ? 'primary' : 'secondary'" @click="station = ''">{{ t('kds.all') }}</Btn>
-        <Btn v-for="s in stations.data.value ?? []" :key="s.id" role="tab" :aria-selected="station === s.id" :variant="station === s.id ? 'primary' : 'secondary'" class="shrink-0" @click="station = s.id">{{ s.name }}</Btn>
+        <Btn role="tab" :aria-selected="!station" :variant="!station ? 'selected' : 'secondary'" class="shrink-0" @click="station = ''">{{ t('kds.all') }}</Btn>
+        <Btn v-for="s in stations.data.value ?? []" :key="s.id" role="tab" :aria-selected="station === s.id" :variant="station === s.id ? 'selected' : 'secondary'" class="shrink-0" @click="station = s.id">{{ s.name }}</Btn>
       </div>
-      <Btn :variant="sound ? 'primary' : 'secondary'" :aria-pressed="sound" :aria-label="t('kds.sound')" @click="sound = !sound; beep()"><Volume2 class="size-5" aria-hidden="true" /></Btn>
+      <Btn :variant="sound ? 'selected' : 'secondary'" :aria-pressed="sound" :aria-label="t('kds.sound')" @click="sound = !sound; beep()"><Volume2 class="size-5" aria-hidden="true" /></Btn>
     </header>
 
     <main v-roving="'[data-nav]'" class="flex-1 p-3">
+      <h1 class="sr-only">{{ t('nav.kitchen') }}</h1>
       <AsyncState :q="kots" :is-empty="(d) => d.length === 0" :empty="t('kds.empty')">
         <div class="grid items-start gap-3 md:grid-cols-3">
-          <section v-for="c in COLUMNS" :key="c.status" :aria-label="c.title">
-            <h2 class="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-2">{{ c.title }}<Chip tone="neutral" class="num">{{ by(c.status).length }}</Chip></h2>
-            <div class="space-y-3">
-              <article v-for="k in by(c.status)" :key="k.id" class="pop rounded-card border-2 p-3" :class="urgency(k).cls">
-                <header class="mb-2 flex items-baseline justify-between">
-                  <h3 class="text-2xl font-bold"><span class="num">#{{ k.kotNumber }}</span> · {{ k.tableName ?? k.channel }}</h3>
-                  <button type="button" class="btn btn-ghost !min-h-10 !px-2" :aria-label="t('print.kot')" @click="printKots([k], k.tableName)"><Printer class="size-5" aria-hidden="true" /></button>
-                  <span class="num text-lg font-semibold" :class="urgency(k).late ? 'text-danger' : ''">{{ t('kds.min', { n: urgency(k).m }) }}</span>
+          <section v-for="c in COLUMNS" :key="c.status" :aria-label="t(c.title)">
+            <h2 class="mb-2 flex items-baseline gap-2 text-xl font-bold">{{ t(c.title) }}<span class="num font-normal text-ink-2">{{ by(c.status).length }}</span></h2>
+            <TransitionGroup tag="div" name="line" class="relative space-y-3">
+              <article v-for="k in by(c.status)" :key="k.id" class="overflow-hidden rounded-card border border-line bg-surface">
+                <header class="flex items-center gap-2 py-1.5 pl-3 pr-1" :class="urgency(k).head">
+                  <h3 class="min-w-0 flex-1 text-2xl font-bold">{{ k.tableName ?? k.channel }} <span class="num text-lg font-medium">#{{ k.kotNumber }}</span></h3>
+                  <span class="num flex shrink-0 items-center gap-1.5 text-xl font-bold"><component :is="urgency(k).icon" class="size-5" aria-hidden="true" /><span v-if="urgency(k).late" class="sr-only">{{ t('job.late') }}</span>{{ formatAge(urgency(k).m) }}</span>
+                  <button type="button" class="btn !min-h-11 !min-w-11 shrink-0 !px-0" :aria-label="t('print.kot')" @click="printKots([k], k.tableName)"><Printer class="size-5" aria-hidden="true" /></button>
                 </header>
-                <ul class="space-y-2">
+                <ul class="space-y-2 p-3">
                   <li v-for="i in k.items" :key="i.id" class="flex items-start gap-2 text-xl">
                     <VegMark :type="i.vegType" class="mt-1.5" />
                     <div><p class="font-semibold"><span class="num">{{ i.qty }}×</span> {{ i.name }}</p>
@@ -99,9 +105,9 @@ onBeforeUnmount(() => lock?.release());
                       <p v-if="i.note" class="mt-1 rounded bg-accent-soft px-2 text-lg text-accent-strong">{{ i.note }}</p></div>
                   </li>
                 </ul>
-                <Btn data-nav variant="primary" lg class="mt-3 w-full" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn>
+                <Btn data-nav :variant="c.status === 'preparing' ? 'primary' : 'secondary'" lg class="!min-h-16 w-full !rounded-none !border-x-0 !border-b-0 border-t border-line text-xl" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn>
               </article>
-            </div>
+            </TransitionGroup>
           </section>
         </div>
       </AsyncState>

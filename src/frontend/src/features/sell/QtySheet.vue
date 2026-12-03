@@ -25,7 +25,7 @@ function submit() {
     <Field required :label="`${t('sell.qty')} (${unit})`" :error="err" v-slot="{ id }">
       <input :id="id" v-model="text" class="field num text-3xl" inputmode="decimal" autocomplete="off" autofocus />
     </Field>
-    <div class="flex flex-wrap gap-2"><Btn v-for="p in presets" :key="p" :variant="qty === p ? 'primary' : 'secondary'" @click="text = formatQty(p)">{{ formatQty(p) }} {{ unit }}</Btn></div>
+    <div class="flex flex-wrap gap-2"><Btn v-for="p in presets" :key="p" :variant="qty === p ? 'selected' : 'secondary'" @click="text = formatQty(p)">{{ formatQty(p) }} {{ unit }}</Btn></div>
     <p v-if="validQty(unit, qty)" class="text-center text-ink-2">{{ formatQty(qty) }} {{ unit }} × <Money :paise="pricePaise" /> = <span class="text-xl font-bold text-ink"><Money :paise="Math.round(qty * pricePaise)" /></span></p>
   </FormSheet>
 </template>

@@ -2,11 +2,16 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Camera, Plus, ReceiptText, ScanBarcode, X } from 'lucide-vue-next';
-import { formatMoney, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
+import { formatMoney, formatQty, isDecimalUnit, roleAtLeast, uuidv7 } from '@pos/shared';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
 import Money from '../../shared/ui/Money.vue';
 import Sheet from '../../shared/ui/Sheet.vue';
+import ItemKey from '../../shared/ui/ItemKey.vue';
+import CategoryKeys from '../../shared/ui/CategoryKeys.vue';
+import { formatStock } from '../../shared/lib/stock.ts';
+import { pictogram } from '../../shared/lib/pictogram.ts';
+import { hueOf } from '../../shared/lib/department.ts';
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
 import QtySheet from './QtySheet.vue';
@@ -23,6 +28,7 @@ import { useOutletQuery } from '../../shared/api/query.ts';
 import type { Menu, MenuItem, OrderItem } from '../../shared/api/types.ts';
 import { printBill } from '../../shared/print/print.ts';
 import { rank } from '../../shared/lib/keys.ts';
+import { vRoving } from '../../shared/lib/roving.ts';
 import { useMedia } from '../../shared/lib/media.ts';
 import { announce, usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
 import { allNames, localName, t } from '../../shared/i18n/index.ts';
@@ -55,15 +61,15 @@ const quick = computed(() => {
   return [...new Map([...ranked, ...products.value].map((i) => [i.id, i])).values()];
 });
 const results = computed(() => rank(products.value, search.value, (i) => `${allNames(i)} ${i.barcode ?? ''}`).slice(0, 40));
-const shown = computed(() => (search.value.trim() ? results.value : quick.value));
+const cat = ref('all');
+const cats = computed(() => (menu.data.value?.categories ?? []).filter((c) => c.items.some((i) => i.isAvailable)));
+const shown = computed(() => (search.value.trim() ? results.value : quick.value.filter((i) => cat.value === 'all' || i.categoryId === cat.value)));
 const lines = computed(() => (o.order.data.value?.items ?? []).filter((i) => i.status !== 'voided'));
 const count = computed(() => lines.value.length);
-// A soft coloured initial per product (always the same colour for the same name) makes tiles easy to tell apart at a glance.
-const BADGES = ['bg-accent-soft text-accent-strong', 'bg-info-soft text-info', 'bg-teal-soft text-teal', 'bg-ok-soft text-ok'];
-const badge = (name: string) => BADGES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % BADGES.length]!;
-/** How full the shelf is: the bar reaches the right edge at three times the warning level. */
 /** On-hand quantity of each tracked product, so the cart can warn when a line goes past it (only possible when the owner allows selling below zero). */
 const onHand = computed(() => new Map(products.value.filter((i) => i.trackStock).map((i) => [i.id, i.stockQty])));
+const onBill = computed(() => lines.value.reduce((m, l) => m.set(l.menuItemId, (m.get(l.menuItemId) ?? 0) + l.qty), new Map<string, number>()));
+/** How full the shelf is: the bar reaches the right edge at three times the warning level. */
 const fill = (i: MenuItem) => (i.trackStock && i.reorderLevel ? Math.max(0, Math.min(1, i.stockQty / (i.reorderLevel * 3))) : null);
 const stockTone = (i: MenuItem) => (!i.trackStock ? null : i.stockQty <= 0 ? 'out' : i.reorderLevel !== null && i.stockQty <= i.reorderLevel ? 'low' : null);
 
@@ -175,13 +181,13 @@ usePaletteSource(() => [
 
 <template>
   <!-- Inside the app shell: 3.5rem is its header. Desktop = products beside the bill; phone = one column with a bill bar above the bottom nav. -->
-  <div class="mx-auto grid max-w-[90rem] grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_26rem] lg:gap-x-6 lg:px-8 lg:pb-6">
-    <div class="min-w-0 space-y-3 lg:col-start-1">
+  <div data-full class="grid grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_24rem] lg:gap-x-0 lg:p-0 xl:grid-cols-[1fr_26rem]">
+    <div class="min-w-0 space-y-3 lg:col-start-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:px-5 lg:pt-4">
       <slot name="top" />
       <!-- Search is the main action: large, with its own clear button and (desktop) its shortcut. -->
       <label class="relative block"><span class="sr-only">{{ t('sell.search') }}</span>
         <ScanBarcode class="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-ink-2" aria-hidden="true" />
-        <input ref="searchEl" v-model="search" class="field !min-h-14 !rounded-card !pl-13 !pr-14 text-lg shadow-sm transition-shadow focus:ring-4 focus:ring-accent-soft [&::-webkit-search-cancel-button]:appearance-none" type="search"
+        <input ref="searchEl" v-model="search" class="field !min-h-14 !rounded-card !pl-13 !pr-14 text-lg [&::-webkit-search-cancel-button]:appearance-none" type="search"
           :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" @keydown.esc="search && ($event.stopPropagation(), (search = ''))" />
         <span class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
           <button v-if="search" type="button" class="grid size-10 place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink" :aria-label="t('sell.clearSearch')" @click="search = ''; refocus()"><X class="size-5" aria-hidden="true" /></button>
@@ -194,34 +200,29 @@ usePaletteSource(() => [
         <div class="min-w-0 flex-1">
           <BillSwitcher :bills="bills" :current="id" :can-hold="!!lines.length" :timezone="o.outlet.data.value?.timezone" @switch="(v) => emit('switch', v)" @hold="emit('newBill')" />
         </div>
-        <Btn class="shrink-0" :disabled="!lines.length" :title="t('sell.hold')" @click="emit('newBill')"><Plus class="size-5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('sell.hold') }}</span><Kbd keys="alt+n" /></Btn>
+        <Btn class="shrink-0 lg:!hidden" :disabled="!lines.length" :title="t('sell.hold')" @click="emit('newBill')"><Plus class="size-5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('sell.hold') }}</span><Kbd keys="alt+n" /></Btn>
       </div>
+      <CategoryKeys v-if="cats.length > 1" v-model="cat" :categories="cats" class="-mx-4 px-4 lg:mx-0 lg:px-0" />
     </div>
 
-    <div class="min-h-0 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto" data-menu>
-      <p v-if="!search.trim() && quick.length" class="eyebrow mb-2">{{ t('sell.all') }}</p>
-      <ul class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
-        <li v-for="i in shown" :key="i.id">
-          <button type="button" data-nav class="card flex min-h-24 w-full flex-col items-start justify-between gap-1 p-3 text-left transition active:scale-[.98]" :class="stockTone(i) === 'out' ? '!border-danger/40 !bg-danger-soft' : ''" @click="tap(i); refocus()">
-            <span class="flex w-full items-start gap-2"><span class="grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold" :class="badge(i.name)" aria-hidden="true">{{ [...localName(i)][0] }}</span><span class="line-clamp-2 font-medium leading-snug">{{ localName(i) }}</span></span>
-            <span class="flex w-full items-end justify-between gap-1">
-              <span class="num text-sm text-ink-2"><Money :paise="i.basePricePaise" />/{{ i.unit }}</span>
-              <Chip v-if="stockTone(i)" :tone="stockTone(i) === 'out' ? 'danger' : 'accent'">{{ t(stockTone(i) === 'out' ? 'sell.out' : 'sell.low') }}</Chip>
-            </span>
-            <span v-if="fill(i) !== null" class="block h-1 w-full overflow-hidden rounded-full bg-sunk" aria-hidden="true"><span class="block h-full rounded-full" :class="stockTone(i) === 'out' ? 'bg-danger' : stockTone(i) === 'low' ? 'bg-accent' : 'bg-ok'" :style="{ width: `${fill(i)! * 100}%` }" /></span>
-          </button>
-        </li>
+    <div v-roving="'[data-nav]'" class="min-h-0 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto lg:px-5 lg:pb-5" data-menu>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(10.25rem,1fr))] gap-2.5">
+        <ItemKey v-for="i in shown" :key="i.id" :name="localName(i)" :icon="pictogram(i.name, cats.find((c) => c.id === i.categoryId)?.name, i.kind)" :paise="i.basePricePaise" :unit="i.unit" :hue="hueOf(cats, i.categoryId)" :count="onBill.get(i.id) ? formatQty(onBill.get(i.id)!) : undefined" :faded="stockTone(i) === 'out'" @press="tap(i); refocus()">
+          <!-- Current stock: the number for an answer, the bar for a glance. -->
+          <template v-if="i.trackStock" #note><span class="num shrink-0 text-sm font-semibold" :class="stockTone(i) === 'out' ? 'text-danger' : stockTone(i) === 'low' ? 'text-accent-strong' : 'text-ink'">{{ stockTone(i) === 'out' ? t('sell.out') : `${stockTone(i) === 'low' ? `${t('sell.low')} ` : ''}${formatStock(i.stockQty)} ${i.unit}` }}</span></template>
+          <template v-if="i.trackStock" #foot><span class="block h-1 w-full shrink-0 overflow-hidden rounded-full bg-sunk" :class="fill(i) === null && 'invisible'" aria-hidden="true"><span class="block h-full rounded-full" :class="stockTone(i) === 'out' ? 'bg-danger' : stockTone(i) === 'low' ? 'bg-accent' : 'bg-ok'" :style="{ width: `${(fill(i) ?? 0) * 100}%` }" /></span></template>
+        </ItemKey>
       </ul>
       <p v-if="!shown.length" class="p-8 text-center text-ink-2">{{ search.trim() ? t('sell.noMatch') : t('sell.noProducts') }}</p>
-      <div v-if="mode === 'sale' && bills.length <= 1" class="mt-4"><Btn @click="emit('newBill')" :disabled="!lines.length"><Plus class="size-5" aria-hidden="true" />{{ t('sell.hold') }}<Kbd keys="alt+n" /></Btn></div>
+      <div v-if="mode === 'sale' && bills.length <= 1" class="mt-4 lg:hidden"><Btn @click="emit('newBill')" :disabled="!lines.length"><Plus class="size-5" aria-hidden="true" />{{ t('sell.hold') }}<Kbd keys="alt+n" /></Btn></div>
     </div>
 
-    <aside class="card hidden min-h-0 flex-col p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
+    <aside class="hidden min-h-0 flex-col border-l border-line bg-surface p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
       <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
         @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </aside>
 
-    <button v-if="count" type="button" class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-14 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-card bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
+    <button v-if="count" type="button" class="rise fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-16 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-ctl bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">

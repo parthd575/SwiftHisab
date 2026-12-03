@@ -57,8 +57,8 @@ const rows = computed(() => [
     <p v-if="unsent" class="mb-3 rounded-ctl bg-accent-soft p-3 text-accent-strong">{{ unsent }} {{ t('order.notSent').toLowerCase() }} → {{ t('order.send') }}</p>
     <p class="label">{{ t('bill.discount') }}</p>
     <div class="mb-4 flex flex-wrap gap-2">
-      <Btn v-for="d in [0, 500, 1000, 1500, 2000]" :key="d" :variant="!custom && discount === d ? 'primary' : 'secondary'" :aria-pressed="!custom && discount === d" @click="custom = false; discount = d">{{ d ? `${d / 100}%` : t('bill.noDiscount') }}</Btn>
-      <Btn v-if="canCustom" :variant="custom ? 'primary' : 'secondary'" :aria-pressed="custom" @click="custom = true; discount = 0">{{ t('bill.custom') }}</Btn>
+      <Btn v-for="d in [0, 500, 1000, 1500, 2000]" :key="d" :variant="!custom && discount === d ? 'selected' : 'secondary'" :aria-pressed="!custom && discount === d" @click="custom = false; discount = d">{{ d ? `${d / 100}%` : t('bill.noDiscount') }}</Btn>
+      <Btn v-if="canCustom" :variant="custom ? 'selected' : 'secondary'" :aria-pressed="custom" @click="custom = true; discount = 0">{{ t('bill.custom') }}</Btn>
     </div>
     <div v-if="custom" class="mb-4 space-y-2">
       <Segmented v-model="mode" :options="[{ value: 'amount', label: t('bill.byAmount') }, { value: 'percent', label: t('bill.byPercent') }]" :label="t('bill.custom')" @update:model-value="typed = ''" />

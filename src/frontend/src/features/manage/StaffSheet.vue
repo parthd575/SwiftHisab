@@ -49,7 +49,7 @@ function submit() {
     </Field>
     <div v-if="outlets.length > 1">
       <p class="label">{{ t('mg.outlets') }}</p>
-      <div class="flex flex-wrap gap-2"><Btn v-for="o in outlets" :key="o.id" :variant="f.outletIds.includes(o.id) ? 'primary' : 'secondary'" :aria-pressed="f.outletIds.includes(o.id)" @click="toggle(o.id)">{{ o.name }}</Btn></div>
+      <div class="flex flex-wrap gap-2"><Btn v-for="o in outlets" :key="o.id" :variant="f.outletIds.includes(o.id) ? 'selected' : 'secondary'" :aria-pressed="f.outletIds.includes(o.id)" @click="toggle(o.id)">{{ o.name }}</Btn></div>
       <p v-if="errors.outletIds" class="mt-1 text-sm text-danger" role="alert">{{ errors.outletIds }}</p>
     </div>
   </FormSheet>

@@ -43,7 +43,7 @@ const current = computed(() => allowed.value.find((s) => s.id === route.params.s
       <h1 class="mb-3 text-2xl font-bold lg:hidden">{{ t('set.title') }}</h1>
       <RouterLink v-for="s in allowed" :key="s.id" :to="`/settings/${s.id}`" class="card flex min-h-14 items-center gap-3 px-4 transition lg:min-h-11 lg:rounded-ctl lg:border-0 lg:bg-transparent lg:px-3 lg:shadow-none lg:hover:bg-sunk"
         :class="current?.id === s.id ? 'lg:!bg-accent-soft lg:!text-accent-strong lg:font-semibold' : 'lg:text-ink-2'">
-        <component :is="s.icon" class="size-5 shrink-0 text-accent lg:text-current" aria-hidden="true" /><span class="flex-1 font-medium">{{ t(s.label) }}</span><ChevronRight class="size-5 text-ink-2 lg:hidden" aria-hidden="true" />
+        <component :is="s.icon" class="size-5 shrink-0 text-accent-strong lg:text-current" aria-hidden="true" /><span class="flex-1 font-medium">{{ t(s.label) }}</span><ChevronRight class="size-5 text-ink-2 lg:hidden" aria-hidden="true" />
       </RouterLink>
     </nav>
     <section v-if="current" class="min-w-0 space-y-4">

@@ -36,7 +36,7 @@ useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () =
         <ListRow v-for="x in rows" :key="x.id" @open="router.push(`/vehicles/${x.id}`)">
           <CarFront class="size-6 shrink-0 text-ink-2" aria-hidden="true" />
           <span class="min-w-0 flex-1"><span class="num block text-lg font-bold">{{ x.regNo }}</span>
-            <span class="block truncate text-sm text-ink-2">{{ [x.make, x.model].filter(Boolean).join(' ') }} · {{ x.ownerName }}</span></span>
+            <span class="block truncate text-sm text-ink-2">{{ [[x.make, x.model].filter(Boolean).join(' '), x.ownerName].filter(Boolean).join(' · ') }}</span></span>
         </ListRow>
       </ul>
     </AsyncState>

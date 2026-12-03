@@ -3,7 +3,7 @@ import type { VegType } from '../api/types.ts';
 
 /** Indian food-label convention: green dot veg, red/brown triangle-ish dot non-veg, amber egg. Shape differs too. */
 const props = defineProps<{ type: VegType }>();
-const C = { veg: 'var(--ok)', jain: 'var(--ok)', non_veg: 'var(--danger)', egg: 'var(--accent)' } as const;
+const C = { veg: 'var(--ok)', jain: 'var(--ok)', non_veg: 'var(--danger)', egg: 'var(--accent-strong)' } as const;
 const L = { veg: 'Vegetarian', jain: 'Jain', non_veg: 'Non-vegetarian', egg: 'Contains egg' } as const;
 </script>
 

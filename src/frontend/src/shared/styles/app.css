@@ -1,27 +1,30 @@
 @import "tailwindcss";
+@custom-variant short (@media (max-height: 46rem)); /* small phones: keep the pay key on screen */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ---- Semantic tokens: the only place raw colour values live (see design-system/pos/MASTER.md) ---- */
 :root {
   color-scheme: light;
-  --canvas: #F7F4EE; --surface: #FFFFFF; --sunk: #EFEAE1; --line: #DDD5C8;
-  --ink: #1E1A15; --ink-2: #5B5348;
-  --accent: #A16207; --accent-ink: #FFFFFF; --accent-soft: #FBEFD5; --accent-strong: #854D0E;
-  --ok: #15803D; --ok-soft: #DCF3E3; --info: #1D4ED8; --info-soft: #E1E9FB;
-  --teal: #0F766E; --teal-soft: #D7F0EC; --danger: #B91C1C; --danger-soft: #FBE3E1;
-  --panel: #1E1A15; --on-panel: #F3EEE6; --accent-on-panel: #E3A82B; /* the login brand panel is dark in both themes */
+  --canvas: #E8EBEE; --surface: #FFFFFF; --sunk: #DDE2E6; --line: #C5CCD3;
+  --ink: #11161A; --ink-2: #48515A;
+  --accent: #FFC22E; --accent-ink: #1C1400; --accent-soft: #FFEDC2; --accent-strong: #7A4A00;
+  --pay: #0B7A3B; --pay-ink: #FFFFFF; /* taking money, and nothing else */
+  --ok: #15703A; --ok-soft: #D3F0DD; --info: #1D4ED8; --info-soft: #DCE6FC;
+  --teal: #0F6B64; --teal-soft: #CDEDE8; --danger: #B91C1C; --danger-soft: #FBE0DE;
+  --panel: #14191D; --on-panel: #F2F5F7; --accent-on-panel: #FFC22E; /* the login brand panel is dark in both themes */
+  --lift: 0 1px 2px rgb(17 22 26 / .07), 0 6px 16px -6px rgb(17 22 26 / .14);
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; /* chart series, validated on #fff */
-  --shadow: 0 1px 2px rgb(30 26 21 / .05), 0 4px 16px -8px rgb(30 26 21 / .10);
 }
 [data-theme=dark] {
   color-scheme: dark;
-  --canvas: #16130F; --surface: #201C17; --sunk: #100E0B; --line: #3A332A;
-  --ink: #F3EEE6; --ink-2: #B5AA9A;
-  --accent: #E3A82B; --accent-ink: #1E1A15; --accent-soft: #3A2C0F; --accent-strong: #F0C463;
-  --ok: #4ADE80; --ok-soft: #12301D; --info: #7BA2FF; --info-soft: #17264A;
-  --teal: #2DD4BF; --teal-soft: #0F2F2B; --danger: #F87171; --danger-soft: #3B1717;
+  --canvas: #0E1215; --surface: #1A2024; --sunk: #090C0E; --line: #343D44;
+  --ink: #F2F5F7; --ink-2: #A9B4BD;
+  --accent: #FFC22E; --accent-ink: #1C1400; --accent-soft: #3B2D0B; --accent-strong: #FFD36B;
+  --pay: #2FC26E; --pay-ink: #04190C;
+  --ok: #4ADE80; --ok-soft: #12301D; --info: #86AAFF; --info-soft: #17264A;
+  --teal: #2DD4BF; --teal-soft: #0F2F2B; --danger: #F98080; --danger-soft: #3B1717;
+  --lift: 0 0 0 1px rgb(255 255 255 / .09);
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; /* chart series, validated on #201c17 */
-  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 8px 24px -12px rgb(0 0 0 / .6);
 }
 
 
@@ -39,10 +42,12 @@
   --color-canvas: var(--canvas); --color-surface: var(--surface); --color-sunk: var(--sunk); --color-line: var(--line);
   --color-ink: var(--ink); --color-ink-2: var(--ink-2);
   --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft); --color-accent-strong: var(--accent-strong);
+  --color-pay: var(--pay); --color-pay-ink: var(--pay-ink);
   --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-info: var(--info); --color-info-soft: var(--info-soft);
   --color-teal: var(--teal); --color-teal-soft: var(--teal-soft); --color-danger: var(--danger); --color-danger-soft: var(--danger-soft);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
-  --radius-card: 14px; --radius-ctl: 12px;
+  --radius-card: 16px; --radius-ctl: 12px;
+  --default-transition-duration: 120ms; --default-transition-timing-function: cubic-bezier(.23, 1, .32, 1);
 }
 
 @layer base {
@@ -56,27 +61,61 @@
   dialog[open] { touch-action: pan-y; }
   body { margin: 0; min-height: 100dvh; line-height: 1.5; overscroll-behavior: none; }
   button, [role=button], a { cursor: pointer; touch-action: manipulation; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; border-radius: 8px; }
+  /* Full-height selling screens never scroll as a page, so they need no room for a scrollbar: the bill sits on the edge. */
+  @media (min-width: 64rem) { html:has([data-full]) { scrollbar-gutter: auto; } }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
   .num { font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 }
 
+/* ---- Theme switch: the new colours sweep in behind a wide soft edge. Desktop: out from the button. Phone: top to bottom or back, coming into focus. ---- */
+@property --sweep { syntax: '<percentage>'; inherits: false; initial-value: 140%; }
+.theme-switch, .theme-switch * { transition: none !important; }
+.theme-switch::view-transition { pointer-events: none; }
+.theme-switch::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.theme-switch::view-transition-new(root) {
+  mix-blend-mode: normal; animation: theme-sweep .75s cubic-bezier(.4, 0, .2, 1) both;
+  mask-image: linear-gradient(to top, #000 calc(var(--sweep) - 40%), transparent var(--sweep));
+}
+/* Phone: night falls from the top, light rises from the bottom. */
+@media (max-width: 63.99rem) { .theme-switch[data-theme=dark]::view-transition-new(root) { mask-image: linear-gradient(to bottom, #000 calc(var(--sweep) - 40%), transparent var(--sweep)); } }
+@keyframes theme-sweep { from { --sweep: 0%; filter: blur(6px); } 70% { filter: blur(1px); } to { --sweep: 140%; filter: blur(0); } }
+@media (min-width: 64rem) {
+  .theme-switch::view-transition-new(root) { animation-name: theme-spread; mask-image: radial-gradient(circle farthest-corner at var(--from-x) var(--from-y), #000 calc(var(--sweep) - 25%), transparent var(--sweep)); }
+  @keyframes theme-spread { from { --sweep: 0%; } to { --sweep: 125%; } }
+}
+
 /* ---- Component classes: defined once, consumed by the primitives in shared/ui ---- */
 @layer components {
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-4 font-semibold select-none transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-4 font-semibold select-none transition active:scale-[.97] disabled:opacity-45 disabled:pointer-events-none; }
   .btn-lg { @apply min-h-14 text-lg px-6; }
   .btn-primary { @apply bg-accent text-accent-ink hover:brightness-110; }
+  .btn-pay { @apply bg-pay text-pay-ink hover:brightness-110; }
+  .btn-selected { @apply bg-ink text-canvas border border-ink; } /* the chosen one of several: ink, so bright colours stay free for actions */
   .btn-secondary { @apply bg-surface text-ink border border-line hover:bg-sunk; }
   .btn-ghost { @apply text-ink-2 hover:bg-sunk; }
   .btn-danger { @apply bg-danger text-white hover:brightness-110; }
-  .card { @apply min-w-0 rounded-card border border-line bg-surface; box-shadow: var(--shadow); }
-  .card-hover { @apply transition hover:-translate-y-px hover:border-accent/50; }
+  /* Cards lift off the page with soft depth instead of an outline. In the dark, where shadows vanish, a hairline does it. */
+  .card { @apply min-w-0 rounded-card border border-transparent bg-surface; box-shadow: var(--lift); }
+  /* A category's colour: a solid badge on a white card, and the whole card once the item is on the bill. --h is the hue, --c the strength. */
+  .dept { color: #fff; background: linear-gradient(160deg, oklch(.65 var(--c, .15) var(--h, 250)), oklch(.53 var(--c, .15) var(--h, 250))); }
+  .dept-count { color: #fff; background: oklch(.48 var(--c, .13) var(--h, 250)); }
+  .dept-on { border: 2px solid oklch(.6 var(--c, .15) var(--h, 250)); background: color-mix(in oklab, oklch(.65 var(--c, .15) var(--h, 250)) 16%, var(--surface)); }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium; }
-  .field { @apply min-h-12 w-full rounded-ctl border border-line bg-surface px-3 text-base placeholder:text-ink-2 focus:border-accent; }
+  .field { @apply min-h-12 w-full rounded-ctl border border-line bg-surface px-3 text-base placeholder:text-ink-2 focus:border-accent-strong; }
+  .field:focus-visible { outline-width: 2px; outline-offset: -1px; }
   .label { @apply mb-1 block text-sm font-medium text-ink-2; }
-  .page { @apply mx-auto w-full max-w-[90rem] px-4 pb-24 pt-4 lg:px-8 lg:pb-10 lg:pt-6; animation: page-in 0.2s ease-out both; }
+  .page { @apply mx-auto w-full max-w-[90rem] px-4 pb-24 pt-4 lg:px-5 lg:pb-10 lg:pt-5; }
   .kpi { @apply text-3xl font-bold tracking-tight; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-ink-2; }
+  .eyebrow { @apply text-sm font-semibold text-ink-2; }
+  .rail { @apply flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 py-1 text-center text-xs font-medium leading-tight text-ink-2 transition hover:bg-sunk hover:text-ink; }
+  /* Short laptop screens: every destination stays visible without scrolling the rail. */
+  @media (max-height: 48rem) { .rail { min-height: 2.875rem; padding-block: 0.125rem; } }
+  .rail-on { @apply bg-ink text-canvas hover:bg-ink hover:text-canvas; }
+  .nav-on { @apply !text-ink font-bold; }
+  .nav-on > span { @apply bg-ink text-canvas; animation: nav-on .18s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes nav-on { from { transform: scaleX(.6); } }
   .pop { animation: pop .16s ease-out; }
   @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
   /* Chart entrances: lines draw in, columns / bars grow from their baseline, areas fade. Reduced-motion users get the final state (see the rule above). */
@@ -88,6 +127,26 @@
   @keyframes c-fade { from { opacity: 0; } }
   @keyframes c-grow-y { from { transform: scaleY(0); } }
   @keyframes c-grow-x { from { transform: scaleX(0); } }
+  /* Sheets: up from the bottom edge on a phone, a small settle on larger screens. The backdrop fades both ways and never blocks the next tap. */
+  .sheet { animation: sheet-up .28s cubic-bezier(.32, .72, 0, 1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @media (min-width: 48rem) { .sheet { animation: sheet-in .18s cubic-bezier(.23, 1, .32, 1); } }
+  @keyframes sheet-in { from { opacity: 0; transform: scale(.97); } }
+  dialog::backdrop { opacity: 0; transition: opacity .18s ease-out, display .18s allow-discrete, overlay .18s allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style { dialog[open]::backdrop { opacity: 0; } }
+  /* A number that just changed: confirms the tap without delaying the next one. */
+  .tick { animation: tick .14s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes tick { from { transform: scale(.8); } }
+  .rise { animation: rise .24s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(100%); } }
+  .paid { animation: paid .4s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes paid { from { opacity: 0; transform: scale(.7); } }
+  /* Lists (<TransitionGroup name="line">): rows glide to their new place, so eyes and fingers do not lose them. */
+  .line-enter-active { transition: opacity .12s ease-out; }
+  .line-leave-active { transition: opacity .1s ease-out; position: absolute; width: 100%; pointer-events: none; }
+  .line-enter-from, .line-leave-to { opacity: 0; }
+  .line-move { transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
   .shake { animation: shake .25s linear; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 }
@@ -104,5 +163,4 @@
 .slip { color: #000; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.35; padding: 2mm 0; }
 .slip img.logo { filter: grayscale(1) contrast(1.6); }
 
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .page { animation: none; } body { transition: none; } }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }

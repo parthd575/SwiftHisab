@@ -86,8 +86,8 @@ const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.val
         <Btn variant="primary" class="shrink-0" @click="editing = { item: null }"><Plus class="size-5" aria-hidden="true" />{{ t('common.add') }}<Kbd keys="n" /></Btn>
       </div>
       <div class="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
-        <Btn role="tab" :aria-selected="cat === 'all'" :variant="cat === 'all' ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = 'all'">All</Btn>
-        <Btn v-for="c in cats.items.value" :key="c.id" role="tab" :aria-selected="cat === c.id" :variant="cat === c.id ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = c.id">{{ localName(c) }}</Btn>
+        <Btn role="tab" :aria-selected="cat === 'all'" :variant="cat === 'all' ? 'selected' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = 'all'">All</Btn>
+        <Btn v-for="c in cats.items.value" :key="c.id" role="tab" :aria-selected="cat === c.id" :variant="cat === c.id ? 'selected' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = c.id">{{ localName(c) }}</Btn>
         <Btn class="shrink-0 !min-h-11" :aria-label="t('mg.newCategory')" @click="editingCat = { cat: null }"><Plus class="size-5" aria-hidden="true" /></Btn>
         <Btn v-if="selectedCat" class="shrink-0 !min-h-11" :aria-label="t('mg.editCategory')" @click="editingCat = { cat: selectedCat }"><Pencil class="size-5" aria-hidden="true" /></Btn>
       </div>

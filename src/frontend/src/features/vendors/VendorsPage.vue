@@ -46,8 +46,8 @@ const onRemove = () => openId.value && remove.mutate(openId.value, { onSuccess: 
     <Btn v-if="canEdit" variant="primary" class="w-full" @click="editing = 'new'"><Plus class="size-5" aria-hidden="true" />{{ t('vend.new') }}<Kbd keys="n" /></Btn>
     <input v-model="q" class="field" type="search" :placeholder="t('vend.search')" :aria-label="t('vend.search')" autocomplete="off" />
     <div v-if="categories.length" class="flex flex-wrap gap-2" role="group" :aria-label="t('vend.category')">
-      <Btn :variant="cat === '' ? 'primary' : 'secondary'" :aria-pressed="cat === ''" @click="cat = ''">{{ t('cust.all') }}</Btn>
-      <Btn v-for="c in categories" :key="c" :variant="cat === c ? 'primary' : 'secondary'" :aria-pressed="cat === c" @click="cat = c">{{ c }}</Btn>
+      <Btn :variant="cat === '' ? 'selected' : 'secondary'" :aria-pressed="cat === ''" @click="cat = ''">{{ t('cust.all') }}</Btn>
+      <Btn v-for="c in categories" :key="c" :variant="cat === c ? 'selected' : 'secondary'" :aria-pressed="cat === c" @click="cat = c">{{ c }}</Btn>
     </div>
     <AsyncState :icon="EmptyStore" :q="list" :is-empty="() => rows.length === 0" :empty="t('vend.empty')" :hint="canEdit ? t('vend.emptyHint') : undefined">
       <template #empty><Btn v-if="canEdit && !q && !cat" variant="primary" class="mt-3" @click="editing = 'new'"><Plus class="size-5" aria-hidden="true" />{{ t('vend.new') }}</Btn></template>

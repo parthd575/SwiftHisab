@@ -52,7 +52,7 @@ function openJob() {
         <li v-for="x in shown" :key="x.id">
           <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-ctl px-3 text-left hover:bg-sunk" @click="picked = x; step = 'details'">
             <CarFront class="size-5 shrink-0 text-ink-2" aria-hidden="true" />
-            <span class="min-w-0 flex-1"><span class="num block font-semibold">{{ x.regNo }}</span><span class="block truncate text-sm text-ink-2">{{ [x.make, x.model].filter(Boolean).join(' ') }} · {{ x.ownerName }}</span></span>
+            <span class="min-w-0 flex-1"><span class="num block font-semibold">{{ x.regNo }}</span><span class="block truncate text-sm text-ink-2">{{ [[x.make, x.model].filter(Boolean).join(' '), x.ownerName].filter(Boolean).join(' · ') }}</span></span>
           </button>
         </li>
         <li v-if="!shown.length" class="p-4 text-center text-ink-2">{{ t('veh.none') }}</li>
@@ -73,7 +73,7 @@ function openJob() {
     </form>
 
     <form v-else class="space-y-4" novalidate @submit.prevent="openJob">
-      <p class="flex items-center gap-3 rounded-ctl bg-sunk p-3"><CarFront class="size-6 shrink-0 text-accent" aria-hidden="true" /><span><span class="num block text-lg font-bold">{{ picked?.regNo }}</span><span class="text-sm text-ink-2">{{ [picked?.make, picked?.model].filter(Boolean).join(' ') }} · {{ picked?.ownerName }}</span></span></p>
+      <p class="flex items-center gap-3 rounded-ctl bg-sunk p-3"><CarFront class="size-6 shrink-0 text-accent-strong" aria-hidden="true" /><span><span class="num block text-lg font-bold">{{ picked?.regNo }}</span><span class="text-sm text-ink-2">{{ [[picked?.make, picked?.model].filter(Boolean).join(' '), picked?.ownerName].filter(Boolean).join(' · ') }}</span></span></p>
       <Field :label="t('job.odometer')" v-slot="{ id }"><input :id="id" v-model="d.km" class="field num" inputmode="numeric" maxlength="7" autocomplete="off" autofocus /></Field>
       <Field :label="t('job.complaint')" :hint="t('job.complaintHint')" v-slot="{ id }"><textarea :id="id" v-model="d.complaint" class="field min-h-24" maxlength="500" /></Field>
       <Field :label="t('job.readyBy')" v-slot="{ id }"><input :id="id" v-model="d.readyBy" class="field" type="datetime-local" /></Field>

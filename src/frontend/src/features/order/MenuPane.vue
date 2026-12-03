@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Search } from 'lucide-vue-next';
-import MenuRow from './MenuRow.vue';
-import Btn from '../../shared/ui/Btn.vue';
+import MenuKey from './MenuKey.vue';
+import CategoryKeys from '../../shared/ui/CategoryKeys.vue';
+import { hueOf } from '../../shared/lib/department.ts';
 import { vRoving } from '../../shared/lib/roving.ts';
 import { allNames, localName, t } from '../../shared/i18n/index.ts';
 import { rank } from '../../shared/lib/keys.ts';
@@ -30,20 +31,18 @@ const sections = computed(() => {
 
 <template>
   <div v-roving="'[data-nav]'" data-menu>
-    <div class="sticky top-0 z-10 -mx-4 space-y-2 bg-canvas/95 px-4 pb-2 pt-2 backdrop-blur">
-      <div class="relative">
+    <div class="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-canvas px-4 py-2.5 lg:flex-row lg:items-start">
+      <div class="relative lg:w-60 lg:shrink-0">
         <Search class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-2" aria-hidden="true" />
-        <input v-model="q" type="search" class="field pl-10" :placeholder="t('common.search')" :aria-label="t('common.search')" />
+        <input v-model="q" type="search" class="field !min-h-11 pl-10" :placeholder="t('common.search')" :aria-label="t('common.search')" autocomplete="off" />
       </div>
-      <div class="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
-        <Btn v-for="c in [{ id: 'all', name: '★', names: {} }, ...menu.categories]" :key="c.id" role="tab" :aria-selected="cat === c.id" :variant="cat === c.id ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = c.id">{{ c.id === 'all' ? 'All' : localName(c) }}</Btn>
-      </div>
+      <CategoryKeys v-model="cat" :categories="menu.categories" class="-mx-4 px-4 lg:mx-0 lg:px-0" />
     </div>
     <p v-if="!sections.length" class="py-10 text-center text-ink-2">{{ t('order.noMatch', { q: q.trim() }) }}</p>
     <section v-for="s in sections" :key="s.id" class="mb-4">
-      <h3 v-if="!q.trim() && cat === 'all' && s.id !== 'none'" class="mb-2 mt-3 text-sm font-semibold uppercase tracking-wide text-ink-2">{{ localName(s) }}</h3>
-      <ul class="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-        <MenuRow v-for="i in s.items" :key="i.id" :item="i" :count="counts.get(i.id) ?? 0" :plain="plainOf(i)"
+      <h2 v-if="!q.trim() && cat === 'all' && s.id !== 'none'" class="mb-1.5 font-semibold text-ink-2">{{ localName(s) }}</h2>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(10.25rem,1fr))] gap-2.5">
+        <MenuKey v-for="i in s.items" :key="i.id" :item="i" :hue="hueOf(menu.categories, i.categoryId)" :category="menu.categories.find((c) => c.id === i.categoryId)?.name" :count="counts.get(i.id) ?? 0" :plain="plainOf(i)"
           @add="$emit('add', i)" @customise="$emit('customise', i)" @qty="(n) => plainOf(i) && $emit('qty', plainOf(i)!, n)" @remove="plainOf(i) && $emit('remove', plainOf(i)!)" />
       </ul>
     </section>

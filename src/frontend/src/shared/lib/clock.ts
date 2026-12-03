@@ -12,10 +12,11 @@ export function useNow(): Ref<number> {
   return now;
 }
 
-/** 503 -> "8h 23m", 45 -> "45 min": long timers stay readable at a glance. */
+/** 45 -> "45 min", 503 -> "8h 23m", 19120 -> "13d 6h": long timers stay readable at a glance. */
 export function formatAge(mins: number): string {
   if (mins < 60) return t('kds.min', { n: mins });
   const h = Math.floor(mins / 60), m = mins % 60;
+  if (h >= 24) { const d = Math.floor(h / 24), r = h % 24; return r ? t('time.dh', { d, h: r }) : t('time.d', { d }); }
   return m ? t('time.hm', { h, m }) : t('time.h', { h });
 }
 

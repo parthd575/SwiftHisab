@@ -54,7 +54,7 @@ const addMany = useAction(async (_: void, key) => {
     <AsyncState :q="floors.list" :is-empty="(d) => d.length === 0" :empty="t('mg.noFloors')" :hint="t('mg.noFloorsHint')">
       <template #empty><Btn variant="primary" class="mt-3" @click="editingFloor = { floor: null }"><Plus class="size-5" aria-hidden="true" />{{ t('mg.addFloor') }}</Btn></template>
       <div class="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
-        <Btn v-for="f in floors.items.value" :key="f.id" role="tab" :aria-selected="floorId === f.id" :variant="floorId === f.id ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="floorId = f.id">{{ f.name }}</Btn>
+        <Btn v-for="f in floors.items.value" :key="f.id" role="tab" :aria-selected="floorId === f.id" :variant="floorId === f.id ? 'selected' : 'secondary'" class="shrink-0 !min-h-11" @click="floorId = f.id">{{ f.name }}</Btn>
         <Btn class="shrink-0 !min-h-11" :aria-label="t('mg.addFloor')" @click="editingFloor = { floor: null }"><Plus class="size-5" aria-hidden="true" /></Btn>
         <Btn v-if="selected" class="shrink-0 !min-h-11" :aria-label="t('mg.editFloor')" @click="editingFloor = { floor: selected }"><Pencil class="size-5" aria-hidden="true" /></Btn>
       </div>

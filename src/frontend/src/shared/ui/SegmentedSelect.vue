@@ -21,7 +21,7 @@ const pick = (v: T) => { open.value = false; emit('update:modelValue', v); };
 <template>
   <div>
     <button type="button" class="flex min-h-14 w-full items-center gap-3 rounded-ctl border px-3 text-left text-ink transition active:scale-[.99] sm:hidden"
-      :class="applied ? 'border-accent bg-accent-soft' : 'border-line bg-surface'" aria-haspopup="dialog" :aria-expanded="open" @click="open = true">
+      :class="applied ? 'border-accent-strong bg-accent-soft' : 'border-line bg-surface'" aria-haspopup="dialog" :aria-expanded="open" @click="open = true">
       <component :is="icon" class="size-5 shrink-0" :class="applied ? 'text-accent-strong' : 'text-ink-2'" aria-hidden="true" />
       <span class="min-w-0 flex-1 leading-tight">
         <span class="block truncate text-xs font-medium text-ink-2">{{ label }}</span>

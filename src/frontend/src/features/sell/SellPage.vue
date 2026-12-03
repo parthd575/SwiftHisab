@@ -45,7 +45,7 @@ const tabs = computed(() => bills.value.filter((b) => b.id === current.value || 
 
 <template>
   <SellDesk v-if="current && bills.some((b) => b.id === current)" :key="current" :id="current" :bills="tabs" :pay="desktop ? (id) => (paying = id) : undefined" @new-bill="create.mutate(uuidv7())" @switch="(id) => (current = id)" />
-  <div v-else class="mx-auto grid max-w-[90rem] gap-3 px-4 pt-4 lg:grid-cols-[1fr_26rem] lg:px-8" aria-busy="true" aria-label="Loading">
+  <div v-else class="grid gap-3 px-4 pt-4 lg:grid-cols-[1fr_26rem] lg:px-5" aria-busy="true" aria-label="Loading">
     <div class="space-y-3"><div class="h-14 animate-pulse rounded-ctl bg-sunk" /><div class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4"><div v-for="i in 8" :key="i" class="h-24 animate-pulse rounded-card bg-sunk" /></div></div>
     <div class="hidden h-96 animate-pulse rounded-card bg-sunk lg:block" />
   </div>

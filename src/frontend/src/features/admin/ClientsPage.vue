@@ -55,7 +55,7 @@ function closeCreds() { creds.value = null; if (openAfter.value) router.push(`/a
         <input v-model="search" class="field !pl-10" type="search" placeholder="Search name, code, city, admin, phone" autocomplete="off" />
       </label>
       <div class="w-full sm:w-[30rem]"><Segmented v-model="type" :options="typeOptions" label="Business type" /></div>
-      <Btn :variant="attention ? 'primary' : 'secondary'" :aria-pressed="attention" @click="attention = !attention">Needs attention</Btn>
+      <Btn :variant="attention ? 'selected' : 'secondary'" :aria-pressed="attention" @click="attention = !attention">Needs attention</Btn>
     </div>
 
     <AsyncState :q="q" :is-empty="() => shown.length === 0" empty="No clients match.">

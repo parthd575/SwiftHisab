@@ -28,12 +28,12 @@ async function signOut() { if (await logout()) router.replace('/login'); }
     <section class="card divide-y divide-line">
       <p class="label !mb-0 p-4 pb-2">{{ t('mg.manage') }}</p>
       <RouterLink v-for="m in links" :key="m.to" :to="m.to" class="flex min-h-14 items-center gap-3 px-4">
-        <component :is="m.icon" class="size-6 text-accent" aria-hidden="true" /><span class="flex-1 font-medium">{{ t(m.label) }}</span><ChevronRight class="size-5 text-ink-2" aria-hidden="true" />
+        <component :is="m.icon" class="size-6 text-accent-strong" aria-hidden="true" /><span class="flex-1 font-medium">{{ t(m.label) }}</span><ChevronRight class="size-5 text-ink-2" aria-hidden="true" />
       </RouterLink>
     </section>
     <section class="card space-y-3 p-4">
       <p class="label">{{ t('more.language') }}</p>
-      <div class="flex gap-2"><Btn v-for="[c, l] in LANGS" :key="c" :variant="lang === c ? 'primary' : 'secondary'" class="flex-1" @click="setLang(c)">{{ l }}</Btn></div>
+      <div class="flex gap-2"><Btn v-for="[c, l] in LANGS" :key="c" :variant="lang === c ? 'selected' : 'secondary'" class="flex-1" @click="setLang(c)">{{ l }}</Btn></div>
       <Btn class="w-full" @click="toggleTheme">{{ t('more.theme') }}: {{ dark ? 'On' : 'Off' }}</Btn>
     </section>
     <Btn variant="secondary" class="w-full" @click="signOut"><LogOut class="size-5" aria-hidden="true" />{{ t('more.signout') }}</Btn>

@@ -45,7 +45,7 @@ const toggle = (id: string) => { picked.value = picked.value.includes(id) ? pick
         <p v-if="!others.length" class="rounded-ctl bg-sunk p-3 text-ink-2">{{ t('tbl.noOthers') }}</p>
         <template v-else>
           <div class="grid grid-cols-2 gap-2">
-            <Btn v-for="x in others" :key="x.id" :variant="picked.includes(x.id) ? 'primary' : 'secondary'" :aria-pressed="picked.includes(x.id)" class="justify-between" @click="toggle(x.id)">
+            <Btn v-for="x in others" :key="x.id" :variant="picked.includes(x.id) ? 'selected' : 'secondary'" :aria-pressed="picked.includes(x.id)" class="justify-between" @click="toggle(x.id)">
               <span>{{ x.name }}</span><Money :paise="x.runningTotalPaise ?? 0" class="text-sm font-normal" />
             </Btn>
           </div>

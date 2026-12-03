@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Armchair as EmptyArmchair } from 'lucide-vue-next';
+import { Armchair as EmptyArmchair, ArrowUpDown, Plus } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AsyncState from '../../shared/ui/AsyncState.vue';
@@ -8,7 +8,6 @@ import Sheet from '../../shared/ui/Sheet.vue';
 import GuestPicker from '../../shared/ui/GuestPicker.vue';
 import TableCard from './TableCard.vue';
 import { isGarden } from './status.ts';
-import Chip from '../../shared/ui/Chip.vue';
 import { TABLE_STATUS } from './status.ts';
 import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
@@ -86,19 +85,29 @@ function tap(x: TableRow) {
 
 <template>
   <main class="page">
-    <div class="mb-4 flex flex-wrap items-center gap-2" role="group" :aria-label="t('floor.filter')">
-      <button v-for="c in counts" :key="c.id" type="button" class="rounded-full outline-offset-2" :aria-pressed="status === c.id" @click="status = status === c.id ? 'all' : c.id">
-        <Chip :tone="c.tone" :icon="c.icon" class="num !py-1.5 transition" :class="status === c.id ? 'ring-2 ring-current' : 'opacity-80 hover:opacity-100'"><span class="font-bold">{{ c.n }}</span> {{ t(c.label) }}</Chip>
-      </button>
-      <select v-model="sort" class="field ml-auto !min-h-11 !w-auto" :aria-label="t('floor.sort')"><option v-for="[v, k] in SORTS" :key="v" :value="v">{{ t(k) }}</option></select>
-    </div>
-    <div v-if="floors.data.value?.length" class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="tablist">
-      <Btn v-for="f in [{ id: 'all', name: t('floor.mine') }, ...floors.data.value]" :key="f.id" :variant="floorId === f.id ? 'primary' : 'secondary'" role="tab" :aria-selected="floorId === f.id" class="shrink-0" @click="floorId = f.id">{{ f.name }}</Btn>
+    <!-- Rooms, then status counts. One row where there is room; two that scroll sideways on a phone, so tables start high. -->
+    <div class="mb-3 flex flex-col gap-2 xl:flex-row xl:items-center">
+      <div class="flex min-w-0 items-center gap-2">
+        <div v-if="floors.data.value?.length" class="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="tablist">
+          <Btn v-for="f in [{ id: 'all', name: t('floor.mine') }, ...floors.data.value]" :key="f.id" :variant="floorId === f.id ? 'selected' : 'secondary'" role="tab" :aria-selected="floorId === f.id" class="shrink-0" @click="floorId = f.id">{{ f.name }}</Btn>
+        </div>
+        <label class="relative ml-auto shrink-0 rounded-ctl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong xl:order-last">
+          <!-- Phone: an icon button with the native picker laid over it. -->
+          <span class="grid size-12 place-items-center sm:hidden" :class="sort === 'name' ? 'rounded-ctl bg-surface shadow-[var(--lift)]' : 'rounded-ctl bg-ink text-canvas'" aria-hidden="true"><ArrowUpDown class="size-5" /></span>
+          <select v-model="sort" class="field max-sm:absolute max-sm:inset-0 max-sm:opacity-0 sm:!w-auto" :aria-label="t('floor.sort')"><option v-for="[v, k] in SORTS" :key="v" :value="v">{{ t(k) }}</option></select>
+        </label>
+      </div>
+      <div class="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0.5 xl:flex-1" role="group" :aria-label="t('floor.filter')">
+        <button v-for="c in counts" :key="c.id" type="button" class="inline-flex min-h-11 shrink-0 items-center rounded-full" :aria-pressed="status === c.id" @click="status = status === c.id ? 'all' : c.id">
+          <span class="chip num !gap-1.5 !px-3 !py-1.5" :class="status === c.id ? 'bg-ink text-canvas' : ['bg-surface', 'text' in c ? c.text : 'text-ink']"><component :is="c.icon" v-if="c.icon" class="size-4" aria-hidden="true" /><b>{{ c.n }}</b>{{ t(c.label) }}</span>
+        </button>
+      </div>
+      <Btn v-if="cashier()" variant="primary" class="max-sm:hidden xl:ml-auto" :loading="takeaway.isPending.value" @click="takeaway.mutate()"><Plus class="size-5" aria-hidden="true" />{{ t('order.takeaway') }}</Btn>
     </div>
 
     <AsyncState :icon="EmptyArmchair" :q="tables" :is-empty="(d) => d.length === 0" :empty="t('floor.empty')" :hint="t('floor.emptyHint')">
       <p v-if="!visible.length" class="py-10 text-center text-ink-2">{{ t('floor.noMatch') }}</p>
-      <div v-roving="'[data-nav]'" class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
+      <div v-roving="'[data-nav]'" class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
         <div v-for="x in visible" :key="x.id" class="relative">
           <TableCard :table="x" :now="now" :slow-min="settings.kitchen.slowTableMin" :garden="isGarden(floorName(x.floorId))" class="w-full" @click="tap(x)" />
           <Btn v-if="x.status === 'cleaning'" variant="secondary" class="absolute inset-x-2 bottom-2 !min-h-11 bg-surface" :loading="ready.isPending.value && ready.variables.value?.id === x.id" @click.stop="ready.mutate(x)">{{ t('floor.ready') }}</Btn>

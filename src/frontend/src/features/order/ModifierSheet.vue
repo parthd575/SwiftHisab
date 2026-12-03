@@ -30,7 +30,7 @@ const price = computed(() => (props.item ? unitPrice(props.item, picked.value) :
     <div v-for="g in groups" :key="g.id" class="mb-4">
       <p class="label">{{ g.name }}<span v-if="g.minSelect"> · required</span></p>
       <div class="flex flex-wrap gap-2">
-        <Btn v-for="m in g.modifiers" :key="m.id" :variant="sel(m) ? 'primary' : 'secondary'" :aria-pressed="sel(m)" @click="toggle(g, m)">
+        <Btn v-for="m in g.modifiers" :key="m.id" :variant="sel(m) ? 'selected' : 'secondary'" :aria-pressed="sel(m)" @click="toggle(g, m)">
           {{ localName(m) }}<span v-if="m.priceDeltaPaise" class="num text-sm opacity-80">+<Money :paise="m.priceDeltaPaise" /></span>
         </Btn>
       </div>

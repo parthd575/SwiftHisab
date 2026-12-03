@@ -40,7 +40,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     <div class="mb-5 flex h-6 items-center justify-center gap-3.5" :class="{ shake: shaking }" role="status" :aria-busy="busy || undefined"
       :aria-label="t('pin.entered', { n: pin.length })">
       <span v-for="i in dots" :key="i" class="size-5 rounded-full border-2 transition duration-150"
-        :class="[i <= pin.length ? (bad ? 'border-danger bg-danger' : 'scale-110 border-accent bg-accent') : bad ? 'border-danger' : 'border-ink-2', busy ? 'animate-pulse' : '']" />
+        :class="[i <= pin.length ? (bad ? 'border-danger bg-danger' : 'scale-110 border-accent-strong bg-accent') : bad ? 'border-danger' : 'border-ink-2', busy ? 'animate-pulse' : '']" />
     </div>
     <div class="grid grid-cols-3 gap-2.5">
       <button v-for="d in ['1','2','3','4','5','6','7','8','9']" :key="d" type="button" class="btn btn-secondary !min-h-16 text-[22px] num hover:bg-sunk active:!bg-accent-soft" @click="press(d)">{{ d }}</button>

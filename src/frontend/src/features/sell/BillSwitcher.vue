@@ -32,7 +32,7 @@ const hold = () => { open.value = false; emit('hold'); };
 <template>
   <button type="button" class="flex min-h-12 w-full items-center gap-2 rounded-ctl bg-sunk px-3 text-left text-ink transition hover:bg-line active:scale-[.99]"
     aria-haspopup="dialog" :aria-expanded="open" @click="open = true">
-    <ReceiptText class="size-5 shrink-0 text-accent" aria-hidden="true" />
+    <ReceiptText class="size-5 shrink-0 text-accent-strong" aria-hidden="true" />
     <span class="sr-only">{{ t('sell.bills') }}: </span>
     <span class="truncate font-semibold">{{ t('sell.billN', { n: index + 1 }) }}</span>
     <span v-if="bills[index]?.subtotalPaise" class="num shrink-0 text-ink-2">{{ formatMoney(bills[index]!.subtotalPaise) }}</span>
@@ -45,7 +45,7 @@ const hold = () => { open.value = false; emit('hold'); };
     <ul v-roving="'[data-nav]'" class="space-y-2">
       <li v-for="(b, n) in bills" :key="b.id">
         <button type="button" data-nav class="flex min-h-16 w-full items-center gap-3 rounded-card border p-3 text-left transition active:scale-[.99]"
-          :class="b.id === current ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-sunk'"
+          :class="b.id === current ? 'border-accent-strong bg-accent-soft' : 'border-line bg-surface hover:bg-sunk'"
           :aria-current="b.id === current || undefined" :autofocus="b.id === current || undefined" @click="pick(b.id)">
           <span class="num grid size-10 shrink-0 place-items-center rounded-full font-bold" :class="b.id === current ? 'bg-accent text-accent-ink' : 'bg-sunk text-ink-2'" aria-hidden="true">
             <Check v-if="b.id === current" class="size-5" /><template v-else>{{ n + 1 }}</template>

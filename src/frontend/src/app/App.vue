@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { Search } from 'lucide-vue-next';
+import { Search, Moon, Sun } from 'lucide-vue-next';
+import { useTheme } from '../shared/lib/prefs.ts';
 import { roleAtLeast } from '@pos/shared';
 import ToastHost from '../shared/ui/ToastHost.vue';
 import ApprovalSheet from '../shared/ui/ApprovalSheet.vue';
@@ -34,6 +35,7 @@ function skip() { const m = document.querySelector<HTMLElement>('main'); m?.setA
 const showShell = computed(() => !route.meta.bare && !!session.me);
 // Role decides which destinations exist, so nobody sees buttons that would only say "no".
 const navEl = ref<HTMLElement | null>(null);
+const { dark, toggle: toggleTheme } = useTheme();
 const navShift = useNavAnchor(navEl);
 const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!n.min || (role() && roleAtLeast(role()!, n.min)))), MORE]);
 </script>
@@ -46,17 +48,17 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
       <div class="sticky top-0 z-30">
       <ImpersonationBanner />
       <SubscriptionBanner />
-      <header class="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:px-8">
-        <!-- Phone: the business name gets its own line (full width), with plan and sync status beneath it. -->
-        <span class="flex min-w-0 flex-1 flex-col gap-1 py-1.5 lg:hidden"><span class="truncate text-base font-semibold leading-tight" :title="outletName()">{{ outletName() }}</span>
-          <span class="flex items-center gap-1.5"><SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact /><ConnectionPill /></span></span>
-        <h1 class="hidden text-xl font-bold tracking-tight lg:block">{{ route.meta.title ? t(route.meta.title) : '' }}</h1>
-        <div class="flex shrink-0 items-center gap-2">
-          <span class="hidden lg:contents"><ConnectionPill /></span>
-          <button type="button" class="btn btn-secondary !min-h-11 gap-2 !px-3" :aria-label="t('sc.searchLabel')" :title="t('sc.search.open')" @click="paletteOpen = true">
-            <Search class="size-5" aria-hidden="true" /><span class="hidden font-normal text-ink-2 lg:inline">{{ t('sc.searchLabel') }}</span><Kbd keys="/" />
-          </button>
-        </div>
+      <!-- One line at every width: where you are, whether it is saved, and search. -->
+      <header class="flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:px-5">
+        <h1 v-if="route.meta.title" class="hidden shrink-0 text-xl font-bold lg:block">{{ t(route.meta.title) }}</h1>
+        <p class="min-w-0 flex-1 truncate font-semibold lg:font-normal lg:text-ink-2" :title="outletName()">{{ outletName() }}</p>
+        <SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact class="lg:hidden" />
+        <SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" class="max-lg:hidden" />
+        <ConnectionPill />
+        <button type="button" class="btn btn-ghost !min-h-11 !min-w-11 shrink-0 !px-0 max-lg:!hidden" :aria-label="t('more.theme')" :title="t('more.theme')" :aria-pressed="dark" @click="toggleTheme"><component :is="dark ? Sun : Moon" class="size-5" aria-hidden="true" /></button>
+        <button type="button" class="btn btn-secondary !min-h-11 shrink-0 gap-2 !px-3" :aria-label="t('sc.searchLabel')" :title="t('sc.search.open')" @click="paletteOpen = true">
+          <Search class="size-5" aria-hidden="true" /><span class="hidden font-normal text-ink-2 lg:inline">{{ t('sc.searchLabel') }}</span><Kbd keys="/" />
+        </button>
       </header>
       </div>
       <RouterView />
@@ -64,8 +66,8 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
   </div>
   <template v-else><ImpersonationBanner /><SubscriptionBanner v-if="session.me" /><RouterView /></template>
   <nav v-if="showShell" ref="navEl" class="fixed inset-x-0 bottom-0 z-30 grid will-change-transform border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" :style="{ gridTemplateColumns: `repeat(${phoneItems.length}, 1fr)`, transform: navShift ? `translateY(${navShift}px)` : undefined }" aria-label="Main">
-    <RouterLink v-for="n in phoneItems" :key="n.to" :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm text-ink-2" active-class="!text-accent-strong font-semibold">
-      <component :is="n.icon" class="size-6" aria-hidden="true" />{{ t(n.label) }}
+    <RouterLink v-for="n in phoneItems" :key="n.to" :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink-2" active-class="nav-on">
+      <span class="grid h-8 w-14 place-items-center rounded-full"><component :is="n.icon" class="size-6" aria-hidden="true" /></span>{{ t(n.label) }}
     </RouterLink>
   </nav>
   <PullToRefresh v-if="showShell" />

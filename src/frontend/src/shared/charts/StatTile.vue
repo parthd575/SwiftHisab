@@ -13,7 +13,7 @@ const text = computed(() => (d.value.pct === null ? (d.value.dir === 'up' ? 'new
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'div'" :to="to" class="card flex flex-col justify-between gap-3 p-4" :class="to && 'transition-colors hover:border-accent hover:bg-sunk'">
+  <component :is="to ? RouterLink : 'div'" :to="to" class="card flex flex-col justify-between gap-3 p-4" :class="to && 'transition-colors hover:border-accent-strong hover:bg-sunk'">
     <div class="flex items-start justify-between gap-2"><p class="eyebrow">{{ label }}</p><Sparkline v-if="trend && trend.length > 1" :values="trend" /></div>
     <p class="kpi num whitespace-nowrap text-2xl xl:text-3xl">{{ value }}</p>
     <p class="flex items-center gap-1.5 text-sm" :class="d.dir === 'flat' ? 'text-ink-2' : good ? 'text-ok' : 'text-danger'">

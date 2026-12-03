@@ -58,8 +58,8 @@ void outletKey;
       <div class="w-full sm:w-72"><Segmented v-model="filter" :options="[{ value: 'all', label: t('cust.all') }, { value: 'low', label: t('stock.low') }]" :label="t('nav.products')" /></div>
     </div>
     <div class="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" :aria-label="t('mg.category')">
-      <Btn role="tab" :aria-selected="cat === 'all'" :variant="cat === 'all' ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = 'all'">{{ t('cust.all') }}</Btn>
-      <Btn v-for="c in cats.items.value" :key="c.id" role="tab" :aria-selected="cat === c.id" :variant="cat === c.id ? 'primary' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = c.id">{{ localName(c) }}</Btn>
+      <Btn role="tab" :aria-selected="cat === 'all'" :variant="cat === 'all' ? 'selected' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = 'all'">{{ t('cust.all') }}</Btn>
+      <Btn v-for="c in cats.items.value" :key="c.id" role="tab" :aria-selected="cat === c.id" :variant="cat === c.id ? 'selected' : 'secondary'" class="shrink-0 !min-h-11" @click="cat = c.id">{{ localName(c) }}</Btn>
       <Btn class="shrink-0 !min-h-11" :aria-label="t('mg.newCategory')" @click="editingCat = { cat: null }"><Plus class="size-5" aria-hidden="true" />{{ t('mg.newCategory') }}</Btn>
       <Btn v-if="selectedCat" class="shrink-0 !min-h-11" :aria-label="t('mg.editCategory')" @click="editingCat = { cat: selectedCat }"><Pencil class="size-5" aria-hidden="true" /></Btn>
     </div>

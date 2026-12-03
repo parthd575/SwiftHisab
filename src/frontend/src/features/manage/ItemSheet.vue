@@ -54,7 +54,7 @@ function submit() {
     <Switch v-model="f.isFavourite"><span class="block font-medium">{{ t('mg.favourite') }}</span><span class="block text-sm font-normal text-ink-2">{{ t('mg.favouriteHint') }}</span></Switch>
     <div v-if="groups.length">
       <p class="label">{{ t('mg.pickChoices') }}</p>
-      <div class="flex flex-wrap gap-2"><Btn v-for="g in groups" :key="g.id" :variant="f.groupIds.includes(g.id) ? 'primary' : 'secondary'" :aria-pressed="f.groupIds.includes(g.id)" @click="toggleGroup(g.id)">{{ g.name }}</Btn></div>
+      <div class="flex flex-wrap gap-2"><Btn v-for="g in groups" :key="g.id" :variant="f.groupIds.includes(g.id) ? 'selected' : 'secondary'" :aria-pressed="f.groupIds.includes(g.id)" @click="toggleGroup(g.id)">{{ g.name }}</Btn></div>
     </div>
   </FormSheet>
 </template>

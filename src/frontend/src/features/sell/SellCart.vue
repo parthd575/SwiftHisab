@@ -30,29 +30,32 @@ const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalP
       <span class="min-w-0 flex-1 truncate">{{ order.customer?.name ?? t('cust.walkIn') }}</span>
       <Chip v-if="order.customer && order.customer.balancePaise > 0" tone="danger">{{ t('cust.owes') }} <Money :paise="order.customer.balancePaise" /></Chip>
     </button>
-    <ul v-if="lines.length" class="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
+    <TransitionGroup v-if="lines.length" tag="ul" name="line" class="relative min-h-0 flex-1 divide-y divide-line overflow-y-auto">
       <CartLine v-for="l in lines" :key="l.id" :line="l" :locked="billed" :left="onHand?.get(l.menuItemId)" @qty="(n) => $emit('qty', l, n)" @edit="$emit('edit', l)" @remove="$emit('remove', l)" />
-    </ul>
+    </TransitionGroup>
     <p v-else class="flex-1 p-6 text-center text-ink-2">{{ t('sell.empty') }}</p>
     <div v-if="billed" class="space-y-2 rounded-ctl bg-info-soft p-3 text-sm text-info" role="status">
       <p>{{ canEdit ? t('sell.billedEdit') : t('sell.billed') }}</p>
       <Btn v-if="canEdit" class="w-full" @click="$emit('reopen')"><Pencil class="size-4" aria-hidden="true" />{{ t('sell.editBill') }}</Btn>
     </div>
-    <dl class="space-y-1 border-t border-line pt-3">
+    <!-- Pinned: in the phone sheet a long bill scrolls behind the total and the pay key. -->
+    <div class="sticky bottom-0 space-y-3 border-t border-line bg-surface pb-1 pt-3">
+    <dl class="space-y-0.5 text-sm">
       <div v-if="invoice?.discountPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.discount') }}</dt><dd>−<Money :paise="invoice.discountPaise" /></dd></div>
       <div v-if="gst && inclusive && taxable" class="flex justify-between text-ink-2"><dt>{{ t('bill.taxable') }}</dt><dd><Money :paise="taxable" /></dd></div>
       <div v-if="gst" class="flex justify-between text-ink-2"><dt>{{ t('bill.tax') }}<template v-if="gstRates">{{ ' ' + gstRates }}</template><template v-if="inclusive"> ({{ t('bill.included') }})</template></dt><dd><Money :paise="gst" /></dd></div>
       <div v-if="!invoice && totals?.roundOffPaise" class="flex justify-between text-ink-2"><dt>{{ t('bill.roundOff') }}</dt><dd><Money :paise="totals.roundOffPaise" /></dd></div>
-      <div class="flex items-baseline justify-between text-2xl font-bold"><dt>{{ t('sell.total') }}</dt><dd><Money :paise="payable" /></dd></div>
+      <div class="flex items-baseline justify-between gap-3"><dt class="text-lg font-semibold">{{ t('sell.total') }}</dt><dd class="text-4xl font-bold tracking-tight"><Money :paise="payable" /></dd></div>
       <div v-if="paidSoFar" class="flex justify-between text-ok"><dt>{{ t('sell.paidSoFar') }}</dt><dd>−<Money :paise="paidSoFar" /></dd></div>
     </dl>
-    <div class="grid gap-2" :class="hold ? 'grid-cols-[auto_auto_1fr]' : 'grid-cols-[auto_1fr]'">
-      <Btn v-if="hold" lg class="!px-4" :disabled="!lines.length" :aria-label="t('sell.hold')" :title="`${t('sell.hold')} (Alt+N)`" @click="$emit('hold')"><CirclePause class="size-5" aria-hidden="true" /></Btn>
-      <Btn lg class="!px-4" :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>
-      <Btn variant="primary" lg class="min-w-0 !px-3" :disabled="!lines.length" :loading="charging" @click="$emit('charge')">
-        <!-- Label and amount each stay whole: when both do not fit (a long label, three buttons), the amount moves under the label. -->
-        <span class="flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 leading-tight"><span class="whitespace-nowrap">{{ billed ? t('sell.collect') : (chargeLabel ?? t('sell.charge')) }}</span><Money :paise="payable" class="whitespace-nowrap" /></span>
-      </Btn>
+    <!-- Side actions are named, not guessed from icons; taking the money is the one big green key, always at the bottom. -->
+    <div class="grid auto-cols-fr grid-flow-col gap-2">
+      <Btn v-if="hold" :disabled="!lines.length" :title="`${t('sell.hold')} (Alt+N)`" :aria-label="t('sell.hold')" @click="$emit('hold')"><CirclePause class="size-5" aria-hidden="true" />{{ t('sell.holdShort') }}</Btn>
+      <Btn :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : undefined" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" />{{ t('bill.discount') }}</Btn>
+    </div>
+    <Btn variant="pay" lg class="!min-h-16 w-full" :disabled="!lines.length" :loading="charging" @click="$emit('charge')">
+      <span class="flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 text-xl leading-tight"><span class="whitespace-nowrap">{{ billed ? t('sell.collect') : (chargeLabel ?? t('sell.charge')) }}</span><Money :paise="payable" class="whitespace-nowrap" /></span>
+    </Btn>
     </div>
   </section>
 </template>
