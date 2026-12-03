@@ -47,9 +47,12 @@ const payable = computed(() => invoice.value?.totalPaise ?? props.totals?.totalP
       <div v-if="paidSoFar" class="flex justify-between text-ok"><dt>{{ t('sell.paidSoFar') }}</dt><dd>−<Money :paise="paidSoFar" /></dd></div>
     </dl>
     <div class="grid gap-2" :class="hold ? 'grid-cols-[auto_auto_1fr]' : 'grid-cols-[auto_1fr]'">
-      <Btn v-if="hold" lg :disabled="!lines.length" :aria-label="t('sell.hold')" :title="`${t('sell.hold')} (Alt+N)`" @click="$emit('hold')"><CirclePause class="size-5" aria-hidden="true" /></Btn>
-      <Btn lg :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>
-      <Btn variant="primary" lg :disabled="!lines.length" :loading="charging" @click="$emit('charge')">{{ billed ? t('sell.collect') : (chargeLabel ?? t('sell.charge')) }} · <Money :paise="payable" /></Btn>
+      <Btn v-if="hold" lg class="!px-4" :disabled="!lines.length" :aria-label="t('sell.hold')" :title="`${t('sell.hold')} (Alt+N)`" @click="$emit('hold')"><CirclePause class="size-5" aria-hidden="true" /></Btn>
+      <Btn lg class="!px-4" :disabled="!lines.length || (billed && !owner)" :aria-label="billed ? t('bill.changeTitle') : t('bill.discount')" @click="$emit('discount')"><Percent class="size-5" aria-hidden="true" /></Btn>
+      <Btn variant="primary" lg class="min-w-0 !px-3" :disabled="!lines.length" :loading="charging" @click="$emit('charge')">
+        <!-- Label and amount each stay whole: when both do not fit (a long label, three buttons), the amount moves under the label. -->
+        <span class="flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 leading-tight"><span class="whitespace-nowrap">{{ billed ? t('sell.collect') : (chargeLabel ?? t('sell.charge')) }}</span><Money :paise="payable" class="whitespace-nowrap" /></span>
+      </Btn>
     </div>
   </section>
 </template>
