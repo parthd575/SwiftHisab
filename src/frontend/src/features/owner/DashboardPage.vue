@@ -52,14 +52,15 @@ const chain = useQuery({ queryKey: ['audit-verify'], queryFn: () => get<{ ok: bo
 
 const against = computed(() => (preset.value === 'today' ? t('dash.vsYesterday') : t('dash.vsPrev', { n: range.value?.days ?? 7 })));
 const rupees = (p: number) => formatRupees(p);
+const day = (iso: string) => shortDate(iso).replaceAll(' ', '\u00a0'); // stays on one line in the narrow table
 
 // Trend: daily net for multi-day ranges; for "today" a single point is meaningless, so show sales accumulating through the day.
 const trend = computed(() => {
   const o = ov.data.value; if (!o) return null;
-  if (o.range.days > 1) return { values: o.daily.map((d) => d.netPaise), labels: o.daily.map((d) => shortDate(d.date)), previous: o.previousDaily.map((d) => d.netPaise), name: t('dash.thisPeriod'), prevName: t('dash.previous') };
+  if (o.range.days > 1) return { values: o.daily.map((d) => d.netPaise), labels: o.daily.map((d) => day(d.date)), previous: o.previousDaily.map((d) => d.netPaise), previousLabels: o.previousDaily.map((d) => day(d.date)), name: t('dash.lastDays', { n: o.range.days }), prevName: t('dash.daysBefore', { n: o.range.days }) };
   const last = Math.max(0, ...o.hourly.filter((h) => h.netPaise !== 0).map((h) => h.hour));
   let run = 0; const hrs = o.hourly.slice(0, last + 1);
-  return { values: hrs.map((h) => (run += h.netPaise)), labels: hrs.map((h) => hourLabel(h.hour)), previous: undefined, name: t('dash.sofar'), prevName: '' };
+  return { values: hrs.map((h) => (run += h.netPaise)), labels: hrs.map((h) => hourLabel(h.hour)), previous: undefined, previousLabels: undefined, name: t('dash.sofar'), prevName: '' };
 });
 const hours = computed(() => {
   const h = ov.data.value?.hourly ?? []; const live = h.filter((x) => x.netPaise !== 0).map((x) => x.hour);
@@ -111,14 +112,14 @@ const EXCEPTION_LINKS: Record<string, string> = { 'invoice.credit_note_issued': 
       <template #default="{ data: o }">
         <div v-if="o.kpis.bills === 0 && o.kpis.netSalesPaise === 0 && !o.topItems.length" class="card p-10 text-center"><p class="text-lg font-semibold">{{ t('dash.empty') }}</p><p class="text-ink-2">{{ t('dash.emptyHint') }}</p></div>
         <div v-else class="grid gap-4 transition-opacity lg:grid-cols-12" :class="ov.isFetching.value ? 'opacity-60' : ''">
-          <ChartCard class="lg:col-span-8" :title="t('dash.sales')" :table="trend ? { columns: ['', trend.name, ...(trend.previous ? [trend.prevName] : [])], rows: trend.labels.map((l, i) => [l, rupees(trend!.values[i]!), ...(trend!.previous ? [rupees(trend!.previous[i] ?? 0)] : [])]) } : undefined">
+          <ChartCard class="lg:col-span-8" :title="t('dash.sales')" :table="trend ? { columns: ['', trend.name, ...(trend.previous ? ['', trend.prevName] : [])], rows: trend.labels.map((l, i) => [l, rupees(trend!.values[i]!), ...(trend!.previous ? [trend!.previousLabels[i] ?? '', rupees(trend!.previous[i] ?? 0)] : [])]) } : undefined">
             <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-1">
               <p class="num text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{{ rupees(o.kpis.netSalesPaise) }}</p>
               <p v-if="delta1" class="mb-1.5 flex items-center gap-1 font-semibold" :class="delta1.dir === 'down' ? 'text-danger' : delta1.dir === 'up' ? 'text-ok' : 'text-ink-2'">
                 <component :is="delta1.dir === 'down' ? ArrowDownRight : ArrowUpRight" class="size-5" aria-hidden="true" /><span class="num">{{ delta1.pct === null ? 'new' : `${delta1.pct > 0 ? '+' : ''}${delta1.pct.toFixed(1)}%` }}</span><span class="font-normal text-ink-2">{{ against }}</span>
               </p>
             </div>
-            <LineChart v-if="trend" :values="trend.values" :labels="trend.labels" :name="trend.name" :previous="trend.previous" :previous-name="trend.prevName" :format="rupees" :partial-last="o.range.days > 1" />
+            <LineChart v-if="trend" :values="trend.values" :labels="trend.labels" :name="trend.name" :previous="trend.previous" :previous-name="trend.prevName" :previous-labels="trend.previousLabels" :format="rupees" :partial-last="o.range.days > 1" />
           </ChartCard>
 
           <div class="grid grid-cols-2 gap-4 lg:col-span-4">

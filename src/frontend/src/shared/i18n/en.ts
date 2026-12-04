@@ -32,7 +32,7 @@ export const en = {
   'dash.sales': 'Net sales', 'dash.bills': 'Bills', 'dash.avg': 'Average bill', 'dash.discounts': 'Discounts given', 'dash.tax': 'GST collected', 'dash.byHour': 'Sales by hour', 'dash.byHourSub': 'Your busiest hour is highlighted',
   'dash.paidBills': 'Paid bills',
   'dash.top': 'Top items', 'dash.topSub': 'By revenue before tax', 'dash.payments': 'Payment methods', 'dash.channels': 'Order channels', 'dash.live': 'Live now', 'dash.tablesBusy': 'Tables in use', 'dash.kitchen': 'In the kitchen',
-  'dash.empty': 'No sales in this period yet', 'dash.emptyHint': 'Bills you generate will show up here within seconds.', 'dash.previous': 'Previous period', 'dash.thisPeriod': 'This period', 'dash.sofar': 'Sales so far',
+  'dash.empty': 'No sales in this period yet', 'dash.emptyHint': 'Bills you generate will show up here within seconds.', 'dash.lastDays': 'Last {n} days', 'dash.daysBefore': '{n} days before that', 'dash.sofar': 'Sales so far',
   'dash.sold': '{n} sold', 'dash.audit': 'Audit verified', 'dash.auditBad': 'Audit broken', 'dash.noData': 'Nothing to show', 'ch.dine_in': 'Dine-in', 'ch.takeaway': 'Takeaway', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',
   'login.title': 'Sign in', 'login.outlet': 'Business code', 'login.staff': 'Staff code', 'login.pin': 'Enter your PIN',
   'login.owner': 'Admin login', 'login.staffMode': 'Staff PIN login', 'login.email': 'Email', 'login.password': 'Password', 'login.submit': 'Sign in',

@@ -34,7 +34,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'dash.sales': 'नेट बिक्री', 'dash.bills': 'बिल', 'dash.avg': 'औसत बिल', 'dash.discounts': 'दी गई छूट', 'dash.tax': 'वसूला गया GST', 'dash.byHour': 'घंटे के हिसाब से बिक्री', 'dash.byHourSub': 'सबसे व्यस्त घंटा हाइलाइट है',
   'dash.paidBills': 'चुकाए गए बिल',
   'dash.top': 'टॉप आइटम', 'dash.topSub': 'टैक्स से पहले की कमाई के हिसाब से', 'dash.payments': 'भुगतान के तरीके', 'dash.channels': 'ऑर्डर चैनल', 'dash.live': 'अभी लाइव', 'dash.tablesBusy': 'टेबल जो भरी हैं', 'dash.kitchen': 'किचन में',
-  'dash.empty': 'इस अवधि में अभी कोई बिक्री नहीं', 'dash.emptyHint': 'आप जो बिल बनाएंगे वे कुछ ही सेकंड में यहाँ दिखेंगे।', 'dash.previous': 'पिछली अवधि', 'dash.thisPeriod': 'यह अवधि', 'dash.sofar': 'अब तक की बिक्री',
+  'dash.empty': 'इस अवधि में अभी कोई बिक्री नहीं', 'dash.emptyHint': 'आप जो बिल बनाएंगे वे कुछ ही सेकंड में यहाँ दिखेंगे।', 'dash.lastDays': 'पिछले {n} दिन', 'dash.daysBefore': 'उससे पहले के {n} दिन', 'dash.sofar': 'अब तक की बिक्री',
   'dash.sold': '{n} बिके', 'dash.audit': 'ऑडिट सही', 'dash.auditBad': 'ऑडिट में गड़बड़', 'dash.noData': 'दिखाने को कुछ नहीं', 'ch.dine_in': 'डाइन-इन', 'ch.takeaway': 'टेकअवे', 'ch.zomato': 'ज़ोमैटो', 'ch.swiggy': 'स्विगी',
   'login.title': 'साइन इन', 'login.outlet': 'बिज़नेस कोड', 'login.staff': 'स्टाफ कोड', 'login.pin': 'अपना पिन दर्ज करें',
   'login.owner': 'एडमिन लॉगिन', 'login.staffMode': 'स्टाफ पिन लॉगिन', 'login.email': 'ईमेल', 'login.password': 'पासवर्ड', 'login.submit': 'साइन इन',

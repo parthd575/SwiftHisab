@@ -4,7 +4,7 @@ import { compactMoney, niceScale } from './format.ts';
 import { hideTip, showTip } from './tip.ts';
 
 /** Area line for one series with an optional dashed comparison. Crosshair snaps to the nearest x; arrow keys do the same. */
-const props = defineProps<{ values: number[]; labels: string[]; name: string; previous?: number[]; previousName?: string; format: (v: number) => string; height?: number; partialLast?: boolean }>();
+const props = defineProps<{ values: number[]; labels: string[]; name: string; previous?: number[]; previousName?: string; previousLabels?: string[]; format: (v: number) => string; height?: number; partialLast?: boolean }>();
 const root = ref<HTMLDivElement>();
 const svg = ref<SVGSVGElement>();
 const w = ref(640);
@@ -28,8 +28,9 @@ const xTicks = computed(() => { const k = Math.min(n.value, w.value < 480 ? 4 : 
 function at(i: number) {
   active.value = i;
   const r = svg.value!.getBoundingClientRect();
-  const rows = [{ label: props.name, value: props.format(props.values[i]!), color: 'var(--s1)' }];
-  if (props.previous) rows.push({ label: props.previousName ?? '', value: props.format(props.previous[i] ?? 0), color: 'var(--ink-2)', dashed: true } as never);
+  // A comparison point is a different day from the one in the tip's title, so it is labelled with its own date.
+  const rows = [{ label: props.previousLabels ? '' : props.name, value: props.format(props.values[i]!), color: 'var(--s1)' }];
+  if (props.previous) rows.push({ label: props.previousLabels?.[i] ?? props.previousName ?? '', value: props.format(props.previous[i] ?? 0), color: 'var(--ink-2)', dashed: true } as never);
   showTip(r.left + x(i), r.top + y(props.values[i]!), `${props.labels[i] ?? ''}${props.partialLast && i === n.value - 1 ? ' · so far' : ''}`, rows);
 }
 function move(e: PointerEvent) {

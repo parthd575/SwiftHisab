@@ -34,7 +34,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'dash.sales': 'ચોખ્ખું વેચાણ', 'dash.bills': 'બિલ', 'dash.avg': 'સરેરાશ બિલ', 'dash.discounts': 'આપેલ ડિસ્કાઉન્ટ', 'dash.tax': 'લીધેલ GST', 'dash.byHour': 'કલાક મુજબ વેચાણ', 'dash.byHourSub': 'સૌથી વ્યસ્ત કલાક હાઇલાઇટ છે',
   'dash.paidBills': 'ચૂકવેલા બિલ',
   'dash.top': 'ટોચની આઈટમ', 'dash.topSub': 'ટેક્સ પહેલાંની આવક મુજબ', 'dash.payments': 'ચુકવણી રીતો', 'dash.channels': 'ઓર્ડર માધ્યમ', 'dash.live': 'હમણાં લાઇવ', 'dash.tablesBusy': 'વપરાશમાં ટેબલ', 'dash.kitchen': 'રસોડામાં',
-  'dash.empty': 'આ સમયગાળામાં હજી વેચાણ નથી', 'dash.emptyHint': 'તમે બનાવેલા બિલ થોડી સેકન્ડમાં અહીં દેખાશે.', 'dash.previous': 'પાછલો સમયગાળો', 'dash.thisPeriod': 'આ સમયગાળો', 'dash.sofar': 'અત્યાર સુધીનું વેચાણ',
+  'dash.empty': 'આ સમયગાળામાં હજી વેચાણ નથી', 'dash.emptyHint': 'તમે બનાવેલા બિલ થોડી સેકન્ડમાં અહીં દેખાશે.', 'dash.lastDays': 'છેલ્લા {n} દિવસ', 'dash.daysBefore': 'તે પહેલાંના {n} દિવસ', 'dash.sofar': 'અત્યાર સુધીનું વેચાણ',
   'dash.sold': '{n} વેચાઈ', 'dash.audit': 'ઓડિટ ચકાસાયું', 'dash.auditBad': 'ઓડિટ તૂટ્યું', 'dash.noData': 'બતાવવા કંઈ નથી', 'ch.dine_in': 'ડાઇન-ઇન', 'ch.takeaway': 'ટેકઅવે', 'ch.zomato': 'Zomato', 'ch.swiggy': 'Swiggy',
   'login.title': 'સાઇન ઇન', 'login.outlet': 'બિઝનેસ કોડ', 'login.staff': 'સ્ટાફ કોડ', 'login.pin': 'તમારો પિન દાખલ કરો',
   'login.owner': 'એડમિન લૉગિન', 'login.staffMode': 'સ્ટાફ પિન લૉગિન', 'login.email': 'ઇમેઇલ', 'login.password': 'પાસવર્ડ', 'login.submit': 'સાઇન ઇન',

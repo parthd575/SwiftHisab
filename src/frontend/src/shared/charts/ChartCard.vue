@@ -16,7 +16,7 @@ const asTable = ref(false);
       </button>
     </header>
     <div v-if="table && asTable" class="max-h-72 overflow-auto">
-      <table class="w-full text-sm"><thead class="text-left text-ink-2"><tr><th v-for="c in table.columns" :key="c" class="pb-2 pr-3 font-medium">{{ c }}</th></tr></thead>
+      <table class="w-full text-sm"><thead class="text-left text-ink-2"><tr><th v-for="(c, i) in table.columns" :key="i" class="pb-2 pr-3 font-medium">{{ c }}</th></tr></thead>
         <tbody class="divide-y divide-line"><tr v-for="(r, i) in table.rows" :key="i"><td v-for="(c, j) in r" :key="j" class="num py-1.5 pr-3">{{ c }}</td></tr></tbody></table>
     </div>
     <slot v-else />
