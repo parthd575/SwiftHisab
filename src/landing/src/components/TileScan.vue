@@ -17,7 +17,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 <template>
   <h3>The phone camera is the scanner</h3>
   <p class="mt-2">Use it to sell, or to add a new product.</p>
-  <div class="relative mt-5 flex h-36 flex-1 max-h-52 items-stretch justify-center gap-[3px] overflow-hidden rounded-xl bg-white px-5 py-4" aria-hidden="true">
+  <div class="relative mt-5 flex min-h-36 flex-1 max-h-52 items-stretch justify-center gap-[3px] overflow-hidden rounded-xl bg-white px-5 py-4" aria-hidden="true">
     <span v-for="(w, i) in bars" :key="i" :class="i % 2 ? 'bg-transparent' : 'bg-ink'" :style="{ width: `${w * 2.5}px` }" />
     <span class="absolute inset-x-3 top-3 h-0.5 bg-void transition-[transform,opacity]" :class="scanning ? 'translate-y-[7rem] opacity-100 duration-700 ease-linear' : 'translate-y-0 opacity-0 duration-0'" />
   </div>

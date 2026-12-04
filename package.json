@@ -29,7 +29,8 @@
     "test:all": "npm test && npm run test:web && npm test -w @pos/landing",
     "reload": "git pull && pm2 restart 0 && pm2 logs 0",
     "dev:landing": "npm run dev -w @pos/landing",
-    "build:landing": "npm run build -w @pos/landing"
+    "build:landing": "npm run build -w @pos/landing",
+    "deploy:landing": "npm run deploy -w @pos/landing"
   },
   "description": "SwiftHisab: point-of-sale for restaurants, kirana stores and garages in India (GST-ready billing, stock, credit, reports)."
 }

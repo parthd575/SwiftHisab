@@ -3,11 +3,13 @@ import LiveCounter from './LiveCounter.vue';
 </script>
 
 <template>
-  <section id="counter" class="section on-dark ledger text-on-carbon" aria-labelledby="counter-title">
+  <section id="counter" class="section" aria-labelledby="counter-title">
     <div class="wrap">
-      <h2 id="counter-title">Run the counter yourself</h2>
-      <p class="lede mt-5">Tap dishes, send them to the kitchen and record a UPI payment. It plays by itself until you touch it, and the figures are sample data.</p>
-      <div class="mt-9"><LiveCounter /></div>
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <h2 id="counter-title">Make a bill <em class="!inline">right here</em></h2>
+        <p class="lede">Tap dishes, send them to the kitchen and take a UPI payment. It plays by itself until you touch it.</p>
+      </div>
+      <div class="mt-10"><LiveCounter /></div>
     </div>
   </section>
 </template>

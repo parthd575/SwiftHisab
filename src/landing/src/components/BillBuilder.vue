@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { m } from 'motion-v';
+import ThermalPrinter from './ThermalPrinter.vue';
 import { computeInvoice, formatInvoiceNumber } from '@pos/shared';
 import { formatMoney, toLines } from '../lib/bill.ts';
 
@@ -17,20 +18,22 @@ const options = [
 ];
 const bill = computed(() => computeInvoice({ lines: toLines({ paneer: 1, khichdi: 2, coffee: 2, naan: 3 }), pricesIncludeTax: inclusive.value, taxMode: composition.value ? 'composition' : 'regular', discount: discount.value ? { type: 'percent', bps: 1000 } : null, serviceChargeBps: service.value ? 500 : 0 }));
 const number = computed(() => formatInvoiceNumber(composition.value ? 'bill_of_supply' : 'tax_invoice', 'SBR', '2627', 142));
+// Any change reprints the bill.
+const job = computed(() => [inclusive, composition, service, discount, paper].map((r) => Number(r.value)).join('-'));
 const money = (p: number) => formatMoney(p).replace('₹', '');
 </script>
 
 <template>
   <section id="gst" class="section" aria-labelledby="gst-title">
-    <div class="wrap grid items-start gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
+    <div class="wrap grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
       <div>
-        <h2 id="gst-title">Flip a setting. The bill stays right.</h2>
-        <p class="lede mt-5">This receipt is computed by the same tax code that runs inside SwiftHisab, in whole paise, so the total on screen is the total on paper.</p>
+        <h2 id="gst-title">Change a GST setting, <em>reprint the bill</em></h2>
+        <p class="lede mt-5">The same tax code runs here and inside SwiftHisab, so the total on screen is the total on paper.</p>
         <ul class="mt-9 border-t border-line">
           <li v-for="o in options" :key="o.label" class="border-b border-line">
             <button type="button" role="switch" :aria-checked="o.model.value" class="flex min-h-[4.5rem] w-full items-center justify-between gap-4 py-3 text-left" @click="o.model.value = !o.model.value">
               <span><span class="block font-semibold">{{ o.label }}</span><span class="block text-[.9375rem] text-ink-2">{{ o.note }}</span></span>
-              <span class="relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200" :class="o.model.value ? 'bg-blue' : 'bg-[#76877F]'" aria-hidden="true"><span class="absolute left-1 top-1 size-6 rounded-full bg-white transition-transform duration-200 ease-out-strong" :class="o.model.value ? 'translate-x-6' : ''" /></span>
+              <span class="relative h-8 w-14 shrink-0 rounded-full transition-colors duration-200" :class="o.model.value ? 'bg-leaf' : 'bg-[#76877F]'" aria-hidden="true"><span class="absolute left-1 top-1 size-6 rounded-full bg-white transition-transform duration-200 ease-out-strong" :class="o.model.value ? 'translate-x-6' : ''" /></span>
             </button>
           </li>
         </ul>
@@ -42,8 +45,9 @@ const money = (p: number) => formatMoney(p).replace('₹', '');
         </div>
       </div>
 
-      <div class="flex min-h-[35rem] justify-center rounded-2xl bg-yellow px-4 pt-10 lg:sticky lg:top-24">
-        <m.div class="slip torn h-fit w-full px-5 pt-6 shadow-[0_30px_50px_-25px_rgb(60_40_0/.45)]" :initial="false" :animate="{ maxWidth: paper === 80 ? '22rem' : '16.5rem' }" :transition="{ type: 'spring', duration: 0.5, bounce: 0.1 }">
+      <div class="tone-butter flex items-end lg:min-h-[40rem] justify-center rounded-[32px] px-4 pb-10 pt-8 sm:pb-12">
+        <m.div class="w-full" :initial="false" :animate="{ maxWidth: paper === 80 ? '24rem' : '18.5rem' }" :transition="{ type: 'spring', duration: 0.5, bounce: 0.1 }">
+          <ThermalPrinter :job="job">
           <p class="text-center text-base font-bold">DEMO CAFÉ</p>
           <p class="text-center">Satellite, Ahmedabad</p>
           <p class="mt-2 text-center font-bold">{{ composition ? 'BILL OF SUPPLY' : 'TAX INVOICE' }}</p>
@@ -65,6 +69,7 @@ const money = (p: number) => formatMoney(p).replace('₹', '');
             <p class="mt-1 flex justify-between border-t border-neutral-900 pt-1 text-lg font-bold" aria-live="polite"><span>TOTAL</span><span>{{ formatMoney(bill.totalPaise) }}</span></p>
           </div>
           <p class="mt-3 text-center">Sample bill for this demo</p>
+          </ThermalPrinter>
         </m.div>
       </div>
     </div>

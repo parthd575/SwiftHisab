@@ -23,7 +23,7 @@ const max = computed(() => Math.max(...data[range.value]));
   </div>
   <div class="mt-5 flex h-44 items-end gap-1 sm:gap-2" @pointerleave="hover = null">
     <button v-for="(v, i) in data[range]" :key="i" type="button" class="flex h-full flex-1 items-end" :aria-label="`${hours[i]}: ${formatMoney(v * 100)}`" @pointerenter="hover = i" @focus="hover = i" @click="hover = i">
-      <span class="block h-full w-full origin-bottom rounded-t-[5px] transition-[transform,background-color] duration-500 ease-out-strong" :class="shown === i ? 'bg-blue' : 'bg-[#BFD9CC]'" :style="{ transform: `scaleY(${v / max})` }" />
+      <span class="block h-full w-full origin-bottom rounded-t-[5px] transition-[transform,background-color] duration-500 ease-out-strong" :class="shown === i ? 'bg-leaf' : 'bg-[#BFD9CC]'" :style="{ transform: `scaleY(${v / max})` }" />
     </button>
   </div>
   <p class="num mt-2 flex justify-between text-sm text-ink-2"><span>10 am</span><span>3 pm</span><span>9 pm</span></p>

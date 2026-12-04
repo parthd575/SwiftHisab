@@ -32,8 +32,8 @@ export function useVisible(el: Ref<HTMLElement | null>): Ref<boolean> {
 }
 
 /** Arrow-key movement for a tab list; returns the next index, or null for other keys. */
-export function tabKey(e: KeyboardEvent, index: number, count: number): number | null {
-  const next = e.key === 'ArrowRight' ? index + 1 : e.key === 'ArrowLeft' ? index - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : null;
+export function tabKey(e: KeyboardEvent, index: number, count: number, vertical = false): number | null {
+  const next = e.key === (vertical ? 'ArrowDown' : 'ArrowRight') ? index + 1 : e.key === (vertical ? 'ArrowUp' : 'ArrowLeft') ? index - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : null;
   if (next === null) return null;
   e.preventDefault();
   const i = (next + count) % count;

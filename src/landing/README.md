@@ -1,7 +1,7 @@
 # SwiftHisab landing page
 
-Vue 3 + Tailwind CSS 4, Motion for Vue (`motion-v`) for UI motion, GSAP ScrollTrigger for the one
-pinned sequence. Pre-rendered to static HTML at build time. Design plan: [PLAN.md](PLAN.md).
+Vue 3 + Tailwind CSS 4, Motion for Vue (`motion-v`) for UI motion, GSAP ScrollTrigger for the
+scroll scenes. Pre-rendered to static HTML at build time. Design plan: [PLAN.md](PLAN.md).
 
 ```bash
 npm run dev:landing              # http://localhost:5174

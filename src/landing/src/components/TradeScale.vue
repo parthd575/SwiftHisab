@@ -36,9 +36,9 @@ const clear = () => (done.value = '');
       <p class="num text-p-ink-2">Includes GST of {{ formatMoney(bill.cgstPaise + bill.sgstPaise) }}</p>
     </div>
     <div class="mt-3 grid grid-cols-3 gap-2">
-      <button type="button" class="btn bg-p-accent text-white" @click="charge('Cash')"><IndianRupee :size="16" aria-hidden="true" />Cash</button>
-      <button type="button" class="btn app-card !rounded-[10px]" @click="charge('UPI')"><QrCode :size="16" aria-hidden="true" />UPI</button>
-      <button type="button" class="btn app-card !rounded-[10px]" @click="charge('Khata')"><BookOpen :size="16" aria-hidden="true" />Khata</button>
+      <button type="button" class="btn bg-p-accent !px-2 text-white" @click="charge('Cash')"><IndianRupee :size="16" aria-hidden="true" />Cash</button>
+      <button type="button" class="btn app-card !rounded-[14px] !px-2" @click="charge('UPI')"><QrCode :size="16" aria-hidden="true" />UPI</button>
+      <button type="button" class="btn app-card !rounded-[14px] !px-2" @click="charge('Khata')"><BookOpen :size="16" aria-hidden="true" />Khata</button>
     </div>
     <p class="mt-3 flex min-h-12 items-center gap-2 rounded-xl px-3" :class="done ? 'bg-p-ok-soft font-semibold text-p-ok' : 'text-p-ink-2'" aria-live="polite"><Check v-if="done" :size="16" class="shrink-0" aria-hidden="true" />{{ done || `Meena Ben owes ${formatMoney(khata)} on khata.` }}</p>
   </div>

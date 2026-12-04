@@ -102,8 +102,8 @@ function touch(action: () => void) {
 </script>
 
 <template>
-  <div ref="root" class="on-light relative rounded-[22px] border border-carbon-line bg-carbon-2 p-2 shadow-[0_40px_80px_-30px_rgb(3_18_13/.75)] sm:p-3">
-    <div class="app">
+  <div ref="root" class="screen relative !rounded-[26px] !overflow-visible">
+    <div class="app !rounded-[17px]">
       <div class="app-bar">
         <p class="font-semibold">Demo Café <span class="font-normal text-p-ink-2">· Table 7</span></p>
         <div class="flex items-center gap-3">
