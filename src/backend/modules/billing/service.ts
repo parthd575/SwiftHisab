@@ -16,7 +16,7 @@ export type DiscountInput = { type: 'percent'; bps: number } | { type: 'amount';
 /** The order's current bill: issued and not cancelled by a credit note. None while a reopened bill is being edited. */
 export async function liveInvoiceForOrder(trx: Trx, orderId: string) {
   return trx.selectFrom('invoices').selectAll().where('orderId', '=', orderId).where('documentType', '!=', 'credit_note')
-    .where(sql<boolean>`not exists (select 1 from invoices c where c.original_invoice_id = invoices.id)`).orderBy('issuedAt', 'desc').executeTakeFirst();
+    .where(sql<boolean>`not exists (select 1 from invoices c where c.original_invoice_id = invoices.id and c.document_type = 'credit_note')`).orderBy('issuedAt', 'desc').executeTakeFirst();
 }
 
 /** The current bill, or (for a cancelled or reopened order) the last one issued. */

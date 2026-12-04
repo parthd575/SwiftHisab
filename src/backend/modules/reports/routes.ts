@@ -2,7 +2,7 @@ import { Type } from '@sinclair/typebox';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { sql } from 'kysely';
 import { verifyAuditChain } from '../../lib/audit.ts';
-import { localDate } from '../../lib/counters.ts';
+import { localDate, onDays } from '../../lib/counters.ts';
 import { withTenant } from '../../lib/db.ts';
 import { OutletParams } from '../../lib/schemas.ts';
 import { outletAccess, requireRole } from '../../plugins/auth.ts';
@@ -22,7 +22,7 @@ export const reportRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const tz = req.outlet.timezone;
     const date = req.query.date ?? localDate(new Date(), tz);
     return withTenant(req.auth.tenantId, async (trx) => {
-      const day = (col: string) => sql<boolean>`(${sql.ref(col)} at time zone ${tz})::date = ${date}::date`;
+      const day = (col: string) => onDays(col, tz, date, date);
       const docs = await trx.selectFrom('invoices').select([
         'documentType', sql<number>`count(*)::int`.as('count'), sql<number>`coalesce(sum(gross_paise),0)::int`.as('grossPaise'),
         sql<number>`coalesce(sum(discount_paise),0)::int`.as('discountPaise'), sql<number>`coalesce(sum(service_charge_paise),0)::int`.as('serviceChargePaise'),
@@ -75,11 +75,11 @@ export const reportRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { tags: tag, params: OutletParams, querystring: Type.Object({ from: DateStr, to: DateStr, format: Type.Optional(Type.Union([Type.Literal('json'), Type.Literal('csv')])) }) },
   }, async (req, reply) => {
     const tz = req.outlet.timezone;
-    const invoices = await withTenant(req.auth.tenantId, (trx) => trx.selectFrom('invoices').selectAll()
-      .where('outletId', '=', req.outlet.id)
-      .where(sql<string>`(issued_at at time zone ${tz})::date`, '>=', sql<string>`${req.query.from}::date`)
-      .where(sql<string>`(issued_at at time zone ${tz})::date`, '<=', sql<string>`${req.query.to}::date`)
+    const invoices = await withTenant(req.auth.tenantId, (trx) => trx.selectFrom('invoices')
+      .select(['id', 'number', 'issuedAt', 'documentType', 'customer', 'taxBreakup', 'totalPaise', 'originalInvoiceId'])   // not the bill's lines: a year of them is large
+      .where('outletId', '=', req.outlet.id).where(onDays('issued_at', tz, req.query.from, req.query.to))
       .orderBy('issuedAt').execute());
+    const numbers = new Map(invoices.map((i) => [i.id, i.number]));
 
     type Slab = { rateBps: number; taxablePaise: number; cgstPaise: number; sgstPaise: number };
     const rows = invoices.flatMap((inv) => {
@@ -88,7 +88,7 @@ export const reportRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return slabs.map((s) => ({
         number: inv.number, date: localDate(inv.issuedAt, tz), type: inv.documentType, gstin: (inv.customer?.gstin as string | undefined) ?? '',
         rateBps: s.rateBps, taxablePaise: sign * s.taxablePaise, cgstPaise: sign * s.cgstPaise, sgstPaise: sign * s.sgstPaise,
-        invoiceTotalPaise: sign * inv.totalPaise, originalNumber: inv.originalInvoiceId ? invoices.find((i) => i.id === inv.originalInvoiceId)?.number ?? '' : '',
+        invoiceTotalPaise: sign * inv.totalPaise, originalNumber: inv.originalInvoiceId ? numbers.get(inv.originalInvoiceId) ?? '' : '',
       }));
     });
 

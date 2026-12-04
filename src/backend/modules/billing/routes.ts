@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import { computeInvoice, financialYear, formatInvoiceNumber, uuidv7, type DocumentType } from '@pos/shared';
 import { audit } from '../../lib/audit.ts';
 import { resolveApprover } from '../../lib/approval.ts';
-import { nextCounter } from '../../lib/counters.ts';
+import { dayStart, nextCounter } from '../../lib/counters.ts';
 import { withTenant, type Trx } from '../../lib/db.ts';
 import { conflict, forbidden, unprocessable } from '../../lib/errors.ts';
 import { roleAtLeast } from '@pos/shared';
@@ -162,9 +162,8 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     let q = trx.selectFrom('invoices').select(['id', 'orderId', 'documentType', 'number', 'totalPaise', 'taxablePaise', 'cgstPaise', 'sgstPaise', 'issuedAt', 'originalInvoiceId'])
       .where('outletId', '=', req.outlet.id).orderBy('issuedAt', 'desc').limit(req.query.limit ?? 100);
-    const day = sql<string>`(issued_at at time zone ${req.outlet.timezone})::date`;
-    if (req.query.from) q = q.where(day, '>=', sql<string>`${req.query.from}::date`);
-    if (req.query.to) q = q.where(day, '<=', sql<string>`${req.query.to}::date`);
+    if (req.query.from) q = q.where(sql<boolean>`issued_at >= ${dayStart(req.query.from, req.outlet.timezone)}`);
+    if (req.query.to) q = q.where(sql<boolean>`issued_at < ${dayStart(req.query.to, req.outlet.timezone, 1)}`);
     if (req.query.type) q = q.where('documentType', '=', req.query.type);
     return q.execute();
   }));

@@ -1,5 +1,6 @@
 import { sql, type RawBuilder } from 'kysely';
 import type { BusinessType } from '@pos/shared';
+import { onDays } from '../../lib/counters.ts';
 import type { Trx } from '../../lib/db.ts';
 
 /**
@@ -25,7 +26,7 @@ const rows = async (trx: Trx, q: RawBuilder<Record<string, unknown>>) => (await 
 
 // Dates in the outlet's own time zone, as the dashboard does.
 const dateOf = (col: string, c: Ctx) => sql`(${sql.ref(col)} at time zone ${c.tz})::date`;
-const between = (col: string, c: Ctx) => sql`${dateOf(col, c)} between ${c.from}::date and ${c.to}::date`;
+const between = (col: string, c: Ctx) => onDays(col, c.tz, c.from, c.to);
 const signed = (col: string) => sql.raw(`case when i.document_type = 'credit_note' then -i.${col} else i.${col} end`);
 
 /** Sold lines: one row per invoice line (cancelled bills excluded), joined to the item for category, kind and buying price. */
@@ -40,7 +41,7 @@ const lines = (c: Ctx) => sql`
     left join menu_items mi on mi.id = oi.menu_item_id
     left join categories cat on cat.id = mi.category_id
   where i.outlet_id = ${c.outletId} and i.document_type <> 'credit_note'
-    and not exists (select 1 from invoices cn where cn.original_invoice_id = i.id)
+    and not exists (select 1 from invoices cn where cn.original_invoice_id = i.id and cn.document_type = 'credit_note')
     and ${between('i.issued_at', c)}`;
 
 const itemSales = (kind?: string): Def['run'] => (trx, c) => rows(trx, sql`

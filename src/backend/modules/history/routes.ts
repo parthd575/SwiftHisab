@@ -1,6 +1,7 @@
 import { Type } from '@sinclair/typebox';
 import { sql, type RawBuilder } from 'kysely';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
+import { dayStart } from '../../lib/counters.ts';
 import { withTenant, type Trx } from '../../lib/db.ts';
 import { notFound } from '../../lib/errors.ts';
 import { OutletIdParams, OutletParams, Uuid } from '../../lib/schemas.ts';
@@ -41,7 +42,7 @@ export const historyRoutes: FastifyPluginAsyncTypebox = async (app) => {
       jc.id as job_id, jc.job_no, jc.vehicle_id, v.reg_no, v.make, v.model,
       coalesce(p.paid, 0)::int as paid_paise, coalesce(p.methods, '{}') as methods,
       case when i.document_type = 'credit_note' then 'credit_note'
-           when exists (select 1 from invoices cn where cn.original_invoice_id = i.id) then 'credited'
+           when exists (select 1 from invoices cn where cn.original_invoice_id = i.id and cn.document_type = 'credit_note') then 'credited'
            when coalesce(p.paid, 0) >= i.total_paise then 'paid'
            when coalesce(p.paid, 0) > 0 then 'partial'
            else 'unpaid' end as status
@@ -58,9 +59,8 @@ export const historyRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   function invoiceFilters(outlet: OutletRow, f: Record<string, any>): RawBuilder<unknown>[] {
     const w: RawBuilder<unknown>[] = [];
-    const day = sql`(issued_at at time zone ${outlet.timezone})::date`;
-    if (f.from) w.push(sql`${day} >= ${f.from}::date`);
-    if (f.to) w.push(sql`${day} <= ${f.to}::date`);
+    if (f.from) w.push(sql`issued_at >= ${dayStart(f.from, outlet.timezone)}`);
+    if (f.to) w.push(sql`issued_at < ${dayStart(f.to, outlet.timezone, 1)}`);
     if (f.status) w.push(sql`status = ${f.status}`);
     else if (f.type !== 'all') w.push(sql`document_type <> 'credit_note'`);   // credit notes are a correction trail: shown on request
     if (f.method) w.push(sql`${f.method} = any(methods)`);
@@ -94,7 +94,7 @@ export const historyRoutes: FastifyPluginAsyncTypebox = async (app) => {
       sql<any>`with b as (${invoiceBase(req.outlet.id)}) select * from b ${where(page)} order by issued_at desc, id desc limit ${limit + 1}`.execute(trx),
       sql<{ bills: number; total: number }>`with b as (${invoiceBase(req.outlet.id)})
         select count(*)::int as bills, coalesce(sum(total_paise), 0)::bigint::float8 as total from b
-        ${where([...filters, sql`status not in ('credited', 'credit_note')`])}`.execute(trx),
+        ${where([...filters, sql`document_type <> 'credit_note' and not exists (select 1 from invoices cn where cn.original_invoice_id = b.id and cn.document_type = 'credit_note')`])}`.execute(trx),
     ]);
     const more = rows.rows.length > limit, out = rows.rows.slice(0, limit);
     const last = out[out.length - 1];
@@ -129,7 +129,7 @@ export const historyRoutes: FastifyPluginAsyncTypebox = async (app) => {
     join orders o on o.id = j.order_id
     left join customers c on c.id = v.customer_id
     left join lateral (select i.id, i.number, i.total_paise from invoices i where i.order_id = j.order_id and i.document_type <> 'credit_note'
-        and not exists (select 1 from invoices cn where cn.original_invoice_id = i.id) order by i.issued_at desc limit 1) inv on true
+        and not exists (select 1 from invoices cn where cn.original_invoice_id = i.id and cn.document_type = 'credit_note') order by i.issued_at desc limit 1) inv on true
     left join lateral (select sum(case when kind = 'payment' then amount_paise else -amount_paise end) as paid from payments where order_id = j.order_id and status = 'captured') p on true
     where j.outlet_id = ${outletId}`;
 
@@ -145,9 +145,8 @@ export const historyRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (req) => withTenant(req.auth.tenantId, async (trx) => {
     const f = req.query, limit = f.limit ?? PAGE, cur = dec(f.cursor);
     const w: RawBuilder<unknown>[] = [];
-    const day = sql`(created_at at time zone ${req.outlet.timezone})::date`;
-    if (f.from) w.push(sql`${day} >= ${f.from}::date`);
-    if (f.to) w.push(sql`${day} <= ${f.to}::date`);
+    if (f.from) w.push(sql`created_at >= ${dayStart(f.from, req.outlet.timezone)}`);
+    if (f.to) w.push(sql`created_at < ${dayStart(f.to, req.outlet.timezone, 1)}`);
     if (f.status) w.push(sql`status = any(${f.status.split(',')})`);
     if (f.bill) w.push(sql`bill_status = ${f.bill}`);
     if (f.vehicleId) w.push(sql`vehicle_id = ${f.vehicleId}`);
