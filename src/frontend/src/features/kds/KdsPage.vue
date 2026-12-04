@@ -75,7 +75,7 @@ onBeforeUnmount(() => lock?.release());
 
 <template>
   <div class="flex min-h-dvh flex-col bg-sunk">
-    <header class="flex items-center gap-2 border-b border-line bg-surface px-2 py-1.5">
+    <header class="border-b border-line bg-surface flex items-center gap-2 px-2 py-1.5">
       <Btn variant="ghost" :aria-label="t('common.back')" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" /></Btn>
       <div class="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="tablist">
         <Btn role="tab" :aria-selected="!station" :variant="!station ? 'selected' : 'secondary'" class="shrink-0" @click="station = ''">{{ t('kds.all') }}</Btn>
@@ -91,9 +91,9 @@ onBeforeUnmount(() => lock?.release());
           <section v-for="c in COLUMNS" :key="c.status" :aria-label="t(c.title)">
             <h2 class="mb-2 flex items-baseline gap-2 text-xl font-bold">{{ t(c.title) }}<span class="num font-normal text-ink-2">{{ by(c.status).length }}</span></h2>
             <TransitionGroup tag="div" name="line" class="relative space-y-3">
-              <article v-for="k in by(c.status)" :key="k.id" class="overflow-hidden rounded-card border border-line bg-surface">
+              <article v-for="k in by(c.status)" :key="k.id" class="overflow-hidden rounded-card bg-surface shadow-[var(--lift)]">
                 <header class="flex items-center gap-2 py-1.5 pl-3 pr-1" :class="urgency(k).head">
-                  <h3 class="min-w-0 flex-1 text-2xl font-bold">{{ k.tableName ?? k.channel }} <span class="num text-lg font-medium">#{{ k.kotNumber }}</span></h3>
+                  <h3 class="min-w-0 flex-1 font-display text-2xl font-bold">{{ k.tableName ?? k.channel }} <span class="num text-lg font-medium">#{{ k.kotNumber }}</span></h3>
                   <span class="num flex shrink-0 items-center gap-1.5 text-xl font-bold"><component :is="urgency(k).icon" class="size-5" aria-hidden="true" /><span v-if="urgency(k).late" class="sr-only">{{ t('job.late') }}</span>{{ formatAge(urgency(k).m) }}</span>
                   <button type="button" class="btn !min-h-11 !min-w-11 shrink-0 !px-0" :aria-label="t('print.kot')" @click="printKots([k], k.tableName)"><Printer class="size-5" aria-hidden="true" /></button>
                 </header>
@@ -105,7 +105,7 @@ onBeforeUnmount(() => lock?.release());
                       <p v-if="i.note" class="mt-1 rounded bg-accent-soft px-2 text-lg text-accent-strong">{{ i.note }}</p></div>
                   </li>
                 </ul>
-                <Btn data-nav :variant="c.status === 'preparing' ? 'primary' : 'secondary'" lg class="!min-h-16 w-full !rounded-none !border-x-0 !border-b-0 border-t border-line text-xl" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn>
+                <div class="tear p-2 [--behind:var(--sunk)]"><Btn data-nav :variant="c.status === 'preparing' ? 'primary' : 'secondary'" lg class="!min-h-15 w-full text-xl" @click="advance.mutate({ kot: k, next: c.next })">{{ t(c.label) }}</Btn></div>
               </article>
             </TransitionGroup>
           </section>

@@ -5,7 +5,7 @@ import { nextTick, ref } from 'vue';
  * kitchen tablet can look different) and applied to <html> so CSS variables do the rest. index.html applies the same
  * values before first paint to avoid a flash.
  */
-export type Mode = 'light' | 'dark' | 'system';
+export type Mode = 'auto' | 'light' | 'dark' | 'system';
 export type Accent = 'turmeric' | 'indigo' | 'emerald' | 'rose' | 'slate';
 export type TextSize = 'sm' | 'md' | 'lg';
 export const ACCENTS: { id: Accent; label: string; swatch: string }[] = [
@@ -18,16 +18,22 @@ const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catc
 
 const media = matchMedia('(prefers-color-scheme: dark)');
 const legacy = get('pos.theme') as 'light' | 'dark' | null; // older builds stored just light/dark
-const mode = ref<Mode>((get('pos.themeMode') as Mode) || legacy || 'system');
+const mode = ref<Mode>((get('pos.themeMode') as Mode) || legacy || 'auto');
 const accent = ref<Accent>((get('pos.accent') as Accent) || 'turmeric');
 const size = ref<TextSize>((get('pos.textSize') as TextSize) || 'md');
 const dark = ref(false);
 
+/** Auto: light by day, dark from 7 pm to 7 am by this device's clock (index.html has the same hours). */
+const atNight = (h = new Date().getHours()) => h < 7 || h >= 19;
+const wantsDark = () => mode.value === 'dark' || (mode.value === 'auto' && atNight()) || (mode.value === 'system' && media.matches);
+
 function apply() {
-  dark.value = mode.value === 'dark' || (mode.value === 'system' && media.matches);
+  dark.value = wantsDark();
   const el = document.documentElement;
   el.dataset.theme = dark.value ? 'dark' : 'light';
   el.dataset.accent = accent.value;
+  // The phone's status bar takes the page colour, whatever the accent tints it to.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--canvas').trim());
   el.style.fontSize = `${SIZE_PX[size.value]}px`;
 }
 
@@ -40,7 +46,7 @@ addEventListener('click', (e) => {
 
 /** Switches light/dark with one soft sweep (see "Theme switch" in app.css), so a bright screen never flashes at tired eyes. */
 async function applySmoothly() {
-  const toDark = mode.value === 'dark' || (mode.value === 'system' && media.matches);
+  const toDark = wantsDark();
   const el = document.documentElement;
   if (toDark === dark.value || !document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
   const from = pressed && performance.now() - pressed.at < 500 ? pressed : { x: innerWidth / 2, y: innerHeight / 2 };
@@ -55,6 +61,10 @@ async function applySmoothly() {
 }
 let current: ViewTransition | null = null;
 media.addEventListener('change', () => { if (mode.value === 'system') applySmoothly(); });
+// The screen is open all day: at 7 it changes by itself, but never under someone's hands.
+let touched = 0;
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, { capture: true, passive: true });
+setInterval(() => { if (mode.value === 'auto' && wantsDark() !== dark.value && Date.now() - touched > 30_000) applySmoothly(); }, 15_000);
 apply();
 
 export function usePrefs() {

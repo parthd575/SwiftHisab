@@ -49,7 +49,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
       <ImpersonationBanner />
       <SubscriptionBanner />
       <!-- One line at every width: where you are, whether it is saved, and search. -->
-      <header class="flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:pl-2 lg:pr-5">
+      <header class="bar flex h-14 items-center gap-2 border-b border-line px-4 lg:pl-2 lg:pr-5">
         <button type="button" class="btn btn-ghost !min-h-11 !min-w-11 shrink-0 !px-0 max-lg:!hidden" :aria-label="t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')" :title="t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')" :aria-expanded="menuOpen" aria-controls="side-menu" @click="toggleMenu"><component :is="menuOpen ? PanelLeftClose : PanelLeftOpen" class="size-5" aria-hidden="true" /></button>
         <h1 v-if="route.meta.title" class="hidden shrink-0 text-xl font-bold lg:block">{{ t(route.meta.title) }}</h1>
         <p class="min-w-0 flex-1 truncate font-semibold lg:font-normal lg:text-ink-2" :title="outletName()">{{ outletName() }}</p>
@@ -68,7 +68,7 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
   <template v-else><ImpersonationBanner /><SubscriptionBanner v-if="session.me" /><RouterView /></template>
   <nav v-if="showShell" ref="navEl" class="fixed inset-x-0 bottom-0 z-30 grid will-change-transform border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" :style="{ gridTemplateColumns: `repeat(${phoneItems.length}, 1fr)`, transform: navShift ? `translateY(${navShift}px)` : undefined }" aria-label="Main">
     <RouterLink v-for="n in phoneItems" :key="n.to" :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink-2" active-class="nav-on">
-      <span class="grid h-8 w-14 place-items-center rounded-full"><component :is="n.icon" class="size-6" aria-hidden="true" /></span>{{ t(n.label) }}
+      <span class="grid h-8 w-14 place-items-center rounded-ctl"><component :is="n.icon" class="size-6" aria-hidden="true" /></span>{{ t(n.label) }}
     </RouterLink>
   </nav>
   <PullToRefresh v-if="showShell" />

@@ -7,7 +7,7 @@ import { homePath } from '../../shared/lib/profile.ts';
 import { t } from '../../shared/i18n/index.ts';
 import { useBackKey } from '../../shared/lib/shortcuts.ts';
 
-/** Full-screen payment (phones, tablets, restaurants, garage jobs). A desktop sell screen shows the same panel in a dialog instead. */
+/** Full-screen payment for restaurants. Shops and garages take the money in the bill itself. */
 defineProps<{ id: string }>();
 const router = useRouter();
 useBackKey(() => router.push(homePath()), 'sc.g.pay');

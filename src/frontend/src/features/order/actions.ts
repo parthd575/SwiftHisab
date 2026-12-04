@@ -5,6 +5,7 @@ import { computeInvoice, mergeSettings, orderLines, uuidv7 } from '@pos/shared';
 import { printKots } from '../../shared/print/print.ts';
 import { api } from '../../shared/api/client.ts';
 import { useAction } from '../../shared/api/action.ts';
+import { businessType } from '../../shared/lib/profile.ts';
 import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts';
 import type { Bill, Invoice, Kot, MenuItem, Modifier, Order, OrderItem, Outlet } from '../../shared/api/types.ts';
 import { t } from '../../shared/i18n/index.ts';
@@ -163,7 +164,7 @@ export function useOrder(id: () => string, { live = 6000 }: { live?: number } = 
         c.setQueryData(outletKey('orders', '/orders'), prevOrders);
       };
     },
-    invalidate: () => [...refresh(), outletKey('kots')],
+    invalidate: () => [...refresh(), outletKey('kots'), ...(businessType() === 'restaurant' ? [] : [outletKey('menu'), outletKey('stock')])],
   });
 
   /**

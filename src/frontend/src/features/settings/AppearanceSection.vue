@@ -12,9 +12,10 @@ import { lang, setLang, t, type Lang } from '../../shared/i18n/index.ts';
 
 // Everything here is per-device and applies instantly: no Save button.
 const p = usePrefs();
-const MODES: { value: Mode; label: string }[] = [{ value: 'light', label: t('set.light') }, { value: 'dark', label: t('set.dark') }, { value: 'system', label: t('set.system') }];
+const MODES: { value: Mode; label: string }[] = [{ value: 'auto', label: t('set.auto') }, { value: 'light', label: t('set.light') }, { value: 'dark', label: t('set.dark') }, { value: 'system', label: t('set.system') }];
 const SIZES: { value: TextSize; label: string }[] = [{ value: 'sm', label: t('set.small') }, { value: 'md', label: t('set.medium') }, { value: 'lg', label: t('set.large') }];
-const PREVIEW: Record<Mode, string> = { light: '#F7F4EE', dark: '#16130F', system: 'linear-gradient(135deg, #F7F4EE 50%, #16130F 50%)' };
+const LIGHT = 'oklch(.932 calc(.009 * var(--tint)) var(--hue))', DARK = 'oklch(.198 calc(.017 * var(--tint)) var(--hue))'; // the page colours, tinted by the accent
+const PREVIEW: Record<Mode, string> = { auto: `linear-gradient(${LIGHT} 50%, ${DARK} 50%)`, light: LIGHT, dark: DARK, system: `linear-gradient(135deg, ${LIGHT} 50%, ${DARK} 50%)` };
 const LANGS: { value: Lang; label: string }[] = [{ value: 'en', label: 'English' }, { value: 'gu', label: 'ગુજરાતી' }, { value: 'hi', label: 'हिन्दी' }];
 </script>
 
@@ -22,10 +23,10 @@ const LANGS: { value: Lang; label: string }[] = [{ value: 'en', label: 'English'
   <FormCard :title="t('set.appearance')" :hint="t('set.appearanceHint')" no-save>
     <div>
       <p class="label">{{ t('set.mode') }}</p>
-      <div class="grid grid-cols-3 gap-2" role="radiogroup" :aria-label="t('set.mode')">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" :aria-label="t('set.mode')">
         <RadioCard v-for="m in MODES" :key="m.value" :selected="p.mode.value === m.value" class="!items-stretch !gap-2" @click="p.setMode(m.value)">
           <span class="h-14 w-full rounded-lg border border-line" :style="{ background: PREVIEW[m.value] }" aria-hidden="true">
-            <span class="m-2 block h-2 w-8 rounded-full bg-accent" /><span class="m-2 mt-1 block h-2 w-12 rounded-full" :style="{ background: m.value === 'dark' ? '#3A332A' : '#DDD5C8' }" />
+            <span class="m-2 block h-2 w-8 rounded-full bg-accent" /><span class="m-2 mt-1 block h-2 w-12 rounded-full" :style="{ background: m.value === 'dark' ? 'oklch(.366 calc(.031 * var(--tint)) var(--hue))' : 'oklch(.842 calc(.019 * var(--tint)) var(--hue))' }" />
           </span><span class="text-center">{{ m.label }}</span>
         </RadioCard>
       </div>

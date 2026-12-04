@@ -19,7 +19,8 @@ import { rank } from '../../shared/lib/keys.ts';
 import { role } from '../../shared/lib/session.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t } from '../../shared/i18n/index.ts';
-import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useOpenLink } from '../../shared/lib/openLink.ts';
 
 /** Supplier directory for every business type: find a vendor, call or WhatsApp in one tap, see what was bought from them. */
 const route = useRoute(), router = useRouter();
@@ -32,7 +33,7 @@ const categories = computed(() => [...new Set((list.data.value ?? []).map((v) =>
 const rows = computed(() => rank((list.data.value ?? []).filter((v) => !cat.value || v.category === cat.value), q.value, (v) => `${v.name} ${v.phone ?? ''} ${v.contactPerson ?? ''} ${v.category ?? ''}`));
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { editing.value = 'new'; }, when: () => canEdit.value }]);
-usePaletteSource(() => (list.data.value ?? []).map((v) => ({ id: `vendor:${v.id}`, label: v.name, group: 'cp.go' as const, keywords: `${v.phone ?? ''} ${v.category ?? ''} ${v.contactPerson ?? ''}`, run: () => { openId.value = v.id; } })));
+useOpenLink(() => canEdit.value, (id) => { if (id === 'new') editing.value = 'new'; });
 
 const onSave = (body: Record<string, unknown>) => save.mutate({ id: editing.value === 'edit' ? openId.value ?? undefined : undefined, body }, { onSuccess: (v) => { toast(t('mg.saved')); editing.value = null; openId.value = (v as { id: string }).id; } });
 const onRemove = () => openId.value && remove.mutate(openId.value, { onSuccess: () => { toast(t('mg.removed')); editing.value = null; openId.value = null; } });

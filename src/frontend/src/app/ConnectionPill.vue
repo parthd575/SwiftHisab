@@ -21,6 +21,6 @@ const view = computed(() => {
 </script>
 
 <template>
-  <button type="button" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full" :aria-label="view.text" @click="open = true"><Chip :tone="view.tone" :icon="view.icon"><span :class="view.tone === 'ok' && 'max-sm:sr-only'">{{ view.text }}</span></Chip></button>
+  <button type="button" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-ctl" :aria-label="view.text" @click="open = true"><Chip :tone="view.tone" :icon="view.icon"><span :class="view.tone === 'ok' && 'max-sm:sr-only'">{{ view.text }}</span></Chip></button>
   <SyncSheet :open="open" @close="open = false" />
 </template>

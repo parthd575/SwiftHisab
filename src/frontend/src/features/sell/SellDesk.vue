@@ -14,12 +14,17 @@ import { pictogram } from '../../shared/lib/pictogram.ts';
 import { hueOf } from '../../shared/lib/department.ts';
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.vue';
 import BillSheet from '../order/BillSheet.vue';
+import PayPanel from '../billing/PayPanel.vue';
 import QtySheet from './QtySheet.vue';
 import BillSwitcher from './BillSwitcher.vue';
 import BarcodeScanner from '../../shared/ui/BarcodeScanner.vue';
 import { findByBarcode } from '../../shared/lib/barcode.ts';
 import type { HeldBill } from './bills.ts';
 import SellCart from './SellCart.vue';
+import PaidSlip from './PaidSlip.vue';
+import { useTill } from './till.ts';
+import { lastPaid } from '../billing/collect.ts';
+import { homePath } from '../../shared/lib/profile.ts';
 import CustomerSheet from '../customers/CustomerSheet.vue';
 import { useSetOrderCustomer } from '../customers/customers.ts';
 import { useOrder } from '../order/actions.ts';
@@ -37,11 +42,7 @@ import { role } from '../../shared/lib/session.ts';
 import { currentInvoice } from '../../shared/lib/invoice.ts';
 
 /** One counter bill: find or scan a product, it lands on the bill. Barcode scanners type the code and press Enter, so Enter on the search box does the right thing. */
-const props = withDefaults(defineProps<{
-  id: string; bills?: HeldBill[]; mode?: 'sale' | 'job';
-  /** Collect payment in place (a dialog on the desktop sell screen). A plain callback, not an emit: it must still work if this desk has unmounted by the time billing finishes. */
-  pay?: (orderId: string) => void;
-}>(), { bills: () => [], mode: 'sale' });
+const props = withDefaults(defineProps<{ id: string; bills?: HeldBill[]; mode?: 'sale' | 'job' }>(), { bills: () => [], mode: 'sale' });
 const emit = defineEmits<{ newBill: []; switch: [id: string] }>();
 const router = useRouter();
 // One cashier usually owns the bill on screen; this device's own changes refresh it straight away, so a slow poll only catches edits from another till.
@@ -90,6 +91,7 @@ function tap(item: MenuItem) {
   }
   if (isDecimalUnit(item.unit)) qtyFor.value = { item };   // weigh first
   else addQty(item, 1);
+  lastPaid.value = null; // the next sale has begun
   search.value = '';
 }
 function enter() {
@@ -115,7 +117,6 @@ const confirmQty = (qty: number) => {
 };
 const editLine = (l: OrderItem) => { const item = products.value.find((i) => i.id === l.menuItemId); if (item) qtyFor.value = { item, line: l }; };
 
-// Once a bill is issued it cannot be re-discounted here: the button takes you to collect payment instead.
 const billed = computed(() => o.order.data.value?.status === 'billed');
 const isOwner = computed(() => role() === 'owner');   // only the owner may change the discount on a bill that is already issued
 // An admin or manager may take an issued bill back to editing (items change, a new bill replaces it). Others collect payment only.
@@ -137,26 +138,20 @@ function reopenThen(then?: () => void) {
 function confirmEdit() { reopenThen(editing.value?.then); }
 const billedDiscount = computed(() => currentInvoice(o.order.data.value?.invoices ?? [])?.discountPaise ?? 0);
 const billedTotal = computed(() => (billed.value ? currentInvoice(o.order.data.value?.invoices ?? [])?.totalPaise : undefined));
-function collect(id: string, replace = false) {
-  if (props.pay) props.pay(id);
-  else if (replace) router.replace(`/order/${id}/pay`);
-  else router.push(`/order/${id}/pay`);
+/** Issues the bill. Resolves to null when it was refused or the manager's approval was cancelled. */
+async function issue(v: DiscountChoice = noDiscount) {
+  const approval = await approveDiscount(v); if (approval === null) return null;
+  const autoPrint = o.settings.value.print.autoPrintBill;
+  const inv = await o.bill.mutateAsync({ hasUnsent: false, discountBps: v.discountBps, discountPaise: v.discountPaise, serviceCharge: false, approval }).catch(() => null);
+  if (inv && 'id' in inv && inv.id && autoPrint) printBill(inv.id).catch(() => undefined);
+  return inv;
 }
-function charge(v: DiscountChoice = noDiscount) {
-  if (billed.value) { collect(props.id); return; }
-  (async () => {
-    const approval = await approveDiscount(v); if (approval === null) return;
-    // Not mutate's per-call onSuccess: Vue Query drops those once this desk unmounts, and SellPage can swap it for another bill
-    // before the server answers (a poll, another till). The promise still resolves, and `collect` reads only props and the router.
-    const id = props.id, autoPrint = o.settings.value.print.autoPrintBill, go = collect;
-    const inv = await o.bill.mutateAsync({ hasUnsent: false, discountBps: v.discountBps, discountPaise: v.discountPaise, serviceCharge: false, approval }).catch(() => null);
-    if (!inv) return; // refused: the action already showed why and rolled the bill back
-    if ('id' in inv && inv.id && autoPrint) printBill(inv.id).catch(() => undefined);
-    go(id, true);
-  })();
-}
+// The sell screen moves on to the next bill by itself once this one leaves the open list; a paid job goes back to the board.
+const actionsOpen = ref(false); // an issued bill: print, change discount, cancel
+function actionsDone() { actionsOpen.value = false; cartOpen.value = false; if (props.mode === 'job') router.replace(homePath()); }
+const till = useTill(o, () => props.id, { issue: () => issue(), chooseCustomer: () => { pickCustomer.value = true; }, done: () => { cartOpen.value = false; if (props.mode === 'job') router.replace(homePath()); else refocus(); } });
 function sheetConfirm(v: DiscountChoice & { serviceCharge: boolean; reason?: string }) {
-  if (!billed.value) { billOpen.value = false; charge(v); return; }
+  if (!billed.value) { billOpen.value = false; void issue(v); return; } // the bill then shows its discounted total, ready to be paid
   // Issued bill, owner changing the discount: no PIN (the owner is the authority); the server cancels the old bill and issues a new one.
   o.rediscount.mutate({ discountBps: v.discountBps, discountPaise: v.discountPaise, reason: v.reason ?? '' }, { onSuccess: (r) => { billOpen.value = false; toast(t('bill.changed', { number: r.invoice.number })); } });
 }
@@ -169,28 +164,30 @@ const pickedCustomer = (c: { id: string } | null) => {
 };
 
 useShortcuts([
-  { keys: 'alt+enter', label: 'sc.charge', group: 'sc.g.order', run: () => charge(), when: () => lines.value.length > 0 && !o.bill.isPending.value },
+  { keys: 'alt+enter', label: 'sc.charge', group: 'sc.g.order', run: () => { void till.take(); }, when: () => lines.value.length > 0 && !till.busy },
+  { keys: 'alt+m', label: 'sc.payMethod', group: 'sc.g.order', run: () => till.nextMethod(), when: () => lines.value.length > 0 && !till.busy && till.canCollect },
   { keys: 'alt+f', label: 'sc.toSearch', group: 'sc.g.order', run: () => searchEl.value?.focus() },
   { keys: 'alt+n', label: 'sc.newBill', group: 'sc.g.order', run: () => emit('newBill'), when: () => props.mode === 'sale' && lines.value.length > 0 },
 ]);
 usePaletteSource(() => [
-  ...products.value.map((i) => ({ id: `item:${i.id}`, label: localName(i), group: 'cp.menu' as const, hint: formatMoney(i.basePricePaise), keywords: `${allNames(i)} ${i.barcode ?? ''}`, run: () => tap(i) })),
-  ...(lines.value.length ? [{ id: 'act:charge', label: t('sell.charge'), group: 'cp.actions' as const, hint: '@alt+enter', run: () => charge() }] : []),
+  ...products.value.map((i) => ({ id: `item:${i.id}`, label: localName(i), group: 'cp.addTo' as const, hint: formatMoney(i.basePricePaise), keywords: `${allNames(i)} ${i.barcode ?? ''}`, run: () => tap(i) })),
+  ...(lines.value.length ? [{ id: 'act:charge', label: t('sell.charge'), group: 'cp.actions' as const, hint: '@alt+enter', run: () => { void till.take(); } }] : []),
 ]);
 </script>
 
 <template>
   <!-- Inside the app shell: 3.5rem is its header. Desktop = products beside the bill; phone = one column with a bill bar above the bottom nav. -->
-  <div data-full class="grid grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_24rem] lg:gap-x-0 lg:p-0 xl:grid-cols-[1fr_26rem]">
-    <div class="min-w-0 space-y-3 lg:col-start-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:px-5 lg:pt-4">
+  <div data-full class="grid grid-rows-[auto_1fr] gap-3 px-4 pb-40 pt-4 lg:h-[calc(100dvh-3.5rem-var(--banner-h,0px))] lg:grid-cols-[1fr_24rem] lg:gap-0 lg:p-0 xl:grid-cols-[1fr_26rem]">
+    <div class="min-w-0 space-y-3 lg:col-start-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:px-5 lg:pb-4 lg:pt-4">
       <slot name="top" />
+      <div v-if="mode === 'sale' && lastPaid" class="lg:hidden"><PaidSlip compact /></div>
       <!-- Search is the main action: large, with its own clear button and (desktop) its shortcut. -->
       <label class="relative block"><span class="sr-only">{{ t('sell.search') }}</span>
         <ScanBarcode class="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-ink-2" aria-hidden="true" />
         <input ref="searchEl" v-model="search" class="field !min-h-14 !rounded-card !pl-13 !pr-14 text-lg [&::-webkit-search-cancel-button]:appearance-none" type="search"
-          :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.prevent="enter" @keydown.esc="search && ($event.stopPropagation(), (search = ''))" />
+          :placeholder="t(mode === 'job' ? 'job.search' : 'sell.search')" autocomplete="off" enterkeyhint="done" @keydown.enter.exact.prevent="enter" @keydown.esc="search && ($event.stopPropagation(), (search = ''))" />
         <span class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
-          <button v-if="search" type="button" class="grid size-10 place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink" :aria-label="t('sell.clearSearch')" @click="search = ''; refocus()"><X class="size-5" aria-hidden="true" /></button>
+          <button v-if="search" type="button" class="grid size-10 place-items-center rounded-ctl text-ink-2 hover:bg-sunk hover:text-ink" :aria-label="t('sell.clearSearch')" @click="search = ''; refocus()"><X class="size-5" aria-hidden="true" /></button>
           <button v-else-if="handheld" type="button" class="grid size-11 place-items-center rounded-ctl bg-accent-soft text-accent-strong active:scale-95" :aria-label="t('scan.open')" :title="t('scan.open')" @click.prevent="openScanner"><Camera class="size-6" aria-hidden="true" /></button>
           <span v-else class="pr-2"><Kbd keys="alt+f" /></span>
         </span>
@@ -210,7 +207,7 @@ usePaletteSource(() => [
         <ItemKey v-for="i in shown" :key="i.id" :name="localName(i)" :icon="pictogram(i.name, cats.find((c) => c.id === i.categoryId)?.name, i.kind)" :paise="i.basePricePaise" :unit="i.unit" :hue="hueOf(cats, i.categoryId)" :count="onBill.get(i.id) ? formatQty(onBill.get(i.id)!) : undefined" :faded="stockTone(i) === 'out'" @press="tap(i); refocus()">
           <!-- Current stock: the number for an answer, the bar for a glance. -->
           <template v-if="i.trackStock" #note><span class="num shrink-0 text-sm font-semibold" :class="stockTone(i) === 'out' ? 'text-danger' : stockTone(i) === 'low' ? 'text-accent-strong' : 'text-ink'">{{ stockTone(i) === 'out' ? t('sell.out') : `${stockTone(i) === 'low' ? `${t('sell.low')} ` : ''}${formatStock(i.stockQty)} ${i.unit}` }}</span></template>
-          <template v-if="i.trackStock" #foot><span class="block h-1 w-full shrink-0 overflow-hidden rounded-full bg-sunk" :class="fill(i) === null && 'invisible'" aria-hidden="true"><span class="block h-full rounded-full" :class="stockTone(i) === 'out' ? 'bg-danger' : stockTone(i) === 'low' ? 'bg-accent' : 'bg-ok'" :style="{ width: `${(fill(i) ?? 0) * 100}%` }" /></span></template>
+          <template v-if="i.trackStock" #foot><span class="block h-1 w-full shrink-0 overflow-hidden rounded-full bg-sunk" :class="fill(i) === null && 'invisible'" aria-hidden="true"><span class="block h-full rounded-full" :class="stockTone(i) === 'out' ? 'bg-danger' : stockTone(i) === 'low' ? 'bg-accent' : 'bg-ink-2/40'" :style="{ width: `${(fill(i) ?? 0) * 100}%` }" /></span></template>
         </ItemKey>
       </ul>
       <p v-if="!shown.length" class="p-8 text-center text-ink-2">{{ search.trim() ? t('sell.noMatch') : t('sell.noProducts') }}</p>
@@ -218,16 +215,16 @@ usePaletteSource(() => [
     </div>
 
     <aside class="hidden min-h-0 flex-col border-l border-line bg-surface p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand" :charge-label="mode === 'job' ? t('job.bill') : undefined"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :till="till" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @issue="issue()" @actions="actionsOpen = true" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </aside>
 
     <button v-if="count" type="button" class="rise fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-16 translate-y-[var(--nav-shift,0px)] items-center justify-between rounded-ctl bg-accent px-4 font-semibold text-accent-ink shadow-lg lg:hidden" @click="cartOpen = true">
       <span class="flex items-center gap-2"><ReceiptText class="size-5" aria-hidden="true" />{{ t(count === 1 ? 'order.item1' : 'order.items', { n: count }) }}</span><Money :paise="billedTotal ?? o.totals.value?.totalPaise ?? 0" />
     </button>
     <Sheet :open="cartOpen" :title="t('sell.cart')" @close="cartOpen = false">
-      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand"
-        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @charge="charge()" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
+      <SellCart v-if="o.order.data.value" :order="o.order.data.value" :lines="lines" :totals="o.totals.value" :inclusive="o.outlet.data.value?.pricesIncludeTax" :till="till" :charging="o.bill.isPending.value" :billed="billed" :owner="isOwner" :can-edit="canEdit" :hold="mode === 'sale'" :on-hand="onHand"
+        @qty="(l, n) => o.setQty.mutate({ line: l, qty: n })" @edit="editLine" @remove="(l) => o.remove.mutate(l)" @customer="pickCustomer = true" @issue="issue()" @actions="actionsOpen = true" @discount="billOpen = true" @reopen="askEdit()" @hold="emit('newBill')" />
     </Sheet>
 
     <BarcodeScanner :open="scanning" :result="scanned" @close="scanning = false; refocus()" @code="onCode">
@@ -237,6 +234,9 @@ usePaletteSource(() => [
     <CustomerSheet :open="pickCustomer" :current="o.order.data.value?.customerId" @close="pickCustomer = false" @pick="pickedCustomer" />
     <ConfirmSheet :open="!!editing" :title="t('sell.editAsk', { number: billNumber })" :message="t('sell.editBody', { number: billNumber })" :confirm-label="t('sell.editBill')"
       :busy="o.reopen.isPending.value" @close="editing = null" @confirm="confirmEdit" />
+    <Sheet :open="actionsOpen" :title="t('pay.actions')" @close="actionsOpen = false">
+      <PayPanel :id="id" actions-only @next="actionsDone" />
+    </Sheet>
     <BillSheet v-if="o.order.data.value && o.outlet.data.value" :open="billOpen" :order="o.order.data.value" :outlet="o.outlet.data.value" :unsent="0" :loading="o.bill.isPending.value || o.rediscount.isPending.value" :change="billed" :current-discount-paise="billedDiscount" @close="billOpen = false" @confirm="sheetConfirm" />
   </div>
 </template>

@@ -21,8 +21,8 @@ async function signOut() { if (await logout()) router.replace('/login'); }
 
 <template>
   <main class="page space-y-4">
-    <section class="card p-4">
-      <p class="font-semibold">{{ session.me?.name }}</p>
+    <section class="card p-5">
+      <p class="font-display text-2xl font-semibold leading-tight">{{ session.me?.name }}</p>
       <p class="text-ink-2">{{ session.me ? t(`mg.role.${session.me.role}`) : "" }}</p>
     </section>
     <section class="card divide-y divide-line">

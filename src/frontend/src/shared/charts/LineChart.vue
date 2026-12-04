@@ -29,7 +29,7 @@ function at(i: number) {
   active.value = i;
   const r = svg.value!.getBoundingClientRect();
   // A comparison point is a different day from the one in the tip's title, so it is labelled with its own date.
-  const rows = [{ label: props.previousLabels ? '' : props.name, value: props.format(props.values[i]!), color: 'var(--s1)' }];
+  const rows = [{ label: props.previousLabels ? '' : props.name, value: props.format(props.values[i]!), color: getComputedStyle(svg.value!).getPropertyValue('--s1') }]; // the tip sits outside a night panel, so it takes the line's actual colour
   if (props.previous) rows.push({ label: props.previousLabels?.[i] ?? props.previousName ?? '', value: props.format(props.previous[i] ?? 0), color: 'var(--ink-2)', dashed: true } as never);
   showTip(r.left + x(i), r.top + y(props.values[i]!), `${props.labels[i] ?? ''}${props.partialLast && i === n.value - 1 ? ' · so far' : ''}`, rows);
 }

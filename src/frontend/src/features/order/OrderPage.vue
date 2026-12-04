@@ -115,7 +115,7 @@ useBackKey(() => router.push('/floor'), 'sc.g.order');
 // "/" finds any dish and adds it; also exposes the same actions as the buttons.
 usePaletteSource(() => [
   ...(isOpen() ? [...(menu.data.value?.categories.flatMap((c) => c.items) ?? []), ...(menu.data.value?.uncategorized ?? [])].filter((i) => i.isAvailable).map((i) => ({
-    id: `item:${i.id}`, label: localName(i), group: 'cp.menu' as const, hint: formatMoney(i.basePricePaise), keywords: allNames(i), run: () => tap(i),
+    id: `item:${i.id}`, label: localName(i), group: 'cp.addTo' as const, hint: formatMoney(i.basePricePaise), keywords: allNames(i), run: () => tap(i),
   })) : []),
   ...(isOpen() && o.order.data.value?.table ? [{ id: 'act:table', label: t('tbl.options'), group: 'cp.actions' as const, run: () => { tableOpen.value = true; } }] : []),
   ...(isOpen() && o.order.data.value?.table && !lines.value.length ? [{ id: 'act:close', label: t('tbl.close'), group: 'cp.actions' as const, run: () => { closing.value = true; } }] : []),
@@ -128,7 +128,7 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
 
 <template>
   <div data-full class="flex h-[calc(100dvh-var(--banner-h,0px))] flex-col">
-    <header class="flex items-center gap-2 border-b border-line bg-surface px-2 py-1.5">
+    <header class="border-b border-line bg-surface flex items-center gap-2 px-2 py-1.5">
       <Btn variant="ghost" :aria-label="t('common.back')" @click="router.push('/floor')"><ArrowLeft class="size-6" aria-hidden="true" /></Btn>
       <h1 class="min-w-0 flex-1 truncate text-2xl font-bold">{{ title }}</h1>
       <Btn v-if="o.order.data.value?.table && o.order.data.value.status === 'open'" class="!min-h-11 shrink-0 num" :title="t('tbl.options')" :aria-label="t('tbl.options')" @click="tableOpen = true"><Users class="size-5" aria-hidden="true" />{{ o.order.data.value.pax ?? '–' }}</Btn>
@@ -160,7 +160,7 @@ const title = computed(() => o.order.data.value?.table?.name ?? t('order.takeawa
     </div>
 
     <button v-if="o.order.data.value" class="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex min-h-16 items-center justify-between rounded-ctl bg-accent px-4 text-accent-ink shadow-lg md:hidden" @click="ticketOpen = true">
-      <span class="font-semibold">{{ t(lines.reduce((a, l) => a + l.qty, 0) === 1 ? 'order.item1' : 'order.items', { n: lines.reduce((a, l) => a + l.qty, 0) }) }}<span v-if="unsent" class="ml-2 rounded-full bg-accent-ink/20 px-2 text-sm">{{ unsent }} {{ t('order.notSent').toLowerCase() }}</span></span>
+      <span class="font-semibold">{{ t(lines.reduce((a, l) => a + l.qty, 0) === 1 ? 'order.item1' : 'order.items', { n: lines.reduce((a, l) => a + l.qty, 0) }) }}<span v-if="unsent" class="ml-2 rounded-ctl bg-accent-ink/20 px-2 text-sm">{{ unsent }} {{ t('order.notSent').toLowerCase() }}</span></span>
       <span class="flex items-center gap-2 text-2xl font-bold"><Money :paise="o.totals.value?.totalPaise ?? 0" /><ChevronUp class="size-5" aria-hidden="true" /></span>
     </button>
 

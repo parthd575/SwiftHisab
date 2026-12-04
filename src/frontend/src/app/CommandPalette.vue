@@ -4,32 +4,40 @@ import { useDialog } from '../shared/lib/dialog.ts';
 import { Search } from 'lucide-vue-next';
 import Kbd from '../shared/ui/Kbd.vue';
 import { rank } from '../shared/lib/keys.ts';
+import { useSearchAll } from './searchAll.ts';
 import { paletteItems, paletteOpen, type PaletteItem } from '../shared/lib/shortcuts.ts';
 import { t, type Key } from '../shared/i18n/index.ts';
 
-/** "/" opens this anywhere: type to find a screen, table, menu item or action; arrows + Enter to run it. */
+/** "/" opens this anywhere: type to find a screen, setting, report, product, person, bill or action; arrows + Enter to run it. */
 const input = ref<HTMLInputElement>();
 const q = ref('');
 const active = ref(0);
 const el = useDialog(() => paletteOpen.value, () => { q.value = ''; active.value = 0; input.value?.focus(); });
-const ORDER: Key[] = ['cp.go', 'cp.tables', 'cp.menu', 'cp.staff', 'cp.settings', 'cp.actions'];
+const all = useSearchAll(q);
+const ORDER: Key[] = ['cp.go', 'cp.addTo', 'cp.actions', 'cp.settings'];
+const text = (i: PaletteItem) => `${i.label} ${i.keywords ?? ''}`.toLowerCase();
 
-const flat = computed<PaletteItem[]>(() => {
+/** Best matches first. Guessing at typos only starts when nothing contains what was typed, or a long list would be full of near misses. */
+const matches = computed<PaletteItem[]>(() => {
   if (!paletteOpen.value) return [];
-  const all = paletteItems().sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
-  if (q.value.trim()) return rank(all, q.value, (i) => `${i.label} ${i.keywords ?? ''}`).slice(0, 30);
-  const seen = new Map<Key, number>(); // no query: a short taste of each group, not 60 menu items
-  return all.filter((i) => { const n = (seen.get(i.group) ?? 0) + 1; seen.set(i.group, n); return n <= 6; });
+  const here = [...paletteItems(), ...all.fixed()], words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return here.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
+  const every = [...here, ...all.typed()], has = (s: string) => words.every((w) => s.includes(w));
+  const named = every.filter((i) => has(i.label.toLowerCase())), exact = every.filter((i) => !named.includes(i) && has(text(i))), found = all.found();
+  const best = [...rank(named, q.value, (i) => i.label), ...rank(exact, q.value, text)];
+  return [...(best.length || found.length ? best : rank(every, q.value, (i) => i.label)), ...found];
 });
+// Grouped in order of the best match in each; the arrow keys follow what is on screen.
 const groups = computed(() => {
-  const out: { key: Key; rows: { item: PaletteItem; idx: number }[] }[] = [];
-  flat.value.forEach((item, idx) => {
-    let g = out.find((x) => x.key === item.group);
-    if (!g) out.push(g = { key: item.group, rows: [] });
-    g.rows.push({ item, idx });
-  });
-  return out;
+  const by = new Map<Key, PaletteItem[]>();
+  for (const i of matches.value) {
+    const g = by.get(i.group) ?? by.set(i.group, []).get(i.group)!;
+    if (g.length < (i.group === 'cp.go' && !q.value ? 20 : 6)) g.push(i);
+  }
+  let idx = 0;
+  return [...by].map(([key, items]) => ({ key, rows: items.map((item) => ({ item, idx: idx++ })) }));
 });
+const flat = computed(() => groups.value.flatMap((g) => g.rows.map((r) => r.item)));
 
 watch(q, () => { active.value = 0; });
 watch(active, async () => { await nextTick(); el.value?.querySelector(`#cp-${active.value}`)?.scrollIntoView({ block: 'nearest' }); });

@@ -24,7 +24,7 @@ const busy = computed(() => props.table.status === 'occupied' || props.table.sta
       <g><rect x="70" y="30" width="5" height="34" /><path d="M72.5 2 56 34h33z" /><path d="M72.5 16 52 48h41z" /></g>
       <g><rect x="116" y="42" width="4" height="22" /><circle cx="118" cy="34" r="11" /><circle cx="109" cy="43" r="8" /><circle cx="128" cy="42" r="8" /></g>
     </svg>
-    <span class="flex w-full items-center justify-between gap-2"><span class="min-w-0 truncate font-bold leading-tight" :class="table.name.length > 6 ? 'text-lg' : 'text-2xl'" :title="table.name">{{ table.name }}</span><component :is="table.status === 'vacant' ? TableIcon : s.icon" class="size-6 shrink-0" :class="s.text" aria-hidden="true" /></span>
+    <span class="flex w-full items-center justify-between gap-2"><span class="min-w-0 truncate font-display font-bold leading-tight" :class="table.name.length > 6 ? 'text-lg' : 'text-2xl'" :title="table.name">{{ table.name }}</span><component :is="table.status === 'vacant' ? TableIcon : s.icon" class="size-6 shrink-0" :class="s.text" aria-hidden="true" /></span>
     <Money v-if="busy" :paise="table.runningTotalPaise ?? 0" class="text-xl font-bold" />
     <span v-if="table.status === 'cleaning'" class="h-11" />
     <span v-else class="relative flex w-full flex-wrap items-center gap-x-1 text-sm" :class="busy ? 'justify-between' : '!gap-x-3'">

@@ -7,10 +7,7 @@ import { outletKey, outletPath, useOutletQuery } from '../../shared/api/query.ts
 import { seedOrder } from '../order/actions.ts';
 import SellDesk from './SellDesk.vue';
 import type { HeldBill } from './bills.ts';
-import PayPanel from '../billing/PayPanel.vue';
-import Sheet from '../../shared/ui/Sheet.vue';
 import { t } from '../../shared/i18n/index.ts';
-import { useMedia } from '../../shared/lib/media.ts';
 
 /** Finds (or opens) the bill being built at the counter. Several can be held at once; a new one starts when the last is paid. */
 type Row = HeldBill & { channel: string };
@@ -35,21 +32,14 @@ watch([() => orders.data.value, () => orders.isError.value], ([d, err]) => {
   if (d || err) create.mutate(uuidv7());
 }, { immediate: true });
 watch(current, (v) => { try { localStorage.setItem('pos.sell', v); } catch { /* private mode */ } });
-// Desktop: payment is collected in a dialog over the sell screen instead of on its own page. It lives here, not in the desk,
-// because settling the bill moves the screen on to the next one; the dialog must outlast that to show the change due and offer a print.
-const desktop = useMedia('(min-width: 1024px)');
-const paying = ref<string | null>(null);
 // Held bills shown as tabs: the current one plus any other bill that has items in it.
 const tabs = computed(() => bills.value.filter((b) => b.id === current.value || b.subtotalPaise > 0));
 </script>
 
 <template>
-  <SellDesk v-if="current && bills.some((b) => b.id === current)" :key="current" :id="current" :bills="tabs" :pay="desktop ? (id) => (paying = id) : undefined" @new-bill="create.mutate(uuidv7())" @switch="(id) => (current = id)" />
+  <SellDesk v-if="current && bills.some((b) => b.id === current)" :key="current" :id="current" :bills="tabs" @new-bill="create.mutate(uuidv7())" @switch="(id) => (current = id)" />
   <div v-else class="grid gap-3 px-4 pt-4 lg:grid-cols-[1fr_26rem] lg:px-5" aria-busy="true" aria-label="Loading">
     <div class="space-y-3"><div class="h-14 animate-pulse rounded-ctl bg-sunk" /><div class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4"><div v-for="i in 8" :key="i" class="h-24 animate-pulse rounded-card bg-sunk" /></div></div>
     <div class="hidden h-96 animate-pulse rounded-card bg-sunk lg:block" />
   </div>
-  <Sheet :open="!!paying" :title="t('pay.title')" @close="paying = null">
-    <PayPanel v-if="paying" :id="paying" in-dialog @next="paying = null" />
-  </Sheet>
 </template>

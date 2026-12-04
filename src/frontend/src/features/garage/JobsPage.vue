@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { CarFront, Plus } from 'lucide-vue-next';
 import AsyncState from '../../shared/ui/AsyncState.vue';
+import PaidSlip from '../sell/PaidSlip.vue';
 import Btn from '../../shared/ui/Btn.vue';
 import Chip from '../../shared/ui/Chip.vue';
 import Kbd from '../../shared/ui/Kbd.vue';
@@ -52,12 +53,12 @@ function drop(to: JobStatus) {
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { creating.value = true; } }]);
 usePaletteSource(() => [
   { id: 'act:newjob', label: t('job.new'), group: 'cp.actions' as const, hint: '@n', run: () => { creating.value = true; } },
-  ...(jobs.data.value ?? []).map((j) => ({ id: `job:${j.id}`, label: `${j.regNo} · ${j.ownerName ?? ''}`, group: 'cp.go' as const, keywords: `${j.make ?? ''} ${j.model ?? ''} ${j.jobNo}`, run: () => { router.push(`/jobs/${j.id}`); } })),
 ]);
 </script>
 
 <template>
   <main class="page space-y-4">
+    <PaidSlip compact />
     <div class="flex flex-wrap gap-3">
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('veh.search')" :aria-label="t('veh.search')" autocomplete="off" />
       <Btn variant="primary" @click="creating = true"><Plus class="size-5" aria-hidden="true" />{{ t('job.new') }}<Kbd keys="n" /></Btn>
@@ -67,7 +68,7 @@ usePaletteSource(() => [
       <div class="grid items-start gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         <section v-for="c in columns" :key="c.status" class="min-h-32 rounded-card transition lg:min-h-[60dvh] lg:rounded-none lg:border-l lg:border-line lg:pl-4 lg:[&:nth-child(3n+1)]:border-l-0 lg:[&:nth-child(3n+1)]:pl-0 2xl:[&:nth-child(n)]:border-l 2xl:[&:nth-child(n)]:pl-4 2xl:first:border-l-0 2xl:first:pl-0" :class="[c.jobs.length || dragId ? '' : 'hidden 2xl:block', overCol === c.status ? 'bg-accent-soft ring-2 ring-accent-strong' : '']" :aria-label="t(c.label)"
           @dragover.prevent="overCol = c.status" @dragleave="overCol === c.status && (overCol = null)" @drop.prevent="drop(c.status)">
-          <h2 class="mb-2 flex items-center gap-2 font-semibold"><component :is="c.icon" class="size-5 text-ink-2" aria-hidden="true" />{{ t(c.label) }}<span class="num rounded-full bg-sunk px-2 text-sm text-ink-2">{{ c.jobs.length }}</span></h2>
+          <h2 class="mb-2 flex items-center gap-2 font-semibold"><component :is="c.icon" class="size-5 text-ink-2" aria-hidden="true" />{{ t(c.label) }}<span class="num rounded-ctl bg-sunk px-2 text-sm text-ink-2">{{ c.jobs.length }}</span></h2>
           <ul class="space-y-2">
             <li v-for="j in c.jobs" :key="j.id">
               <button type="button" draggable="true" class="card w-full cursor-grab space-y-1 p-3 text-left transition active:scale-[.99]" :class="[dragId === j.id ? 'opacity-40' : '', late(j) ? '!border-danger' : '']" @dragstart="dragId = j.id; ($event.dataTransfer as DataTransfer).effectAllowed = 'move'" @dragend="dragId = overCol = null" @click="router.push(`/jobs/${j.id}`)">

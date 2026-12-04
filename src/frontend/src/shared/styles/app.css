@@ -2,51 +2,74 @@
 @custom-variant short (@media (max-height: 46rem)); /* small phones: keep the pay key on screen */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Display face for headings and big money (OFL, see assets/fonts/LICENSE). Kept with the app so it works offline. */
+@font-face { font-family: "Anek"; src: url("../../assets/fonts/anek-latin.woff2") format("woff2"); font-weight: 500 800; font-display: swap; unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2212; }
+@font-face { font-family: "Anek"; src: url("../../assets/fonts/anek-rupee.woff2") format("woff2"); font-weight: 500 800; font-display: swap; unicode-range: U+20B9; }
+
 /* ---- Semantic tokens: the only place raw colour values live (see design-system/pos/MASTER.md) ---- */
 :root {
   color-scheme: light;
-  --canvas: #E8EBEE; --surface: #FFFFFF; --sunk: #DDE2E6; --line: #C5CCD3;
-  --ink: #11161A; --ink-2: #48515A;
+  --hue: 166; --ah: 82; --ac: .13; --tint: .7; --glow: .65; /* --hue and --tint colour the neutrals (a hint of pine here, less for the other accents), --ah the live tiles, --ac their strength; set per accent below */
+  --canvas: oklch(.932 calc(.009 * var(--tint)) var(--hue)); --surface: oklch(.988 calc(.004 * var(--tint)) var(--hue)); --sunk: oklch(.9 calc(.013 * var(--tint)) var(--hue)); --line: oklch(.828 calc(.019 * var(--tint)) var(--hue));
+  --ink: oklch(.245 calc(.031 * var(--tint)) var(--hue)); --ink-2: oklch(.448 calc(.029 * var(--tint)) var(--hue));
   --accent: #FFC22E; --accent-ink: #1C1400; --accent-soft: #FFEDC2; --accent-strong: #7A4A00;
+  --pick: var(--ink); --pick-ink: var(--canvas); /* the chosen one of several */
   --pay: #0B7A3B; --pay-ink: #FFFFFF; /* taking money, and nothing else */
   --ok: #15703A; --ok-soft: #D3F0DD; --info: #1D4ED8; --info-soft: #DCE6FC;
   --teal: #0F6B64; --teal-soft: #CDEDE8; --danger: #B91C1C; --danger-soft: #FBE0DE;
-  --panel: #14191D; --on-panel: #F2F5F7; --accent-on-panel: #FFC22E; /* the login brand panel is dark in both themes */
-  --lift: 0 1px 2px rgb(17 22 26 / .07), 0 6px 16px -6px rgb(17 22 26 / .14);
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; /* chart series, validated on #fff */
+  --lift: 0 1px 1px rgb(11 32 25 / .05), 0 2px 5px -1px rgb(11 32 25 / .07), 0 12px 22px -12px rgb(11 32 25 / .2);
+  --shine: .3; /* how much light the top of an accent key catches; less where its words are white */
+  --s1: #0E8A5F; --s2: #eda100; --s3: #2a78d6; --s4: #eb6834; /* chart series, validated on #fff in this order */
 }
 [data-theme=dark] {
   color-scheme: dark;
-  --canvas: #0E1215; --surface: #1A2024; --sunk: #090C0E; --line: #343D44;
-  --ink: #F2F5F7; --ink-2: #A9B4BD;
-  --accent: #FFC22E; --accent-ink: #1C1400; --accent-soft: #3B2D0B; --accent-strong: #FFD36B;
-  --pay: #2FC26E; --pay-ink: #04190C;
-  --ok: #4ADE80; --ok-soft: #12301D; --info: #86AAFF; --info-soft: #17264A;
+  --canvas: oklch(.198 calc(.017 * var(--tint)) var(--hue)); --surface: oklch(.25 calc(.022 * var(--tint)) var(--hue)); --sunk: oklch(.175 calc(.015 * var(--tint)) var(--hue)); --line: oklch(.375 calc(.031 * var(--tint)) var(--hue));
+  --ink: oklch(.915 calc(.008 * var(--tint)) var(--hue)); --ink-2: oklch(.755 calc(.028 * var(--tint)) var(--hue));
+  --accent: #E9B03A; --accent-ink: #1C1400; --accent-soft: #3B2D0B; --accent-strong: #F3CB72; --shine: .12;
+  --pick: oklch(.8 calc(.02 * var(--tint)) var(--hue)); --pick-ink: oklch(.2 calc(.02 * var(--tint)) var(--hue));
+  --pay: #2BAA63; --pay-ink: #04190C;
+  --ok: #5FCB8C; --ok-soft: #12301D; --info: #86AAFF; --info-soft: #17264A;
   --teal: #2DD4BF; --teal-soft: #0F2F2B; --danger: #F98080; --danger-soft: #3B1717;
-  --lift: 0 0 0 1px rgb(255 255 255 / .09);
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; /* chart series, validated on #201c17 */
+  --lift: 0 0 0 1px rgb(255 255 255 / .08), inset 0 1px 0 rgb(255 255 255 / .05);
+  --s1: #199e70; --s2: #c98500; --s3: #3987e5; --s4: #d95926; /* chart series, validated on the dark surface in this order */
+}
+/* The sign-in side and the PIN pad: dark in both themes. Everything inside reads light on dark. */
+.night { --accent: #FFC22E; --accent-ink: #1C1400; --accent-soft: rgb(255 194 46 / .18); --accent-strong: #FFD36B; }
+.night {
+  --canvas: oklch(.290 calc(.049 * var(--tint)) var(--hue)); --surface: oklch(.316 calc(.051 * var(--tint)) var(--hue)); --sunk: rgb(255 255 255 / .09); --line: oklch(.92 calc(.02 * var(--tint)) var(--hue) / .17);
+  --ink: oklch(.93 calc(.007 * var(--tint)) var(--hue)); --ink-2: oklch(.814 calc(.035 * var(--tint)) var(--hue));
+  --ok: #6BE5A0; --ok-soft: rgb(107 229 160 / .16); --danger: #FFA59B; --danger-soft: rgb(255 165 155 / .16);
+  --lift: 0 14px 26px -16px rgb(5 25 17 / .7);
 }
 
-
 /* ---- Accent colour themes (contrast-checked: text >= 4.5:1, UI >= 3:1, both modes). Default is turmeric, defined above. ---- */
-[data-accent=indigo] { --accent: #4F46E5; --accent-ink: #FFFFFF; --accent-soft: #E8E7FB; --accent-strong: #3730A3; }
-[data-theme=dark][data-accent=indigo] { --accent: #8B8CF8; --accent-ink: #14132B; --accent-soft: #23224A; --accent-strong: #C7C8FD; }
-[data-accent=emerald] { --accent: #047857; --accent-ink: #FFFFFF; --accent-soft: #D5F1E5; --accent-strong: #065F46; }
-[data-theme=dark][data-accent=emerald] { --accent: #34D399; --accent-ink: #052E22; --accent-soft: #0F3327; --accent-strong: #6EE7B7; }
-[data-accent=rose] { --accent: #BE123C; --accent-ink: #FFFFFF; --accent-soft: #FCE4EA; --accent-strong: #9F1239; }
-[data-theme=dark][data-accent=rose] { --accent: #FB7185; --accent-ink: #3B0A14; --accent-soft: #4A1522; --accent-strong: #FDA4AF; }
-[data-accent=slate] { --accent: #334155; --accent-ink: #FFFFFF; --accent-soft: #E2E8F0; --accent-strong: #1E293B; }
-[data-theme=dark][data-accent=slate] { --accent: #94A3B8; --accent-ink: #0F172A; --accent-soft: #2A3342; --accent-strong: #CBD5E1; }
+[data-accent=indigo] { --hue: 277; --ah: 277; --tint: 0; --glow: .4; --s1: #4F46E5; --s3: #1596a8; --accent: #4F46E5; --accent-ink: #FFFFFF; --accent-soft: #E8E7FB; --accent-strong: #3730A3; }
+[data-theme=dark][data-accent=indigo] { --s1: #7B7CF2; --s3: #1f97a8; }
+[data-theme=dark][data-accent=indigo], [data-accent=indigo] .night { --accent: #8B8CF8; --accent-ink: #14132B; --accent-soft: #23224A; --accent-strong: #C7C8FD; }
+[data-accent=emerald] { --ah: 163; --s1: #047857; --accent: #047857; --accent-ink: #FFFFFF; --accent-soft: #D5F1E5; --accent-strong: #065F46; }
+[data-theme=dark][data-accent=emerald], [data-accent=emerald] .night { --accent: #34D399; --accent-ink: #052E22; --accent-soft: #0F3327; --accent-strong: #6EE7B7; }
+[data-accent=rose] { --hue: 14; --ah: 17; --tint: 0; --glow: .4; --s1: #BE123C; --s4: #0E8A5F; --accent: #BE123C; --accent-ink: #FFFFFF; --accent-soft: #FCE4EA; --accent-strong: #9F1239; }
+[data-theme=dark][data-accent=rose] { --s1: #F0566F; --s4: #199e70; }
+[data-theme=dark][data-accent=rose], [data-accent=rose] .night { --accent: #FB7185; --accent-ink: #3B0A14; --accent-soft: #4A1522; --accent-strong: #FDA4AF; }
+[data-accent]:not([data-accent=turmeric], [data-theme=dark]) { --shine: .1; }
+[data-accent=slate] { --hue: 257; --ah: 257; --ac: .03; --tint: 0; --glow: .4; --s1: #3163a8; --s3: #1596a8; --accent: #334155; --accent-ink: #FFFFFF; --accent-soft: #E2E8F0; --accent-strong: #1E293B; }
+[data-theme=dark][data-accent=slate] { --s1: #5d8fd6; --s3: #1f97a8; }
+[data-theme=dark][data-accent=slate], [data-accent=slate] .night { --accent: #94A3B8; --accent-ink: #0F172A; --accent-soft: #2A3342; --accent-strong: #CBD5E1; }
+
+/* Emerald's dark series is the default one; without this its light green would leak into dark mode. */
+[data-theme=dark][data-accent=emerald] { --s1: #199e70; }
 
 @theme inline {
   --color-canvas: var(--canvas); --color-surface: var(--surface); --color-sunk: var(--sunk); --color-line: var(--line);
   --color-ink: var(--ink); --color-ink-2: var(--ink-2);
   --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft); --color-accent-strong: var(--accent-strong);
+  --color-pick: var(--pick); --color-pick-ink: var(--pick-ink);
   --color-pay: var(--pay); --color-pay-ink: var(--pay-ink);
   --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-info: var(--info); --color-info-soft: var(--info-soft);
   --color-teal: var(--teal); --color-teal-soft: var(--teal-soft); --color-danger: var(--danger); --color-danger-soft: var(--danger-soft);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
-  --radius-card: 16px; --radius-ctl: 12px;
+  --font-display: "Anek", var(--font-sans);
+  --radius-card: 8px; --radius-ctl: 6px; --radius-lg: 5px; --radius-xl: 6px; --radius-2xl: 8px; --radius-3xl: 10px;
   --default-transition-duration: 120ms; --default-transition-timing-function: cubic-bezier(.23, 1, .32, 1);
 }
 
@@ -61,9 +84,10 @@
   dialog[open] { touch-action: pan-y; }
   body { margin: 0; min-height: 100dvh; line-height: 1.5; overscroll-behavior: none; }
   button, [role=button], a { cursor: pointer; touch-action: manipulation; }
-  :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; border-radius: 8px; }
+  :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; border-radius: 6px; }
   /* Full-height selling screens never scroll as a page, so they need no room for a scrollbar: the bill sits on the edge. */
   @media (min-width: 64rem) { html:has([data-full]) { scrollbar-gutter: auto; } }
+  h1, h2 { font-family: var(--font-display); word-spacing: .05em; text-wrap: balance; }
   ::selection { background: var(--accent); color: var(--accent-ink); }
   .num { font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -89,25 +113,77 @@
 /* ---- Component classes: defined once, consumed by the primitives in shared/ui ---- */
 @layer components {
   .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-4 font-semibold select-none transition active:scale-[.97] disabled:opacity-45 disabled:pointer-events-none; }
+  .spot { border-radius: 4px; animation: spot 2.4s ease-out; } /* what a search result pointed at */
+  @keyframes spot { 0%, 60% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft), 0 0 0 8px var(--accent-strong); } to { background: transparent; box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
   .btn-lg { @apply min-h-14 text-lg px-6; }
-  .btn-primary { @apply bg-accent text-accent-ink hover:brightness-110; }
-  .btn-pay { @apply bg-pay text-pay-ink hover:brightness-110; }
-  .btn-selected { @apply bg-ink text-canvas border border-ink; } /* the chosen one of several: ink, so bright colours stay free for actions */
+  .btn-primary { @apply bg-accent text-accent-ink hover:brightness-105; background-image: linear-gradient(rgb(255 255 255 / var(--shine)), transparent 62%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 1px 2px rgb(11 32 25 / .22), 0 9px 16px -11px var(--accent); }
+  .btn-pay { @apply bg-pay text-pay-ink hover:brightness-110; background-image: linear-gradient(rgb(255 255 255 / .09), transparent 62%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 1px 2px rgb(11 32 25 / .25), 0 10px 18px -11px var(--pay); }
+  .btn-selected { @apply bg-pick text-pick-ink border border-pick; } /* the chosen one of several: ink, so bright colours stay free for actions */
   .btn-secondary { @apply bg-surface text-ink border border-line hover:bg-sunk; }
   .btn-ghost { @apply text-ink-2 hover:bg-sunk; }
   .btn-danger { @apply bg-danger text-white hover:brightness-110; }
   /* Cards lift off the page with soft depth instead of an outline. In the dark, where shadows vanish, a hairline does it. */
   .card { @apply min-w-0 rounded-card border border-transparent bg-surface; box-shadow: var(--lift); }
+  /* Pine ground in layers: a fall from green to near-black, warm light from one corner, and account-book rules that fade out. */
+  .night { position: relative; color: var(--ink); background: radial-gradient(90% 60% at 0% 0%, oklch(.542 .092 var(--hue) / calc(.5 * var(--glow))), transparent 72%), linear-gradient(172deg, oklch(.332 calc(.055 * var(--tint)) var(--hue)), oklch(.258 calc(.041 * var(--tint)) var(--hue)) 55%, oklch(.210 calc(.032 * var(--tint)) var(--hue))); }
+  :is(.night, [data-theme=dark]) .printer-body { background: linear-gradient(180deg, oklch(.565 calc(.047 * var(--tint)) var(--hue)) 0, oklch(.418 calc(.041 * var(--tint)) var(--hue)) 18%, oklch(.3 calc(.032 * var(--tint)) var(--hue)) 100%); }
+  .btn-primary kbd { border-color: transparent; color: inherit; background: rgb(11 32 25 / .12); }
+  .ruled { --rule: oklch(.5 calc(.1 * var(--tint)) var(--hue) / .07); isolation: isolate; }
+  .night.ruled, [data-theme=dark] .ruled { --rule: oklch(.92 calc(.02 * var(--tint)) var(--hue) / .08); }
+  .ruled::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 2.75rem, linear-gradient(90deg, var(--rule) 1px, transparent 1px) 50% 0 / 7.5rem 100%; mask-image: radial-gradient(75% 80% at 85% 10%, #000, transparent 100%); }
+  /* First light behind the sign-in form. */
+  .dawn { background: radial-gradient(60% 34% at 50% 108%, color-mix(in srgb, var(--accent) calc(60% * var(--glow)), transparent), transparent 100%), radial-gradient(110% 60% at 50% 112%, color-mix(in srgb, var(--accent) calc(30% * var(--glow)), transparent), transparent 100%), var(--canvas); }
+  /* A staff badge on its strap. --strap is the role's colour. */
+  .badge { position: relative; margin-top: 1.5rem; }
+  .badge::before { content: ""; position: absolute; left: calc(50% - 8px); top: -1.5rem; width: 16px; height: 2.25rem; background: linear-gradient(90deg, rgb(0 0 0 / .2), transparent 30% 70%, rgb(0 0 0 / .2)), var(--strap); mask-image: linear-gradient(transparent, #000 .75rem); }
+  .badge::after { content: ""; position: absolute; left: calc(50% - 15px); top: .5rem; width: 30px; height: 8px; border-radius: 9px; background: var(--canvas); box-shadow: inset 0 1px 2px rgb(11 32 25 / .3); }
+  /* A tinted panel with a light source. Pick the colour with a tone. */
+  .lit { background: radial-gradient(90% 80% at 6% 0%, color-mix(in oklab, var(--tone) 7%, var(--surface)), transparent 72%), linear-gradient(150deg, color-mix(in oklab, var(--tone) 20%, var(--surface)), color-mix(in oklab, var(--tone) 42%, var(--surface))); }
+  .tone-accent { --tone: var(--accent); } .tone-gold { --tone: #FFC22E; } .tone-leaf { --tone: #45B98A; } .tone-coral { --tone: #FF9A5C; } .tone-sky { --tone: #8AA4FF; } .tone-teal { --tone: #3FC1B3; }
+  [data-theme=dark] .lit { --surface: oklch(.25 calc(.022 * var(--tint)) var(--hue)); background: linear-gradient(150deg, color-mix(in oklab, var(--tone) 13%, var(--surface)), color-mix(in oklab, var(--tone) 24%, var(--surface))); }
+  /* Four neighbours of the accent hue for things that need a few related colours (the report cards). */
+  .tone-n0 { --tone: oklch(.84 calc(var(--ac) * .45) var(--ah)); } .tone-n1 { --tone: oklch(.84 calc(var(--ac) * .45) calc(var(--ah) - 22)); } .tone-n2 { --tone: oklch(.84 calc(var(--ac) * .45) calc(var(--ah) + 18)); } .tone-n3 { --tone: oklch(.84 calc(var(--ac) * .45) calc(var(--ah) - 44)); }
+  /* The live strip: four neighbours of the accent hue, so the tiles read as one family. --h and --c feed the icon (.dept). */
+  .now > * { --c: var(--ac); }
+  .now > :nth-child(4n + 1) { --h: var(--ah); } .now > :nth-child(4n + 2) { --h: calc(var(--ah) - 22); } .now > :nth-child(4n + 3) { --h: calc(var(--ah) + 18); } .now > :nth-child(4n) { --h: calc(var(--ah) - 44); }
+  /* Chairs along a table's long sides, one per seat. */
+  .chairs { position: absolute; inset-inline: 14%; display: flex; justify-content: space-evenly; pointer-events: none; }
+  .chairs > i { width: 1.5rem; height: 6px; background: var(--chair, var(--line)); }
+  .chairs-top { bottom: 100%; } .chairs-top > i { border-radius: 5px 5px 1px 1px; }
+  .chairs-bottom { top: 100%; } .chairs-bottom > i { border-radius: 1px 1px 5px 5px; }
+  /* Where a bill tears off: a perforation with a notch bitten out of each edge. --bite is how far the edge is, --behind the ground that shows through. */
+  .tear { position: relative; border-top: 2px dashed var(--line); }
+  .tear::before, .tear::after { content: ""; position: absolute; top: calc(-.5rem - 1px); width: .5rem; height: 1rem; background: var(--behind, var(--canvas)); pointer-events: none; }
+  .tear::before { left: calc(0px - var(--bite, 0px)); border-radius: 0 1rem 1rem 0; } .tear::after { right: calc(0px - var(--bite, 0px)); border-radius: 1rem 0 0 1rem; }
+  dialog .tear::before, dialog .tear::after { display: none; }
+  /* The top bar is glass on computers, where pages pass under it. Phones get it solid: blur is slow on cheap ones. */
+  .bar { background: var(--canvas); }
+  @media (hover: hover) and (min-width: 64rem) and (prefers-reduced-transparency: no-preference) { .bar { background: color-mix(in srgb, var(--canvas) 74%, transparent); backdrop-filter: blur(18px) saturate(1.6); } }
+  /* Thermal printer (PaperPrinter.vue). The paper is fed in steps, the way a print head moves it. */
+  .printer-out { overflow: hidden; filter: drop-shadow(0 0 5px rgb(11 32 25 / .16)); padding-inline: 7%; margin-bottom: -14px; }
+  .printer-body { position: relative; height: 4.5rem; border-radius: 14px 14px 20px 20px; background: linear-gradient(180deg, #31463D 0, #1B2C25 20%, #101E19 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 -10px 18px rgb(0 0 0 / .35), 0 22px 30px -18px rgb(11 32 25 / .65); }
+  .printer-body::before { content: ""; position: absolute; inset: 9px 5% auto; height: 7px; border-radius: 4px; background: #040A08; box-shadow: 0 1px 0 rgb(255 255 255 / .12); }
+  .printer-led { position: absolute; left: 8%; bottom: 1rem; width: 8px; height: 8px; border-radius: 50%; background: #58E39B; box-shadow: 0 0 10px #58E39B; }
+  .printer-key { position: absolute; right: 8%; bottom: .75rem; width: 2.5rem; height: .875rem; border-radius: 99px; background: linear-gradient(#FFD467, #F0AC0C); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 1px 2px #000; }
+  .roll { --t: 6px; padding: calc(var(--t) + 1rem) 1.25rem 1.75rem; color: #0B2019; background: linear-gradient(90deg, #F0F1EC, #fff 9%, #fff 91%, #ECEDE7); clip-path: polygon(0 var(--t), 5% 0, 10% var(--t), 15% 0, 20% var(--t), 25% 0, 30% var(--t), 35% 0, 40% var(--t), 45% 0, 50% var(--t), 55% 0, 60% var(--t), 65% 0, 70% var(--t), 75% 0, 80% var(--t), 85% 0, 90% var(--t), 95% 0, 100% var(--t), 100% 100%, 0 100%); }
+  .feeding { animation: feed var(--feed, .42s) steps(14, end); }
+  @keyframes feed { from { transform: translateY(100%); } }
+  /* Keys that go down when pressed: the PIN pad. */
+  .key { display: grid; min-height: 3.75rem; place-items: center; border-radius: 8px; color: oklch(.971 calc(.007 * var(--tint)) var(--hue)); font-family: var(--font-display); font-size: 1.625rem; font-weight: 600; background: linear-gradient(oklch(.384 calc(.031 * var(--tint)) var(--hue)), oklch(.310 calc(.029 * var(--tint)) var(--hue))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 3px 0 oklch(.167 calc(.016 * var(--tint)) var(--hue)); transition: transform 80ms ease, box-shadow 80ms ease, opacity .15s ease; }
+  .key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 oklch(.167 calc(.016 * var(--tint)) var(--hue)); }
+  .key:disabled { opacity: .5; }
+  .key-go { color: var(--accent-ink); background: linear-gradient(color-mix(in oklab, var(--accent), white 30%), var(--accent)); }
+  .lcd { color: oklch(.89 calc(.06 * var(--tint)) var(--hue)); background: linear-gradient(180deg, oklch(.24 calc(.04 * var(--tint)) var(--hue)), oklch(.30 calc(.055 * var(--tint)) var(--hue))); box-shadow: inset 0 2px 8px rgb(0 0 0 / .7); }
   /* A category's colour: a solid badge on a white card, and the whole card once the item is on the bill. --h is the hue, --c the strength. */
   .dept { color: #fff; background: linear-gradient(160deg, oklch(.65 var(--c, .15) var(--h, 250)), oklch(.53 var(--c, .15) var(--h, 250))); }
   .dept-count { color: #fff; background: oklch(.48 var(--c, .13) var(--h, 250)); }
   .dept-on { border: 2px solid oklch(.6 var(--c, .15) var(--h, 250)); background: color-mix(in oklab, oklch(.65 var(--c, .15) var(--h, 250)) 16%, var(--surface)); }
-  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium; }
+  .chip { @apply inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-medium; }
   .field { @apply min-h-12 w-full rounded-ctl border border-line bg-surface px-3 text-base placeholder:text-ink-2 focus:border-accent-strong; }
   .field:focus-visible { outline-width: 2px; outline-offset: -1px; }
   .label { @apply mb-1 block text-sm font-medium text-ink-2; }
   .page { @apply mx-auto w-full max-w-[90rem] px-4 pb-24 pt-4 lg:px-5 lg:pb-10 lg:pt-5; }
-  .kpi { @apply text-3xl font-bold tracking-tight; }
+  .kpi { @apply font-display text-3xl font-bold tracking-tight; }
   .eyebrow { @apply text-sm font-semibold text-ink-2; }
   .rail { @apply flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 py-1 text-center text-xs font-medium leading-tight text-ink-2 hover:bg-sunk hover:text-ink; transition: color .15s, background-color .15s, min-height .2s cubic-bezier(.23, 1, .32, 1); }
   /* Short laptop screens: every destination stays visible without scrolling the rail. */
@@ -126,9 +202,9 @@
   @keyframes rail-close { from { transform: translate(var(--from)); } }
   @keyframes rail-word-open { from { opacity: 0; } }
   @keyframes rail-word-close { from { opacity: 0; } }
-  .rail-on { @apply bg-ink text-canvas hover:bg-ink hover:text-canvas; }
+  .rail-on { @apply bg-pick text-pick-ink hover:bg-pick hover:text-pick-ink; }
   .nav-on { @apply !text-ink font-bold; }
-  .nav-on > span { @apply bg-ink text-canvas; animation: nav-on .18s cubic-bezier(.23, 1, .32, 1); }
+  .nav-on > span { @apply bg-pick text-pick-ink; animation: nav-on .18s cubic-bezier(.23, 1, .32, 1); }
   @keyframes nav-on { from { transform: scaleX(.6); } }
   .pop { animation: pop .16s ease-out; }
   @keyframes pop { from { opacity: 0; transform: translateY(8px); } }

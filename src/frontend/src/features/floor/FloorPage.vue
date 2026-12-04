@@ -17,7 +17,8 @@ import { t } from '../../shared/i18n/index.ts';
 import { useNow } from '../../shared/lib/clock.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { vRoving } from '../../shared/lib/roving.ts';
-import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useOpenLink } from '../../shared/lib/openLink.ts';
 import { role } from '../../shared/lib/session.ts';
 import { useNewTakeaway, seedOrder } from '../order/actions.ts';
 import { roleAtLeast, uuidv7 } from '@pos/shared';
@@ -63,6 +64,10 @@ const open = useAction((input: { id: string; table: TableRow; pax?: number }, ke
 const ready = useAction((table: TableRow, key) => api('PATCH', outletPath(`/tables/${table.id}/status`), { body: { status: 'vacant' }, key }),
   { invalidate: () => [outletKey('tables')] });
 
+// Seats drawn as chairs: half on each long side, the odd one on top. More than four a side would not fit.
+const chairs = (seats: number, side: 'top' | 'bottom') => Math.min(4, side === 'top' ? Math.ceil(seats / 2) : Math.floor(seats / 2));
+const CHAIR: Record<TableStatus, string> = { vacant: '', occupied: '[--chair:var(--accent-strong)]', bill_printed: '[--chair:var(--info)]', cleaning: '[--chair:var(--teal)]' };
+
 const counts = computed(() => [
   { id: 'all' as const, n: onFloor.value.length, tone: 'neutral' as const, icon: undefined, label: 'floor.all' as const },
   ...(['vacant', 'occupied', 'bill_printed', 'cleaning'] as const).map((s) => ({ id: s, n: onFloor.value.filter((x) => x.status === s).length, ...TABLE_STATUS[s] })),
@@ -70,9 +75,7 @@ const counts = computed(() => [
 const takeaway = useNewTakeaway();
 const cashier = () => !!role() && roleAtLeast(role()!, 'cashier');
 useShortcuts([{ keys: 't', label: 'sc.newTakeaway', group: 'sc.g.floor', run: () => takeaway.mutate(), when: cashier }]);
-usePaletteSource(() => (tables.data.value ?? []).filter((x) => x.status !== 'cleaning').map((x) => ({
-  id: `table:${x.id}`, label: x.name, group: 'cp.tables' as const, hint: t(TABLE_STATUS[x.status].label), keywords: 'table', run: () => tap(x),
-})));
+useOpenLink(() => !!tables.data.value, (id) => { const x = tables.data.value?.find((y) => y.id === id); if (x && x.status !== 'cleaning') tap(x); });
 
 function tap(x: TableRow) {
   if (x.status === 'bill_printed' && x.activeOrderId) return router.push(`/order/${x.activeOrderId}/pay`);
@@ -93,13 +96,13 @@ function tap(x: TableRow) {
         </div>
         <label class="relative ml-auto shrink-0 rounded-ctl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong xl:order-last">
           <!-- Phone: an icon button with the native picker laid over it. -->
-          <span class="grid size-12 place-items-center sm:hidden" :class="sort === 'name' ? 'rounded-ctl bg-surface shadow-[var(--lift)]' : 'rounded-ctl bg-ink text-canvas'" aria-hidden="true"><ArrowUpDown class="size-5" /></span>
+          <span class="grid size-12 place-items-center sm:hidden" :class="sort === 'name' ? 'rounded-ctl bg-surface shadow-[var(--lift)]' : 'rounded-ctl bg-pick text-pick-ink'" aria-hidden="true"><ArrowUpDown class="size-5" /></span>
           <select v-model="sort" class="field max-sm:absolute max-sm:inset-0 max-sm:opacity-0 sm:!w-auto" :aria-label="t('floor.sort')"><option v-for="[v, k] in SORTS" :key="v" :value="v">{{ t(k) }}</option></select>
         </label>
       </div>
       <div class="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0.5 xl:flex-1" role="group" :aria-label="t('floor.filter')">
-        <button v-for="c in counts" :key="c.id" type="button" class="inline-flex min-h-11 shrink-0 items-center rounded-full" :aria-pressed="status === c.id" @click="status = status === c.id ? 'all' : c.id">
-          <span class="chip num !gap-1.5 !px-3 !py-1.5" :class="status === c.id ? 'bg-ink text-canvas' : ['bg-surface', 'text' in c ? c.text : 'text-ink']"><component :is="c.icon" v-if="c.icon" class="size-4" aria-hidden="true" /><b>{{ c.n }}</b>{{ t(c.label) }}</span>
+        <button v-for="c in counts" :key="c.id" type="button" class="inline-flex min-h-11 shrink-0 items-center rounded-ctl" :aria-pressed="status === c.id" @click="status = status === c.id ? 'all' : c.id">
+          <span class="chip num !gap-1.5 !px-3 !py-1.5" :class="status === c.id ? 'bg-pick text-pick-ink' : ['bg-surface', 'text' in c ? c.text : 'text-ink']"><component :is="c.icon" v-if="c.icon" class="size-4" aria-hidden="true" /><b>{{ c.n }}</b>{{ t(c.label) }}</span>
         </button>
       </div>
       <Btn v-if="cashier()" variant="primary" class="max-sm:hidden xl:ml-auto" :loading="takeaway.isPending.value" @click="takeaway.mutate()"><Plus class="size-5" aria-hidden="true" />{{ t('order.takeaway') }}</Btn>
@@ -107,8 +110,9 @@ function tap(x: TableRow) {
 
     <AsyncState :icon="EmptyArmchair" :q="tables" :is-empty="(d) => d.length === 0" :empty="t('floor.empty')" :hint="t('floor.emptyHint')">
       <p v-if="!visible.length" class="py-10 text-center text-ink-2">{{ t('floor.noMatch') }}</p>
-      <div v-roving="'[data-nav]'" class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+      <div v-roving="'[data-nav]'" class="grid grid-cols-2 gap-x-3 gap-y-6 py-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
         <div v-for="x in visible" :key="x.id" class="relative">
+          <span v-for="side in (['top', 'bottom'] as const)" :key="side" class="chairs" :class="[`chairs-${side}`, CHAIR[x.status]]" aria-hidden="true"><i v-for="n in chairs(x.seats, side)" :key="n" /></span>
           <TableCard :table="x" :now="now" :slow-min="settings.kitchen.slowTableMin" :garden="isGarden(floorName(x.floorId))" class="w-full" @click="tap(x)" />
           <Btn v-if="x.status === 'cleaning'" variant="secondary" class="absolute inset-x-2 bottom-2 !min-h-11 bg-surface" :loading="ready.isPending.value && ready.variables.value?.id === x.id" @click.stop="ready.mutate(x)">{{ t('floor.ready') }}</Btn>
         </div>

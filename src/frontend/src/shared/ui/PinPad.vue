@@ -36,17 +36,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-80 select-none">
-    <div class="mb-5 flex h-6 items-center justify-center gap-3.5" :class="{ shake: shaking }" role="status" :aria-busy="busy || undefined"
+  <div class="night mx-auto w-full max-w-80 select-none rounded-[12px] bg-linear-to-b from-[oklch(.32_calc(.03*var(--tint))_var(--hue))] to-[oklch(.216_calc(.023*var(--tint))_var(--hue))] p-3.5 shadow-[inset_0_1px_0_rgb(255_255_255/.18),0_24px_34px_-20px_rgb(11_32_25/.7)]">
+    <div class="lcd mb-3.5 flex h-16 items-center justify-center gap-3.5 rounded-card" :class="{ shake: shaking }" role="status" :aria-busy="busy || undefined"
       :aria-label="t('pin.entered', { n: pin.length })">
       <span v-for="i in dots" :key="i" class="size-5 rounded-full border-2 transition duration-150"
-        :class="[i <= pin.length ? (bad ? 'border-danger bg-danger' : 'scale-110 border-accent-strong bg-accent') : bad ? 'border-danger' : 'border-ink-2', busy ? 'animate-pulse' : '']" />
+        :class="[i <= pin.length ? (bad ? 'border-[#FF8A7A] bg-[#FF8A7A]' : 'scale-110 border-accent bg-accent') : bad ? 'border-[#FF8A7A]' : 'border-[oklch(.608_calc(.064*var(--tint))_var(--hue))]', busy ? 'animate-pulse' : '']" />
     </div>
     <div class="grid grid-cols-3 gap-2.5">
-      <button v-for="d in ['1','2','3','4','5','6','7','8','9']" :key="d" type="button" class="btn btn-secondary !min-h-16 text-[22px] num hover:bg-sunk active:!bg-accent-soft" @click="press(d)">{{ d }}</button>
-      <button type="button" class="btn !min-h-16" :class="ready ? 'btn-primary' : 'btn-secondary'" :disabled="!ready" :aria-label="t('common.confirm')" @click="submit"><Check class="size-7" aria-hidden="true" /></button>
-      <button type="button" class="btn btn-secondary !min-h-16 text-[22px] num hover:bg-sunk active:!bg-accent-soft" @click="press('0')">0</button>
-      <button type="button" class="btn btn-ghost !min-h-16" :aria-label="t('pin.backspace')" @click="back"><Delete class="size-6" aria-hidden="true" /></button>
+      <button v-for="d in ['1','2','3','4','5','6','7','8','9']" :key="d" type="button" class="key num" @click="press(d)">{{ d }}</button>
+      <button type="button" class="key" :class="ready && 'key-go'" :disabled="!ready" :aria-label="t('common.confirm')" @click="submit"><Check class="size-7" aria-hidden="true" /></button>
+      <button type="button" class="key num" @click="press('0')">0</button>
+      <button type="button" class="key" :aria-label="t('pin.backspace')" @click="back"><Delete class="size-6" aria-hidden="true" /></button>
     </div>
   </div>
 </template>

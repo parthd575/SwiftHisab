@@ -22,7 +22,7 @@ const data = computed(() => props.q.data.value as T | undefined);
     <Btn @click="q.refetch()">{{ t('common.retry') }}</Btn>
   </div>
   <div v-else-if="data !== undefined && isEmpty?.(data)" class="flex flex-col items-center p-10 text-center">
-    <span class="mb-3 grid size-16 place-items-center rounded-full bg-sunk text-ink-2"><component :is="icon ?? Inbox" class="size-8" aria-hidden="true" /></span>
+    <span class="mb-3 grid size-16 place-items-center lit tone-accent rounded-ctl text-accent-strong"><component :is="icon ?? Inbox" class="size-8" aria-hidden="true" /></span>
     <p class="font-semibold">{{ empty }}</p>
     <p v-if="hint" class="text-ink-2">{{ hint }}</p>
     <slot name="empty" />

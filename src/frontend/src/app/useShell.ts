@@ -1,17 +1,17 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Languages, LogOut, Moon, Plus, Keyboard, Settings } from 'lucide-vue-next';
+import { Languages, LogOut, Moon, Plus, Keyboard } from 'lucide-vue-next';
 import { roleAtLeast } from '@pos/shared';
 import { navItems, settingsDigit } from './nav.ts';
-import { homePath } from '../shared/lib/profile.ts';
+import { businessType, homePath } from '../shared/lib/profile.ts';
 import { helpOpen, paletteOpen, useShortcuts, usePaletteSource, type PaletteItem, type Shortcut } from '../shared/lib/shortcuts.ts';
+import { en } from '../shared/i18n/en.ts';
 import { setLang, t, type Lang } from '../shared/i18n/index.ts';
 import { role, session } from '../shared/lib/session.ts';
 import { useTheme } from '../shared/lib/prefs.ts';
 import { logout } from '../features/auth/api.ts';
 import { useNewTakeaway } from '../features/order/actions.ts';
 
-const SETTINGS = [['appearance', 'set.appearance'], ['business', 'set.business'], ['tax', 'set.tax'], ['print', 'set.print'], ['kitchen', 'set.kitchen'], ['subscription', 'sub.title']] as const;
 const LANGS: [Lang, string][] = [['en', 'English'], ['gu', 'ગુજરાતી'], ['hi', 'हिन्दी']];
 
 /** App-wide shortcuts (Alt+number navigation, "/" search, "?" help) and the palette's built-in commands. */
@@ -37,9 +37,8 @@ export function useShell() {
   useShortcuts(shortcuts);
 
   usePaletteSource((): PaletteItem[] => !live() ? [] : [
-    ...pages.value.map((n) => ({ id: `go:${n.to}`, label: t(n.label), group: 'cp.go' as const, ...(n.digit ? { hint: `@alt+${n.digit}` } : {}), icon: n.icon, keywords: n.to, run: () => { router.push(n.to); } })),
-    ...SETTINGS.filter(([id]) => id === 'appearance' || can('manager')).map(([id, k]) => ({ id: `set:${id}`, label: t(k), group: 'cp.settings' as const, icon: Settings, keywords: 'settings', run: () => { router.push(`/settings/${id}`); } })),
-    ...(can('cashier') ? [{ id: 'act:takeaway', label: t('cp.takeaway'), group: 'cp.actions' as const, icon: Plus, keywords: 'counter new order', run: () => newTakeaway.mutate() }] : []),
+    ...pages.value.map((n) => ({ id: `go:${n.to}`, label: t(n.label), group: 'cp.go' as const, ...(n.digit ? { hint: `@alt+${n.digit}` } : {}), icon: n.icon, keywords: `${n.to} ${en[n.label]}`, run: () => { router.push(n.to); } })),
+    ...(can('cashier') && businessType() === 'restaurant' ? [{ id: 'act:takeaway', label: t('cp.takeaway'), group: 'cp.actions' as const, icon: Plus, keywords: 'counter new order', run: () => newTakeaway.mutate() }] : []),
     { id: 'act:theme', label: t('cp.theme'), group: 'cp.actions', icon: Moon, keywords: 'dark light mode theme', run: toggle },
     ...LANGS.map(([c, name]) => ({ id: `lang:${c}`, label: t('cp.lang', { l: name }), group: 'cp.actions' as const, icon: Languages, keywords: 'language', run: () => setLang(c) })),
     { id: 'act:keys', label: t('cp.shortcuts'), group: 'cp.actions', icon: Keyboard, keywords: 'help keys', run: () => { helpOpen.value = true; } },

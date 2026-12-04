@@ -21,7 +21,8 @@ import { allNames, localName, t, type Key } from '../../shared/i18n/index.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { rank } from '../../shared/lib/keys.ts';
 import Kbd from '../../shared/ui/Kbd.vue';
-import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useOpenLink } from '../../shared/lib/openLink.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { diffModifiers, type ModRow } from './diff.ts';
 
@@ -71,7 +72,7 @@ const saveCat = (v: { name: string; names: Record<string, string> }) => cats.sav
 const removeCat = () => editingCat.value?.cat && cats.remove.mutate(editingCat.value.cat.id, done(() => { editingCat.value = null; cat.value = 'all'; }));
 const removeGroup = () => editingGroup.value?.group && groups.remove.mutate(editingGroup.value.group.id, done(() => (editingGroup.value = null)));
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { if (tab.value === 'items') editing.value = { item: null }; else editingGroup.value = { group: null }; } }]);
-usePaletteSource(() => items.items.value.map((i) => ({ id: `edit:${i.id}`, label: localName(i), group: 'cp.menu' as const, hint: t('cp.edit'), keywords: allNames(i), run: () => { tab.value = 'items'; editing.value = { item: i }; } })));
+useOpenLink(() => !!items.list.data.value, (id) => { const item = items.items.value.find((i) => i.id === id); if (item || id === 'new') { tab.value = 'items'; editing.value = { item: item ?? null }; } });
 const TABS = [{ value: 'items' as const, label: t('mg.items') }, { value: 'choices' as const, label: t('mg.choices') }];
 const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.value) ?? null);
 </script>

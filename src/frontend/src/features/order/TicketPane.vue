@@ -39,12 +39,12 @@ const frozen = computed(() => props.order.status !== 'open');
       </template>
     </div>
     <!-- These keys never move: send, then bill and cancel. Only the one to press next is lit. -->
-    <div class="sticky bottom-0 space-y-2 border-t border-line bg-surface pb-1 pt-3">
+    <div class="tear sticky bottom-0 space-y-2 bg-surface [--bite:1rem] pb-1 pt-3">
       <dl v-if="taxPaise && (unsent.length || sent.length)" class="space-y-0.5 text-sm text-ink-2">
         <div v-if="!inclusive" class="flex justify-between"><dt>{{ t('bill.subtotal') }}</dt><dd><Money :paise="subtotalPaise ?? 0" /></dd></div>
         <div class="flex justify-between"><dt>{{ inclusive ? t('bill.inclGst') : t('bill.tax') }}</dt><dd><Money :paise="taxPaise" /></dd></div>
       </dl>
-      <p class="flex items-baseline justify-between gap-3"><span class="text-lg font-semibold">{{ t('bill.total') }}</span><Money :paise="totalPaise" class="text-4xl font-bold tracking-tight" /></p>
+      <p class="flex items-baseline justify-between gap-3"><span class="text-lg font-semibold">{{ t('bill.total') }}</span><Money :paise="totalPaise" class="font-display text-4xl font-bold tracking-tight" /></p>
       <template v-if="!frozen">
         <Btn lg :variant="unsent.length ? 'primary' : 'secondary'" class="!min-h-16 w-full" :disabled="!unsent.length" :loading="firing" @click="$emit('send')"><ChefHat class="size-6 shrink-0" aria-hidden="true" />{{ t('order.send') }}<span v-if="unsent.length" class="num">({{ unsent.length }})</span></Btn>
         <div class="grid grid-cols-2 gap-2">

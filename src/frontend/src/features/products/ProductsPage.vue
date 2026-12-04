@@ -19,7 +19,8 @@ import type { Category, ItemRow } from '../../shared/api/types.ts';
 import { allNames, localName, t } from '../../shared/i18n/index.ts';
 import { rank } from '../../shared/lib/keys.ts';
 import { toast } from '../../shared/lib/toast.ts';
-import { usePaletteSource, useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useOpenLink } from '../../shared/lib/openLink.ts';
 import { useOutletRecord } from '../../shared/lib/settings.ts';
 import { stockState } from '../stock/stock.ts';
 import { businessType } from '../../shared/lib/profile.ts';
@@ -33,7 +34,7 @@ const cat = ref('all'), editingCat = ref<{ cat: Category | null } | null>(null);
 const selectedCat = computed(() => cats.items.value.find((c) => c.id === cat.value) ?? null);
 const rows = computed(() => rank(items.items.value.filter((i) => (filter.value === 'all' || stockState(i) !== 'ok') && (cat.value === 'all' || i.categoryId === cat.value)), q.value, (i) => `${allNames(i)} ${i.barcode ?? ''}`));
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { editing.value = { item: null }; } }]);
-usePaletteSource(() => items.items.value.map((i) => ({ id: `prod:${i.id}`, label: i.name, group: 'cp.menu' as const, hint: t('cp.edit'), keywords: `${allNames(i)} ${i.barcode ?? ''}`, run: () => { editing.value = { item: i }; } })));
+useOpenLink(() => !!items.list.data.value, (id) => { const item = items.items.value.find((i) => i.id === id); if (item || id === 'new') editing.value = { item: item ?? null }; });
 
 function save(body: Record<string, unknown>, openingQty: number) {
   const item = editing.value?.item;

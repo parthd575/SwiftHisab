@@ -32,7 +32,7 @@ onBeforeUnmount(watchPull({ enabled: () => !busy.value, move: (d) => { distance.
 
 <template>
   <div v-if="distance || busy" class="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.5rem)] z-50 flex justify-center" role="status">
-    <span class="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold shadow-lg" :style="{ transform: busy ? undefined : `translateY(${distance / 2}px)` }">
+    <span class="flex items-center gap-2 rounded-ctl border border-line bg-surface px-4 py-2 text-sm font-semibold shadow-lg" :style="{ transform: busy ? undefined : `translateY(${distance / 2}px)` }">
       <Loader2 v-if="busy" class="size-5 animate-spin text-accent-strong" aria-hidden="true" />
       <ArrowDown v-else class="size-5 text-accent-strong transition-transform" :class="ready ? 'rotate-180' : ''" aria-hidden="true" />
       {{ t(busy ? 'ptr.busy' : ready ? 'ptr.release' : 'ptr.pull') }}

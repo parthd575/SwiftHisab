@@ -18,6 +18,7 @@ import { rank } from '../../shared/lib/keys.ts';
 import { toast } from '../../shared/lib/toast.ts';
 import { t, type Key } from '../../shared/i18n/index.ts';
 import { useShortcuts } from '../../shared/lib/shortcuts.ts';
+import { useOpenLink } from '../../shared/lib/openLink.ts';
 import Kbd from '../../shared/ui/Kbd.vue';
 import { useCustomer, useCustomers, useReceivePayment } from './customers.ts';
 import InvoiceItem from '../history/InvoiceItem.vue';
@@ -35,6 +36,7 @@ const rows = computed(() => rank((list.data.value ?? []).filter((c) => owing.val
 const totalOwed = computed(() => (list.data.value ?? []).reduce((a, c) => a + Math.max(0, c.balancePaise), 0));
 watch(receiving, (r) => { if (r) { amount.value = ''; err.value = ''; method.value = 'cash'; } });
 useShortcuts([{ keys: 'n', label: 'sc.newRecord', group: 'sc.g.lists', run: () => { adding.value = true; } }]);
+useOpenLink(() => true, (id) => { if (id === 'new') adding.value = true; });
 
 function submit() {
   const paise = parseRupees(amount.value);
@@ -48,9 +50,9 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
 
 <template>
   <main class="page space-y-4">
-    <div class="grid grid-cols-2 gap-3">
-      <div class="card p-4"><p class="text-sm text-ink-2">{{ t('cust.totalOwed') }}</p><p class="text-3xl font-bold"><Money :paise="totalOwed" /></p></div>
-      <Btn variant="primary" class="h-full" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ t('cust.new') }}<Kbd keys="n" /></Btn>
+    <div class="card flex items-center gap-3 p-4">
+      <div class="min-w-0 flex-1"><p class="text-sm text-ink-2">{{ t('cust.totalOwed') }}</p><p class="kpi"><Money :paise="totalOwed" /></p></div>
+      <Btn variant="primary" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ t('cust.new') }}<Kbd keys="n" /></Btn>
     </div>
     <div class="flex flex-wrap gap-3">
       <input v-model="q" class="field min-w-0 flex-1 basis-56" type="search" :placeholder="t('cust.search')" :aria-label="t('cust.search')" autocomplete="off" />
@@ -75,7 +77,7 @@ const KIND: Record<string, Key> = { sale_credit: 'cust.k.sale', payment: 'cust.k
           <div class="space-y-4">
             <div class="rounded-card bg-sunk p-4 text-center">
               <p class="text-sm text-ink-2">{{ c.balancePaise >= 0 ? t('cust.owes') : t('cust.advance') }}</p>
-              <p class="text-4xl font-bold"><Money :paise="Math.abs(c.balancePaise)" /></p>
+              <p class="font-display text-4xl font-bold"><Money :paise="Math.abs(c.balancePaise)" /></p>
               <p v-if="c.phone" class="num mt-1 text-ink-2">{{ c.phone }}</p>
             </div>
             <Btn v-if="c.balancePaise > 0" variant="primary" lg class="w-full" @click="receiving = true"><HandCoins class="size-5" aria-hidden="true" />{{ t('cust.receive') }}</Btn>
