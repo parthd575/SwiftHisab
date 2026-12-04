@@ -109,9 +109,23 @@
   .page { @apply mx-auto w-full max-w-[90rem] px-4 pb-24 pt-4 lg:px-5 lg:pb-10 lg:pt-5; }
   .kpi { @apply text-3xl font-bold tracking-tight; }
   .eyebrow { @apply text-sm font-semibold text-ink-2; }
-  .rail { @apply flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 py-1 text-center text-xs font-medium leading-tight text-ink-2 transition hover:bg-sunk hover:text-ink; }
+  .rail { @apply flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 py-1 text-center text-xs font-medium leading-tight text-ink-2 hover:bg-sunk hover:text-ink; transition: color .15s, background-color .15s, min-height .2s cubic-bezier(.23, 1, .32, 1); }
   /* Short laptop screens: every destination stays visible without scrolling the rail. */
   @media (max-height: 48rem) { .rail { min-height: 2.875rem; padding-block: 0.125rem; } }
+  /* Open menu: icon beside word. */
+  .rail-wide .rail { @apply min-h-11 flex-row justify-start gap-3 px-3 text-left text-sm; }
+  /* Opening or closing: icons glide from where they were, words fade in. */
+  .rail-opening .rail > svg { --from: 1.1875rem, -.5rem; } .rail-closing .rail > svg { --from: -1.1875rem, .5rem; }
+  .rail-opening .rail-logo { --from: .875rem, 0; } .rail-closing .rail-logo { --from: -.875rem, 0; }
+  .rail-opening :is(.rail > svg, .rail-logo) { animation: rail-open .2s cubic-bezier(.23, 1, .32, 1); }
+  .rail-closing :is(.rail > svg, .rail-logo) { animation: rail-close .2s cubic-bezier(.23, 1, .32, 1); }
+  .rail-opening .rail > span { animation: rail-word-open .2s ease-out; }
+  .rail-closing .rail > span { animation: rail-word-close .2s ease-out; }
+  /* Same motion under two names: a changed name is what makes it play again. */
+  @keyframes rail-open { from { transform: translate(var(--from)); } }
+  @keyframes rail-close { from { transform: translate(var(--from)); } }
+  @keyframes rail-word-open { from { opacity: 0; } }
+  @keyframes rail-word-close { from { opacity: 0; } }
   .rail-on { @apply bg-ink text-canvas hover:bg-ink hover:text-canvas; }
   .nav-on { @apply !text-ink font-bold; }
   .nav-on > span { @apply bg-ink text-canvas; animation: nav-on .18s cubic-bezier(.23, 1, .32, 1); }
@@ -142,7 +156,7 @@
   @keyframes rise { from { opacity: 0; transform: translateY(100%); } }
   .paid { animation: paid .4s cubic-bezier(.23, 1, .32, 1); }
   @keyframes paid { from { opacity: 0; transform: scale(.7); } }
-  /* Lists (<TransitionGroup name="line">): rows glide to their new place, so eyes and fingers do not lose them. */
+  /* Lists (<TransitionGroup name="line">): rows glide to their new place, so eyes and fingers do not lose them. The list must be `relative`: a leaving row takes its width from it. */
   .line-enter-active { transition: opacity .12s ease-out; }
   .line-leave-active { transition: opacity .1s ease-out; position: absolute; width: 100%; pointer-events: none; }
   .line-enter-from, .line-leave-to { opacity: 0; }

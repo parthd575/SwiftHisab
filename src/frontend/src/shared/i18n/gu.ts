@@ -30,6 +30,7 @@ export const gu: Partial<Record<keyof typeof en, string>> = {
   'mg.noFloors': 'પહેલો ફ્લોર બનાવો', 'mg.noFloorsHint': 'ઇન્ડોર, ગાર્ડન, રૂફટોપ... પછી તેમાં ટેબલ ઉમેરો.', 'mg.stations': 'રસોડા સ્ટેશન', 'mg.stationsHint': 'દરેક સ્ટેશનને પોતાની ટિકિટ મળે: કિચન, બરિસ્તા, બાર...', 'mg.addStation': 'સ્ટેશન ઉમેરો', 'mg.editStation': 'સ્ટેશન બદલો',
   'mg.addStaff': 'સ્ટાફ ઉમેરો', 'mg.editStaff': 'સ્ટાફ બદલો', 'mg.role': 'ભૂમિકા', 'mg.code': 'સ્ટાફ કોડ', 'mg.codeHint': 'પિન સાથે સાઇન ઇન માટે વપરાય, જેમ કે C1.', 'mg.pinNew': 'નવો પિન (4-6 અંક)', 'mg.pinKeep': 'હાલનો પિન રાખવા ખાલી છોડો', 'mg.outlets': 'કામ કરે છે',
   'mg.staffEmpty': 'હજી કોઈ સ્ટાફ નથી', 'mg.active': 'સક્રિય', 'mg.role.owner': 'એડમિન', 'mg.role.manager': 'મેનેજર', 'mg.role.cashier': 'કેશિયર', 'mg.role.captain': 'કેપ્ટન', 'mg.saved': 'સાચવ્યું', 'mg.you': 'તમે',
+  'nav.closeMenu': 'મેનુ બંધ કરો', 'nav.openMenu': 'મેનુ ખોલો',
   'nav.floor': 'ટેબલ', 'nav.counter': 'કાઉન્ટર', 'nav.kitchen': 'રસોડું', 'nav.today': 'આજે', 'nav.more': 'વધુ', 'nav.dashboard': 'ડેશબોર્ડ', 'nav.operate': 'કામકાજ', 'nav.insights': 'રિપોર્ટ', 'nav.manage': 'સંચાલન',
   'dash.title': 'ડેશબોર્ડ', 'dash.today': 'આજે', 'dash.d7': '7 દિવસ', 'dash.d30': '30 દિવસ', 'dash.d90': '90 દિવસ', 'dash.vsYesterday': 'ગઈકાલ સામે', 'dash.vsPrev': 'પાછલા {n} દિવસ સામે',
   'dash.sales': 'ચોખ્ખું વેચાણ', 'dash.bills': 'બિલ', 'dash.avg': 'સરેરાશ બિલ', 'dash.discounts': 'આપેલ ડિસ્કાઉન્ટ', 'dash.tax': 'લીધેલ GST', 'dash.byHour': 'કલાક મુજબ વેચાણ', 'dash.byHourSub': 'સૌથી વ્યસ્ત કલાક હાઇલાઇટ છે',

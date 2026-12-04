@@ -28,6 +28,7 @@ export const en = {
   'mg.noFloors': 'Create your first floor', 'mg.noFloorsHint': 'Indoor, Garden, Rooftop... then add tables to it.', 'mg.stations': 'Kitchen stations', 'mg.stationsHint': 'Each station gets its own tickets: Kitchen, Barista, Bar...', 'mg.addStation': 'Add station', 'mg.editStation': 'Edit station',
   'mg.addStaff': 'Add staff', 'mg.editStaff': 'Edit staff', 'mg.role': 'Role', 'mg.code': 'Staff code', 'mg.codeHint': 'Used to sign in with the PIN, e.g. C1.', 'mg.pinNew': 'New PIN (4-6 digits)', 'mg.pinKeep': 'Leave empty to keep the current PIN', 'mg.outlets': 'Works at',
   'mg.staffEmpty': 'No staff yet', 'mg.active': 'Active', 'mg.role.owner': 'Admin', 'mg.role.manager': 'Manager', 'mg.role.cashier': 'Cashier', 'mg.role.captain': 'Captain', 'mg.saved': 'Saved', 'mg.you': 'You',
+  'nav.closeMenu': 'Close menu', 'nav.openMenu': 'Open menu',
   'nav.floor': 'Tables', 'nav.counter': 'Counter', 'nav.kitchen': 'Kitchen', 'nav.today': 'Today', 'nav.more': 'More', 'nav.dashboard': 'Dashboard', 'nav.operate': 'Operate', 'nav.insights': 'Insights', 'nav.manage': 'Manage',
   'dash.title': 'Dashboard', 'dash.today': 'Today', 'dash.d7': '7 days', 'dash.d30': '30 days', 'dash.d90': '90 days', 'dash.vsYesterday': 'vs yesterday', 'dash.vsPrev': 'vs previous {n} days',
   'dash.sales': 'Net sales', 'dash.bills': 'Bills', 'dash.avg': 'Average bill', 'dash.discounts': 'Discounts given', 'dash.tax': 'GST collected', 'dash.byHour': 'Sales by hour', 'dash.byHourSub': 'Your busiest hour is highlighted',

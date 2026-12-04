@@ -27,7 +27,7 @@ const frozen = computed(() => props.order.status !== 'open');
       </div>
       <template v-if="unsent.length">
         <h3 class="mt-1 font-semibold text-accent-strong">{{ t('order.notSent') }}</h3>
-        <TransitionGroup tag="ul" name="line" class="divide-y divide-line">
+        <TransitionGroup tag="ul" name="line" class="relative divide-y divide-line">
           <TicketLine v-for="l in unsent" :key="l.id" :line="l" :locked="false" @qty="(n) => $emit('qty', l, n)" @remove="$emit('remove', l)" />
         </TransitionGroup>
       </template>

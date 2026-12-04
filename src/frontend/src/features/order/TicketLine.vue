@@ -30,7 +30,10 @@ const isJain = (m: { kind: string; name: string }) => m.kind === 'dietary' || /j
     </div>
     <div class="flex flex-col items-end gap-1">
       <Money :paise="(line.unitPricePaise + line.modifierTotalPaise) * line.qty" class="font-semibold" />
-      <Stepper v-if="!locked" :model-value="line.qty" @update:model-value="$emit('qty', $event)" @remove="$emit('remove')" />
+      <div v-if="!locked" class="flex items-center gap-1">
+        <button class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="`${t('common.remove')}: ${line.name}`" @click="$emit('remove')"><Trash2 class="size-5 text-danger" aria-hidden="true" /></button>
+        <Stepper fixed :model-value="line.qty" @update:model-value="$emit('qty', $event)" />
+      </div>
       <div v-else class="flex items-center gap-1 text-ink-2">
         <Lock class="size-4" aria-hidden="true" />
         <button v-if="!frozen" class="btn btn-ghost !min-h-11 !px-2.5" :aria-label="t('order.void')" @click="$emit('void')"><Trash2 class="size-5" aria-hidden="true" /></button>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { Search, Moon, Sun } from 'lucide-vue-next';
-import { useTheme } from '../shared/lib/prefs.ts';
+import { Search, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-vue-next';
+import { menuOpen, toggleMenu, useTheme } from '../shared/lib/prefs.ts';
 import { roleAtLeast } from '@pos/shared';
 import ToastHost from '../shared/ui/ToastHost.vue';
 import ApprovalSheet from '../shared/ui/ApprovalSheet.vue';
@@ -43,13 +43,14 @@ const phoneItems = computed(() => [...navItems.value.filter((n) => n.phone && (!
 <template>
   <a href="#" class="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60]" @click.prevent="skip">{{ t('sc.skip') }}</a>
   <div v-if="showShell" class="lg:flex">
-    <Sidebar />
+    <Sidebar id="side-menu" />
     <div class="min-w-0 flex-1">
       <div class="sticky top-0 z-30">
       <ImpersonationBanner />
       <SubscriptionBanner />
       <!-- One line at every width: where you are, whether it is saved, and search. -->
-      <header class="flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:px-5">
+      <header class="flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:pl-2 lg:pr-5">
+        <button type="button" class="btn btn-ghost !min-h-11 !min-w-11 shrink-0 !px-0 max-lg:!hidden" :aria-label="t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')" :title="t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')" :aria-expanded="menuOpen" aria-controls="side-menu" @click="toggleMenu"><component :is="menuOpen ? PanelLeftClose : PanelLeftOpen" class="size-5" aria-hidden="true" /></button>
         <h1 v-if="route.meta.title" class="hidden shrink-0 text-xl font-bold lg:block">{{ t(route.meta.title) }}</h1>
         <p class="min-w-0 flex-1 truncate font-semibold lg:font-normal lg:text-ink-2" :title="outletName()">{{ outletName() }}</p>
         <SubscriptionChip v-if="role() && roleAtLeast(role()!, 'manager')" compact class="lg:hidden" />

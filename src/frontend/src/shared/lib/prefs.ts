@@ -66,6 +66,10 @@ export function usePrefs() {
   };
 }
 
+/** Desktop menu at the side: a slim rail, or opened wide. Remembered on this device. */
+export const menuOpen = ref(get('pos.menu') === 'open');
+export function toggleMenu() { menuOpen.value = !menuOpen.value; put('pos.menu', menuOpen.value ? 'open' : 'closed'); }
+
 /** Quick light/dark flip for toolbar buttons. */
 export function useTheme() {
   const p = usePrefs();

@@ -30,6 +30,7 @@ export const hi: Partial<Record<keyof typeof en, string>> = {
   'mg.noFloors': 'अपना पहला फ्लोर बनाएं', 'mg.noFloorsHint': 'इनडोर, गार्डन, रूफ़टॉप... फिर उसमें टेबल जोड़ें।', 'mg.stations': 'किचन स्टेशन', 'mg.stationsHint': 'हर स्टेशन को अपने टिकट मिलते हैं: किचन, बरिस्ता, बार...', 'mg.addStation': 'स्टेशन जोड़ें', 'mg.editStation': 'स्टेशन बदलें',
   'mg.addStaff': 'स्टाफ जोड़ें', 'mg.editStaff': 'स्टाफ बदलें', 'mg.role': 'भूमिका', 'mg.code': 'स्टाफ कोड', 'mg.codeHint': 'पिन के साथ साइन इन करने के लिए, जैसे C1।', 'mg.pinNew': 'नया पिन (4-6 अंक)', 'mg.pinKeep': 'मौजूदा पिन रखने के लिए खाली छोड़ें', 'mg.outlets': 'कहाँ काम करता है',
   'mg.staffEmpty': 'अभी कोई स्टाफ नहीं', 'mg.active': 'चालू', 'mg.role.owner': 'एडमिन', 'mg.role.manager': 'मैनेजर', 'mg.role.cashier': 'कैशियर', 'mg.role.captain': 'कैप्टन', 'mg.saved': 'सहेजा गया', 'mg.you': 'आप',
+  'nav.closeMenu': 'मेन्यू बंद करें', 'nav.openMenu': 'मेन्यू खोलें',
   'nav.floor': 'टेबल', 'nav.counter': 'काउंटर', 'nav.kitchen': 'किचन', 'nav.today': 'आज', 'nav.more': 'और', 'nav.dashboard': 'डैशबोर्ड', 'nav.operate': 'संचालन', 'nav.insights': 'रिपोर्ट', 'nav.manage': 'प्रबंधन',
   'dash.title': 'डैशबोर्ड', 'dash.today': 'आज', 'dash.d7': '7 दिन', 'dash.d30': '30 दिन', 'dash.d90': '90 दिन', 'dash.vsYesterday': 'कल के मुकाबले', 'dash.vsPrev': 'पिछले {n} दिन के मुकाबले',
   'dash.sales': 'नेट बिक्री', 'dash.bills': 'बिल', 'dash.avg': 'औसत बिल', 'dash.discounts': 'दी गई छूट', 'dash.tax': 'वसूला गया GST', 'dash.byHour': 'घंटे के हिसाब से बिक्री', 'dash.byHourSub': 'सबसे व्यस्त घंटा हाइलाइट है',
