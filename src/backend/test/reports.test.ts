@@ -54,7 +54,12 @@ test('restaurant reports: sales, items, tax and payments agree with the bills; e
   assert.equal((await run(s, 'invoice-register')).rows[0].number, inv.number);
   // a credit note takes the sale back out
   await api('POST', `/outlets/${s.outletId}/invoices/${inv.id}/credit-note`, { token: s.token, body: { reason: 'test return' } });
-  assert.equal((await run(s, 'sales-summary')).totals.total, 0);
+  const after = await run(s, 'sales-summary');
+  assert.equal(after.totals.total, 0);
+  assert.equal(after.totals.tax, 0);
+  const register = await run(s, 'invoice-register');
+  assert.equal(register.rows.find((r: any) => r.type === 'credit_note').tax, -(inv.cgstPaise + inv.sgstPaise));
+  assert.equal(register.totals.tax, 0);
   assert.equal((await run(s, 'cancellations')).rows.length, 1);
   assert.equal((await run(s, 'item-sales')).rows.length, 0);
   await smoke(s);

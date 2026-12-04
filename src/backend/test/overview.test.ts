@@ -49,6 +49,7 @@ test('a credit note removes the sale from every aggregate', async () => {
   assert.equal(o.kpis.netSalesPaise, 0);
   assert.equal(o.kpis.bills, 0);
   assert.equal(o.kpis.paidBills, 0);
+  assert.equal(o.kpis.taxPaise, 0);
   assert.deepEqual(o.topItems, []);
   assert.deepEqual(o.payments, []);
   assert.equal(o.exceptions.counts['invoice.credit_note_issued'], 1);

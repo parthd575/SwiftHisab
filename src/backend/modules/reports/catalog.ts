@@ -28,6 +28,7 @@ const rows = async (trx: Trx, q: RawBuilder<Record<string, unknown>>) => (await 
 const dateOf = (col: string, c: Ctx) => sql`(${sql.ref(col)} at time zone ${c.tz})::date`;
 const between = (col: string, c: Ctx) => onDays(col, c.tz, c.from, c.to);
 const signed = (col: string) => sql.raw(`case when i.document_type = 'credit_note' then -i.${col} else i.${col} end`);
+const signedTax = sql`(${signed('cgst_paise')} + ${signed('sgst_paise')})`;
 
 /** Sold lines: one row per invoice line (cancelled bills excluded), joined to the item for category, kind and buying price. */
 const lines = (c: Ctx) => sql`
@@ -66,7 +67,7 @@ export const REPORTS: Def[] = [
       select ${dateOf('issued_at', c)}::text as date,
         (count(*) filter (where document_type <> 'credit_note') - count(*) filter (where document_type = 'credit_note'))::int as bills,
         coalesce(sum(${signed('gross_paise')}), 0)::int as gross, coalesce(sum(${signed('discount_paise')}), 0)::int as discount,
-        coalesce(sum(${signed('taxable_paise')}), 0)::int as taxable, coalesce(sum(${signed('cgst_paise + sgst_paise')}), 0)::int as tax, coalesce(sum(${signed('total_paise')}), 0)::int as total
+        coalesce(sum(${signed('taxable_paise')}), 0)::int as taxable, coalesce(sum(${signedTax}), 0)::int as tax, coalesce(sum(${signed('total_paise')}), 0)::int as total
       from invoices i where i.outlet_id = ${c.outletId} and ${between('i.issued_at', c)} group by 1 order by 1`) },
   { key: 'item-sales', group: 'sales', types: ['restaurant', 'kirana'], columns: [{ key: 'name', kind: 'text' }, { key: 'hsn', kind: 'text' }, { key: 'qty', kind: 'qty' }, { key: 'unit', kind: 'text' }, money('taxable'), money('tax'), money('total')], run: itemSales() },
   { key: 'category-sales', group: 'sales', types: ['restaurant', 'kirana'], columns: [{ key: 'category', kind: 'text' }, { key: 'items', kind: 'int', total: true }, money('taxable'), money('tax'), money('total')],
@@ -127,7 +128,7 @@ export const REPORTS: Def[] = [
   { key: 'invoice-register', group: 'tax', types: ALL, columns: [{ key: 'date', kind: 'date' }, { key: 'number', kind: 'text' }, { key: 'type', kind: 'text' }, { key: 'customer', kind: 'text' }, { key: 'gstin', kind: 'text' }, money('taxable'), money('tax'), money('total')],
     run: (trx, c) => rows(trx, sql`
       select ${dateOf('i.issued_at', c)}::text as date, i.number, i.document_type as type, coalesce(nullif(i.customer->>'name', ''), '-') as customer, coalesce(i.customer->>'gstin', '') as gstin,
-        ${signed('taxable_paise')} as taxable, ${signed('cgst_paise + sgst_paise')} as tax, ${signed('total_paise')} as total
+        ${signed('taxable_paise')} as taxable, ${signedTax} as tax, ${signed('total_paise')} as total
       from invoices i where i.outlet_id = ${c.outletId} and ${between('i.issued_at', c)} order by i.issued_at`) },
 
   // ------------------------------------------------------------ kirana

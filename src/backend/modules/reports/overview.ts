@@ -40,7 +40,7 @@ export const overviewRoutes: FastifyPluginAsyncTypebox = async (app) => {
         select ${day}::text as d, ${sales} as net,
           ${sold} as bills,
           (count(*) filter (where ${isPaid}))::int as paid,
-          coalesce(sum(${signed('discount_paise')}), 0)::int as discount, coalesce(sum(${signed('cgst_paise + sgst_paise')}), 0)::int as tax
+          coalesce(sum(${signed('discount_paise')}), 0)::int as discount, coalesce(sum(${signed('(cgst_paise + sgst_paise)')}), 0)::int as tax
         from invoices where outlet_id = ${id} and ${onDays('issued_at', tz, prevFrom, to)} group by 1`.execute(trx);
       const hourly = await sql<{ h: number; net: number; bills: number }>`
         select extract(hour from issued_at at time zone ${tz})::int as h, ${sales} as net,
