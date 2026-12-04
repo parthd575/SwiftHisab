@@ -16,6 +16,8 @@ test('print and kitchen settings merge instead of replacing, and are validated',
   assert.equal(second.json.settings.print.footer, 'Come again');
   assert.equal(second.json.settings.kitchen.warnMin, 5);
   assert.equal((await patch(s, { settings: { print: { paperMm: 70 } } })).status, 400);
+  assert.equal((await patch(s, { settings: { print: { marginLeft: 4 } } })).json.settings.print.marginLeft, 4);
+  assert.equal((await patch(s, { settings: { print: { marginLeft: 9 } } })).status, 400);
   assert.equal((await patch(s, { settings: { kitchen: { warnMin: 0 } } })).status, 400);
 });
 

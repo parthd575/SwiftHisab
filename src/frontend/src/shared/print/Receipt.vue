@@ -2,19 +2,24 @@
 import { computed } from 'vue';
 import { formatMoney, type PrintSettings } from '@pos/shared';
 import type { InvoiceFull, Outlet } from '../api/types.ts';
+import { slipStyle } from './slip.ts';
 
 /** The customer bill. Used for real printing and for the live preview in Settings, so what you configure is what prints. */
 const props = defineProps<{ invoice: InvoiceFull; outlet: Pick<Outlet, 'name' | 'logo' | 'phone' | 'address'>; print: PrintSettings; tableName?: string | null; copy?: number; watermark?: string | null }>();
 const money = (p: number) => formatMoney(p);
 const title = computed(() => ({ tax_invoice: 'TAX INVOICE', bill_of_supply: 'BILL OF SUPPLY', credit_note: 'CREDIT NOTE' })[props.invoice.documentType]);
-const width = computed(() => (props.print.paperMm === 58 ? '48mm' : '72mm'));
+// Narrow paper: the number columns are only as wide as this bill's longest number (plus a little for the ₹), so item names keep the rest.
+const widest = (texts: string[], least: number) => Math.max(least, ...texts.map((x) => x.length + 1));
+const cols = computed(() => (props.print.paperMm === 58
+  ? `minmax(0,1fr) ${widest(props.invoice.lines.map((l) => String(l.qty)), 3)}ch ${widest(props.invoice.lines.map((l) => money(l.grossPaise)), 4)}ch`
+  : 'minmax(0,1fr) 6ch 9ch'));
 const when = computed(() => new Date(props.invoice.issuedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }));
 const phone = computed(() => props.invoice.seller.phone ?? props.outlet.phone);
 const taxLines = computed(() => props.invoice.taxBreakup.slabs.filter((s) => s.rateBps > 0));
 </script>
 
 <template>
-  <div class="slip" :style="{ width }">
+  <div class="slip" :style="slipStyle(print)">
     <div class="text-center">
       <img v-if="print.showLogo && outlet.logo" :src="outlet.logo" alt="" class="logo mx-auto mb-1 max-h-16 max-w-full object-contain" />
       <p class="text-[1.15em] font-bold uppercase">{{ invoice.seller.name }}</p>
@@ -31,9 +36,9 @@ const taxLines = computed(() => props.invoice.taxBreakup.slabs.filter((s) => s.r
     <p v-if="invoice.customer.name || invoice.customer.phone">Cust: {{ [invoice.customer.name, invoice.customer.phone].filter(Boolean).join(' · ') }}</p>
     <p v-if="invoice.customer.gstin">Cust GSTIN: {{ invoice.customer.gstin }}</p>
     <hr class="my-1 border-t border-dashed border-black" />
-    <div class="grid grid-cols-[minmax(0,1fr)_6ch_9ch] gap-x-2 font-bold"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Amt</span></div>
+    <div class="grid gap-x-2 font-bold" :style="{ gridTemplateColumns: cols }"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Amt</span></div>
     <template v-for="(l, i) in invoice.lines" :key="i">
-      <div class="grid grid-cols-[minmax(0,1fr)_6ch_9ch] gap-x-2"><span class="min-w-0 break-words">{{ l.name }}<template v-if="print.showHsn"> ({{ l.hsnSac }})</template></span><span class="text-right">{{ l.qty }}</span><span class="text-right">{{ money(l.grossPaise) }}</span></div>
+      <div class="grid gap-x-2" :style="{ gridTemplateColumns: cols }"><span class="min-w-0 break-words">{{ l.name }}<template v-if="print.showHsn"> ({{ l.hsnSac }})</template></span><span class="text-right">{{ l.qty }}</span><span class="text-right">{{ money(l.grossPaise) }}</span></div>
       <p v-if="l.modifiers?.length" class="pl-2 text-[.9em]">{{ l.modifiers.map((m) => m.name).join(', ') }}</p>
     </template>
     <hr class="my-1 border-t border-dashed border-black" />

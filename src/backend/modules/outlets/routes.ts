@@ -13,14 +13,15 @@ const Fssai = Type.String({ pattern: '^[0-9]{14}$' });
 const Prefix = Type.String({ pattern: '^[A-Z0-9]{1,3}$' });
 
 const Bool = Type.Boolean();
-const Mins = (min: number, max: number) => Type.Integer({ minimum: min, maximum: max });
+const Int = (min: number, max: number) => Type.Integer({ minimum: min, maximum: max });
 const SettingsPatch = Type.Object({
   print: Type.Optional(Type.Partial(Type.Object({
     paperMm: Type.Union([Type.Literal(58), Type.Literal(80)]), showLogo: Bool, showPhone: Bool, showGstin: Bool, showFssai: Bool, showHsn: Bool, showTaxBreakup: Bool,
     header: Type.String({ maxLength: 120 }), footer: Type.String({ maxLength: 160 }), copies: Type.Union([Type.Literal(1), Type.Literal(2), Type.Literal(3)]),
     autoPrintBill: Bool, autoPrintKot: Bool, kotFont: Type.Union([Type.Literal('normal'), Type.Literal('large')]),
+    marginTop: Int(0, 20), marginBottom: Int(0, 20), marginLeft: Int(0, 8), marginRight: Int(0, 8),
   }))),
-  kitchen: Type.Optional(Type.Partial(Type.Object({ warnMin: Mins(1, 120), lateMin: Mins(1, 240), slowTableMin: Mins(5, 300), askGuests: Bool }))),
+  kitchen: Type.Optional(Type.Partial(Type.Object({ warnMin: Int(1, 120), lateMin: Int(1, 240), slowTableMin: Int(5, 300), askGuests: Bool }))),
 });
 
 export const outletRoutes: FastifyPluginAsyncTypebox = async (app) => {

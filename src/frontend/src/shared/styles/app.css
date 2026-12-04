@@ -160,7 +160,7 @@
   .slip { break-after: page; }
   .slip:last-child { break-after: auto; }
 }
-.slip { color: #000; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.35; padding: 2mm 0; }
+.slip { color: #000; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.35; }
 .slip img.logo { filter: grayscale(1) contrast(1.6); }
 
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }

@@ -8,7 +8,7 @@ import { useOutletRecord } from '../lib/settings.ts';
 
 /** Invisible on screen; on paper it is the only thing that prints. Copies are separate slips with page breaks so one dialog prints them all. */
 const { outlet } = useOutletRecord();
-const cfg = () => mergeSettings(outlet.value?.settings).print;
+const cfg = () => (printState.job && 'print' in printState.job && printState.job.print) || mergeSettings(outlet.value?.settings).print;
 </script>
 
 <template>
@@ -18,7 +18,7 @@ const cfg = () => mergeSettings(outlet.value?.settings).print;
     </template>
     <ReportSheet v-else-if="printState.job?.kind === 'report'" :report="printState.job.report" />
     <template v-else-if="printState.job?.kind === 'kot'">
-      <KotSlip v-for="k in printState.job.kots" :key="k.id" :kot="k" :table-name="printState.job.tableName" :large="cfg().kotFont === 'large'" :paper-mm="cfg().paperMm" />
+      <KotSlip v-for="k in printState.job.kots" :key="k.id" :kot="k" :table-name="printState.job.tableName" :print="cfg()" />
     </template>
   </div>
 </template>
