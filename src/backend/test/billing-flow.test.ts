@@ -337,6 +337,7 @@ test('UPI intent QR + signed idempotent webhook settles the bill', async () => {
   const qr = await api('POST', `${base}/payments/upi-qr`, { token: s.token, body: {} });
   assert.equal(qr.status, 201, JSON.stringify(qr.json));
   assert.match(qr.json.upiIntent, /^upi:\/\/pay\?pa=cafe%40okbank/);
+  assert.match(qr.json.upiIntent, /&pn=SwiftHisab%20POS&/);
   assert.match(qr.json.upiIntent, /am=263\.00/); // 250.00 + 5% = 262.50, rounded half-up to the rupee
   assert.equal(inv.json.totalPaise, 26300);
 

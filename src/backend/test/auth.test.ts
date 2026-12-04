@@ -142,6 +142,8 @@ test('role guards: captain cannot manage users or outlet tax settings; manager c
   assert.equal(patch.status, 403);
   assert.equal(patch.json.code, 'owner_required');
   assert.equal((await api('PATCH', `/outlets/${t.outletId}`, { token: manager, body: { upiVpa: 'cafe@okbank' } })).status, 200);
+  assert.equal((await api('PATCH', `/outlets/${t.outletId}`, { token: manager, body: { upiVpa: 'not an id' } })).status, 400);
+  assert.equal((await api('PATCH', `/outlets/${t.outletId}`, { token: manager, body: { upiVpa: null } })).json.upiVpa, null);
   const promote = await api('POST', '/users', { token: manager, body: { name: 'Sneaky', role: 'manager', staffCode: 'M9', pin: '1111', outletIds: [] } });
   assert.equal(promote.status, 403);
 });

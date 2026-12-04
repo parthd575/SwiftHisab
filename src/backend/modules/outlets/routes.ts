@@ -69,7 +69,7 @@ export const outletRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({
         name: Type.Optional(Type.String({ minLength: 1 })),
         address: Type.Optional(Type.String()),
-        upiVpa: Type.Optional(Type.String({ pattern: '^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$' })),
+        upiVpa: Type.Optional(Type.Union([Type.Null(), Type.String({ pattern: '^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$' })])), // null removes it
         // Fiscal settings affect legal documents, so only owners may change them.
         gstin: Type.Optional(Gstin), fssaiNumber: Type.Optional(Fssai), invoicePrefix: Type.Optional(Prefix),
         taxMode: Type.Optional(Type.Union([Type.Literal('regular'), Type.Literal('composition')])),

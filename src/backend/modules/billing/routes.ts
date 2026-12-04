@@ -1,7 +1,7 @@
 import { Type } from '@sinclair/typebox';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { sql } from 'kysely';
-import { computeInvoice, financialYear, formatInvoiceNumber, uuidv7, type DocumentType } from '@pos/shared';
+import { computeInvoice, financialYear, formatInvoiceNumber, UPI_PAYEE, uuidv7, type DocumentType } from '@pos/shared';
 import { audit } from '../../lib/audit.ts';
 import { resolveApprover } from '../../lib/approval.ts';
 import { dayStart, nextCounter } from '../../lib/counters.ts';
@@ -126,7 +126,7 @@ export const billingRoutes: FastifyPluginAsyncTypebox = async (app) => {
         id, tenantId: req.auth.tenantId, outletId: req.outlet.id, orderId: order.id, invoiceId: invoice.id, kind: 'payment', method: 'upi', amountPaise: amount,
         tenderedPaise: null, status: 'pending', provider: 'upi_intent', providerRef: null, payload: null, createdBy: req.auth.userId, capturedAt: null,
       }).execute();
-      const q = new URLSearchParams({ pa: req.outlet.upiVpa, pn: req.outlet.name, am: (amount / 100).toFixed(2), cu: 'INR', tn: `Bill ${invoice.number}`, tr: id.replaceAll('-', '') });
+      const q = new URLSearchParams({ pa: req.outlet.upiVpa, pn: UPI_PAYEE, am: (amount / 100).toFixed(2), cu: 'INR', tn: `Bill ${invoice.number}`, tr: id.replaceAll('-', '') });
       return { paymentId: id, amountPaise: amount, upiIntent: `upi://pay?${q.toString().replaceAll('+', '%20')}`, expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() };
     });
     return reply.code(201).send(out);
